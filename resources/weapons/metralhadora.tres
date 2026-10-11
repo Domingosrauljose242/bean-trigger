@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/weapon_data.gd" id="1_wd"]
+
+[resource]
+script = ExtResource("1_wd")
+display_name = "Metralhadora"
+max_ammo = 60
+fire_cooldown = 0.09
+damage = 1
+bullet_speed = 24.0
+pierces = 0

@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/game_manager.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="5"]
 [ext_resource type="Script" uid="uid://dbjwbfnfirusk" path="res://scripts/player/camera_follow.gd" id="6"]
+[ext_resource type="PackedScene" path="res://scenes/ui/weapon_hud.tscn" id="7_ubwgw"]
 
 [sub_resource type="Environment" id="Environment_1"]
 background_mode = 1
@@ -57,5 +58,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 1, 0)
 [node name="GameManager" parent="." unique_id=1107184515 instance=ExtResource("4")]
 
 [node name="HUD" parent="." unique_id=859677920 instance=ExtResource("5")]
+
+[node name="WeaponHUD" parent="." unique_id=2014011534 instance=ExtResource("7_ubwgw")]
 
 [connection signal="ready" from="CameraRig" to="CameraRig" method="_ready"]

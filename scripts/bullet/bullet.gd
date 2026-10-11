@@ -1,16 +1,24 @@
 extends Area3D
 
 @export var bullet_speed: float = 20.0
-@export var max_bounces: int = 2
+@export var damage: int = 1
+# Ricochetes em paredes/chao.
+@export var max_bounces: int = 0
+# Inimigos extras que a bala atravessa depois do primeiro (tiro em cadeia).
+@export var max_pierces: int = 0
 
 var direction: Vector3 = Vector3.RIGHT
 var lifetime: float = 3.0
 var bounces_left: int
+var pierces_left: int
 
 @onready var ray: RayCast3D = $RayCast3D
 
 func _ready() -> void:
+	# Os valores sao definidos pelo player (arma atual) ANTES do add_child,
+	# por isso aqui ja estao corretos.
 	bounces_left = max_bounces
+	pierces_left = max_pierces
 	body_entered.connect(_on_body_entered)
 	ray.target_position = Vector3.ZERO
 
@@ -32,6 +40,8 @@ func _physics_process(delta: float) -> void:
 				var normal: Vector3 = ray.get_collision_normal()
 				direction = direction.bounce(normal).normalized()
 				bounces_left -= 1
+				# Recalcula o movimento com a nova direcao para nao entrar na parede.
+				motion = direction * bullet_speed * delta
 			else:
 				queue_free()
 				return
@@ -45,9 +55,9 @@ func _physics_process(delta: float) -> void:
 
 func _on_body_entered(body: Node3D) -> void:
 	if body.is_in_group("enemy"):
-		body.take_damage(1)
-		# Nao destroi a bala automaticamente: ela pode continuar e
-		# acertar outro inimigo na sequencia (efeito "tiro em cadeia").
-		bounces_left -= 1
-		if bounces_left < 0:
+		body.take_damage(damage)
+		# Ricochetes (paredes) e acertos (inimigos) agora tem contadores separados.
+		if pierces_left > 0:
+			pierces_left -= 1
+		else:
 			queue_free()

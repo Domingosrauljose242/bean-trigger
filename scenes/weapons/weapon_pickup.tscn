@@ -1,0 +1,22 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/weapon_pickup.gd" id="1_wp"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wp"]
+size = Vector3(1.2, 1.2, 2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wp"]
+size = Vector3(0.5, 0.5, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wp"]
+albedo_color = Color(1, 0.85, 0.2, 1)
+
+[node name="WeaponPickup" type="Area3D"]
+script = ExtResource("1_wp")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("BoxShape3D_wp")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="."]
+mesh = SubResource("BoxMesh_wp")
+surface_material_override/0 = SubResource("StandardMaterial3D_wp")
