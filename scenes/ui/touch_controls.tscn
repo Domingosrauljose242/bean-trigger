@@ -1,34 +1,52 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/touch_controls.gd" id="1"]
 
-[sub_resource type="CircleShape2D" id="CircleShape2D_left"]
-radius = 60.0
+[sub_resource type="CircleShape2D" id="CircleShape2D_btn"]
+radius = 64.0
 
-[sub_resource type="CircleShape2D" id="CircleShape2D_right"]
-radius = 60.0
+[sub_resource type="Gradient" id="Gradient_btn"]
+offsets = PackedFloat32Array(0.85, 1)
+colors = PackedColorArray(1, 1, 1, 0.5, 1, 1, 1, 0)
 
-[sub_resource type="CircleShape2D" id="CircleShape2D_jump"]
-radius = 60.0
-
-[sub_resource type="CircleShape2D" id="CircleShape2D_shoot"]
-radius = 70.0
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_btn"]
+gradient = SubResource("Gradient_btn")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
 
 [node name="TouchControls" type="CanvasLayer"]
 script = ExtResource("1")
 
 [node name="LeftButton" type="TouchScreenButton" parent="."]
-position = Vector2(80, 520)
-shape = SubResource("CircleShape2D_left")
+modulate = Color(0.8, 0.8, 0.8, 1)
+position = Vector2(48, 436)
+texture_normal = SubResource("GradientTexture2D_btn")
+shape = SubResource("CircleShape2D_btn")
 
 [node name="RightButton" type="TouchScreenButton" parent="."]
-position = Vector2(220, 520)
-shape = SubResource("CircleShape2D_right")
+modulate = Color(0.8, 0.8, 0.8, 1)
+position = Vector2(232, 436)
+texture_normal = SubResource("GradientTexture2D_btn")
+shape = SubResource("CircleShape2D_btn")
 
 [node name="JumpButton" type="TouchScreenButton" parent="."]
-position = Vector2(950, 520)
-shape = SubResource("CircleShape2D_jump")
+modulate = Color(0.4, 0.7, 1, 1)
+position = Vector2(780, 436)
+texture_normal = SubResource("GradientTexture2D_btn")
+shape = SubResource("CircleShape2D_btn")
 
 [node name="ShootButton" type="TouchScreenButton" parent="."]
-position = Vector2(1090, 440)
-shape = SubResource("CircleShape2D_shoot")
+modulate = Color(1, 0.35, 0.35, 1)
+position = Vector2(930, 420)
+scale = Vector2(1.25, 1.25)
+texture_normal = SubResource("GradientTexture2D_btn")
+shape = SubResource("CircleShape2D_btn")
+
+[node name="SpecialButton" type="TouchScreenButton" parent="."]
+modulate = Color(1, 0.85, 0.3, 1)
+position = Vector2(964, 244)
+texture_normal = SubResource("GradientTexture2D_btn")
+shape = SubResource("CircleShape2D_btn")

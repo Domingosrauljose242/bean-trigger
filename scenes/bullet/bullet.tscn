@@ -17,3 +17,8 @@ shape = SubResource("SphereShape3D_1")
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="."]
 mesh = SubResource("SphereMesh_1")
+
+[node name="RayCast3D" type="RayCast3D" parent="."]
+exclude_parent = true
+collide_with_areas = false
+collide_with_bodies = true
