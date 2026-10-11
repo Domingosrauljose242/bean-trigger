@@ -40,7 +40,7 @@ func _physics_process(delta: float) -> void:
 
 	if ray.is_colliding():
 		var collider = ray.get_collider()
-		if collider and not collider.is_in_group("enemy") and not collider.is_in_group("player"):
+		if collider and not collider.is_in_group("enemy") and not collider.is_in_group("player") and not collider.is_in_group("explosive"):
 			if bounces_left > 0:
 				var normal: Vector3 = ray.get_collision_normal()
 				direction = direction.bounce(normal).normalized()
@@ -59,8 +59,10 @@ func _physics_process(delta: float) -> void:
 
 
 func _on_body_entered(body: Node3D) -> void:
-	if body.is_in_group("enemy"):
+	if body.is_in_group("enemy") or body.is_in_group("explosive"):
 		body.take_damage(damage)
+		Fx.spark(get_tree(), global_position)
+		Fx.sfx(get_tree(), "hit", -10.0)
 		# Ricochetes (paredes) e acertos (inimigos) agora tem contadores separados.
 		if pierces_left > 0:
 			pierces_left -= 1

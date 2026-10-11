@@ -24,8 +24,13 @@ enum State { IDLE, ALERT, COMBAT, SEARCH }
 # tempo sem ver o player ate desistir e ir procurar
 @export var lose_sight_time: float = 2.0
 # barra de especial dada ao player ao morrer (0 = desligado)
-@export var special_reward: float = 0.0
+@export var special_reward: float = 20.0
 @export var bullet_scene: PackedScene
+# granadas: 0 = nao lanca. Lanca quando o player esta entre min e max (m)
+@export var grenade_cooldown: float = 0.0
+@export var grenade_min_range: float = 4.0
+@export var grenade_max_range: float = 10.0
+@export var grenade_scene: PackedScene
 # chance (0 a 1) de largar um item ao morrer; vazio = vida e municao padrao
 @export var drop_chance: float = 0.3
 @export var drop_scenes: Array[PackedScene] = []
@@ -44,6 +49,7 @@ var home_x: float = 0.0
 var patrol_dir: float = 1.0
 var alert_timer: float = 0.0
 var cooldown: float = 0.0
+var grenade_timer: float = 0.0
 var shots_left: int = 0
 var burst_timer: float = 0.0
 var lost_timer: float = 0.0
@@ -61,6 +67,9 @@ var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 func _ready() -> void:
 	add_to_group("enemy")
 	health = max_health
+	grenade_timer = grenade_cooldown * 0.5
+	if grenade_cooldown > 0.0 and grenade_scene == null:
+		grenade_scene = load("res://scenes/weapons/grenade.tscn")
 	locked_z = global_position.z
 	home_x = global_position.x
 	muzzle = get_node_or_null("Muzzle") as Node3D
@@ -101,6 +110,7 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	cooldown = maxf(cooldown - delta, 0.0)
+	grenade_timer = maxf(grenade_timer - delta, 0.0)
 	_update_flash(delta)
 
 	var sees := _can_see_player()
@@ -168,6 +178,7 @@ func _state_combat(delta: float, sees: bool) -> void:
 
 	if sees and dist <= attack_range:
 		_handle_fire(delta)
+	_try_throw_grenade(dist, sees)
 
 
 func _state_search(sees: bool) -> void:
@@ -235,6 +246,7 @@ func _shoot() -> void:
 	if "direction" in bullet:
 		bullet.direction = facing
 	get_tree().current_scene.add_child(bullet)
+	Fx.sfx(get_tree(), "shot", -14.0, 0.7)
 	var y_off := 1.0
 	if muzzle:
 		y_off = muzzle.position.y
@@ -257,6 +269,24 @@ func _aim_direction(spawn: Vector3) -> Vector3:
 	return to.normalized()
 
 
+func _try_throw_grenade(dist: float, sees: bool) -> void:
+	if not sees or grenade_cooldown <= 0.0 or grenade_timer > 0.0 or grenade_scene == null:
+		return
+	if dist < grenade_min_range or dist > grenade_max_range or not is_instance_valid(player):
+		return
+	grenade_timer = grenade_cooldown
+	var g = grenade_scene.instantiate()
+	g.source = Explosion.ENEMY
+	g.thrower = self
+	get_tree().current_scene.add_child(g)
+	g.global_position = global_position + Vector3(facing * 0.5, 1.3, 0.0)
+	# Arco calculado: tempo de voo t fixo; vx = dx/t; vy = dy/t + g*t/2.
+	var target: Vector3 = Fx.center(player)
+	var dx: float = target.x - g.global_position.x
+	var dy: float = target.y - g.global_position.y
+	var t: float = clampf(absf(dx) / 10.0 + 0.5, 0.6, 1.4)
+	g.linear_velocity = Vector3(dx / t, dy / t + 0.5 * gravity * t, 0.0)
+
 func take_damage(amount: int) -> void:
 	if dead:
 		return
@@ -275,6 +305,11 @@ func take_damage(amount: int) -> void:
 
 func _die() -> void:
 	dead = true
+	Fx.death_burst(get_tree(), Fx.center(self))
+	Fx.sfx(get_tree(), "death", -4.0)
+	Fx.shake(get_tree(), 0.25)
+	if is_instance_valid(player) and player.has_method("hit_stop"):
+		player.hit_stop(0.05)
 	if special_reward > 0.0 and is_instance_valid(player) and player.has_method("add_special"):
 		player.add_special(int(special_reward))
 	_drop_loot()

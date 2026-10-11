@@ -3,7 +3,7 @@ extends Area3D
 # So e consumido se o player realmente aproveitar: vida cheia ou sem arma
 # com municao limitada deixa o item no chao para depois.
 
-enum Kind { HEALTH, AMMO }
+enum Kind { HEALTH, AMMO, GRENADE }
 
 @export var kind: Kind = Kind.HEALTH
 # HEALTH: pontos de vida curados. AMMO: fracao (0 a 1) da municao maxima de cada arma limitada.
@@ -36,6 +36,7 @@ func _physics_process(_delta: float) -> void:
 	# coletado depois, quando o player passar a precisar dele.
 	for body in get_overlapping_bodies():
 		if body.is_in_group("player") and _collect(body):
+			Fx.sfx(get_tree(), "pickup", -6.0)
 			queue_free()
 			return
 
@@ -46,4 +47,6 @@ func _collect(player: Node) -> bool:
 			return player.has_method("heal") and player.heal(int(amount))
 		Kind.AMMO:
 			return player.has_method("add_ammo_fraction") and player.add_ammo_fraction(amount)
+		Kind.GRENADE:
+			return player.has_method("add_grenades") and player.add_grenades(int(amount))
 	return false

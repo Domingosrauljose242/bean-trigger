@@ -5,6 +5,8 @@ signal special_changed(current: int, max: int)
 # ammo = -1 significa ilimitada (pistola padrao).
 signal weapon_changed(weapon: WeaponData, ammo: int)
 signal died
+# Granadas: item especial separado do arsenal (nao usa o circulo da arma).
+signal grenades_changed(count: int, max_count: int)
 
 @export var speed: float = 6.0
 @export var jump_velocity: float = 8.0
@@ -19,6 +21,19 @@ signal died
 @export var auto_aim_range: float = 12.0
 @export var auto_aim_angle: float = 35.0
 
+@export_group("Granadas")
+@export var grenade_scene: PackedScene
+@export var max_grenades: int = 3
+@export var start_grenades: int = 3
+@export var grenade_cooldown: float = 0.6
+# true: a explosao da propria granada tambem fere o player (fogo amigo)
+@export var grenade_self_damage: bool = true
+# velocidade do arremesso: horizontal e para cima
+@export var grenade_throw_speed: float = 9.0
+@export var grenade_throw_up: float = 6.0
+# mira manual (grenade_hud.gd): escala de tempo enquanto o jogador mira
+@export var grenade_aim_time_scale: float = 0.3
+
 @export_group("Armas")
 # Se ficar vazio, carrega res://resources/weapons/pistol.tres.
 @export var default_weapon: WeaponData
@@ -31,7 +46,7 @@ signal died
 @export var special_max: int = 100
 @export var special_cost: int = 50
 # Provisorio: recarga com o tempo. Depois trocar por add_special() ao matar inimigos.
-@export var special_regen_per_second: float = 4.0
+@export var special_regen_per_second: float = 0.5
 @export var special_bounces: int = 2
 @export var special_pierces: int = 2
 
@@ -46,6 +61,12 @@ var jump_pressed: bool = false
 var touch_fire_held: bool = false
 var touch_special_held: bool = false
 var next_weapon_requested: bool = false
+var grenade_requested: bool = false
+var grenade_count: int = 0
+var grenade_cd: float = 0.0
+var grenade_aiming: bool = false
+var grenade_manual_pending: bool = false
+var grenade_manual_velocity: Vector3 = Vector3.ZERO
 
 var facing_right: bool = true
 var current_health: int
@@ -67,9 +88,13 @@ var last_emitted_special: int = -1
 
 var current_time_scale: float = 1.0
 
+# Hit-stop: congela o tempo por instantes ao matar (medido em tempo real).
+var hit_stop_until_ms: int = 0
+
 
 func _ready() -> void:
 	add_to_group("player")
+	Fx.warm_up()
 	_ensure_actions()
 
 	if default_weapon == null:
@@ -78,6 +103,10 @@ func _ready() -> void:
 	for extra in starting_extra_weapons:
 		add_weapon(extra, false)
 
+	grenade_count = mini(start_grenades, max_grenades)
+	if grenade_scene == null:
+		grenade_scene = load("res://scenes/weapons/grenade.tscn")
+	add_child(preload("res://scripts/ui/grenade_hud.gd").new())
 	current_health = max_health
 	special_current = float(special_max)
 	emit_hud_state()
@@ -93,6 +122,11 @@ func _ensure_actions() -> void:
 		var key_q := InputEventKey.new()
 		key_q.physical_keycode = KEY_Q
 		InputMap.action_add_event("special", key_q)
+	if not InputMap.has_action("grenade"):
+		InputMap.add_action("grenade")
+		var key_g := InputEventKey.new()
+		key_g.physical_keycode = KEY_G
+		InputMap.action_add_event("grenade", key_g)
 	if not InputMap.has_action("next_weapon"):
 		InputMap.add_action("next_weapon")
 		var key_e := InputEventKey.new()
@@ -128,7 +162,13 @@ func _process(delta: float) -> void:
 		special_current = min(special_current + special_regen_per_second * delta, float(special_max))
 	_emit_special_if_changed()
 
+	if Time.get_ticks_msec() < hit_stop_until_ms:
+		Engine.time_scale = 0.05
+		return
+
 	var target_scale: float = bullet_time_scale if special_active else 1.0
+	if grenade_aiming and not special_active and not is_dead:
+		target_scale = grenade_aim_time_scale
 	current_time_scale = lerp(current_time_scale, target_scale, bullet_time_transition_speed * delta)
 	Engine.time_scale = current_time_scale
 
@@ -164,6 +204,8 @@ func _physics_process(delta: float) -> void:
 		next_weapon()
 	next_weapon_requested = false
 
+	_handle_grenade(delta)
+
 	# Tiro da arma atual: segurar dispara em rajada. Fica bloqueado durante o especial.
 	fire_timer -= delta
 	var wants_fire: bool = Input.is_action_pressed("shoot") or touch_fire_held
@@ -177,6 +219,8 @@ func _physics_process(delta: float) -> void:
 		special_current -= special_cost
 		_emit_special_if_changed()
 		_spawn_bullet(current_weapon(), special_bounces, special_pierces)
+		Fx.sfx(get_tree(), "special", -2.0)
+		Fx.shake(get_tree(), 0.4)
 
 	velocity.x = move_direction * speed
 	velocity.z = (locked_z - position.z) * 10.0
@@ -216,6 +260,71 @@ func next_weapon() -> void:
 	_emit_weapon()
 
 
+func hit_stop(duration: float) -> void:
+	hit_stop_until_ms = maxi(hit_stop_until_ms, Time.get_ticks_msec() + int(duration * 1000.0))
+
+
+func _handle_grenade(delta: float) -> void:
+	grenade_cd -= delta
+	var wants: bool = grenade_requested or Input.is_action_just_pressed("grenade")
+	grenade_requested = false
+	if wants and grenade_count > 0 and grenade_cd <= 0.0:
+		grenade_cd = grenade_cooldown
+		throw_grenade()
+	grenade_manual_pending = false
+
+
+func throw_grenade() -> void:
+	if grenade_scene == null:
+		return
+	var g = grenade_scene.instantiate()
+	# Configurar ANTES do add_child: o _ready da granada le estes valores.
+	g.source = Explosion.NEUTRAL if grenade_self_damage else Explosion.PLAYER
+	g.thrower = self
+	get_parent().add_child(g)
+	g.global_position = muzzle.global_position + Vector3(0.0, 0.3, 0.0)
+	if grenade_manual_pending:
+		# mira manual: velocidade escolhida no botao; vira o personagem para esse lado
+		g.linear_velocity = Vector3(grenade_manual_velocity.x, grenade_manual_velocity.y, 0.0)
+		if grenade_manual_velocity.x != 0.0:
+			facing_right = grenade_manual_velocity.x > 0.0
+			model.rotation.y = PI / 2 if facing_right else -PI / 2
+	else:
+		var dir: float = 1.0 if facing_right else -1.0
+		g.linear_velocity = Vector3(dir * grenade_throw_speed + velocity.x * 0.5, grenade_throw_up, 0.0)
+	grenade_count -= 1
+	grenades_changed.emit(grenade_count, max_grenades)
+
+
+func request_grenade() -> void:
+	grenade_requested = true
+
+
+# Origem do arremesso (usada tambem pelo preview da trajetoria).
+func get_grenade_origin() -> Vector3:
+	return muzzle.global_position + Vector3(0.0, 0.3, 0.0)
+
+
+# Chamado pelo botao quando comeca/termina a mira manual.
+func set_grenade_aiming(on: bool) -> void:
+	grenade_aiming = on
+
+
+# Arremesso com a velocidade escolhida pelo jogador (respeita cooldown e municao).
+func throw_grenade_with_velocity(vel: Vector3) -> void:
+	grenade_manual_velocity = vel
+	grenade_manual_pending = true
+	grenade_requested = true
+
+
+func add_grenades(amount: int) -> bool:
+	# Devolve false se ja esta cheio, para o item nao ser gasto.
+	if is_dead or grenade_count >= max_grenades:
+		return false
+	grenade_count = mini(grenade_count + amount, max_grenades)
+	grenades_changed.emit(grenade_count, max_grenades)
+	return true
+
 func request_next_weapon() -> void:
 	next_weapon_requested = true
 
@@ -250,6 +359,9 @@ func _spawn_bullet(weapon: WeaponData, bounces: int, pierces: int) -> void:
 	bullet.max_pierces = pierces
 	get_parent().add_child(bullet)
 	bullet.global_position = muzzle.global_position
+	Fx.muzzle_flash(get_tree(), muzzle.global_position)
+	Fx.sfx(get_tree(), "heavy" if weapon.damage >= 3 else "shot", -8.0)
+	Fx.shake(get_tree(), 0.03 + 0.02 * weapon.damage)
 	var facing: float = 1.0 if facing_right else -1.0
 	var aim_dir: Vector3 = Vector3(facing, 0.0, 0.0)
 	if auto_aim_enabled:
@@ -269,6 +381,8 @@ func take_damage(amount: int) -> void:
 	if is_dead:
 		return
 	current_health -= amount
+	Fx.sfx(get_tree(), "hurt", -2.0)
+	Fx.shake(get_tree(), 0.6)
 	health_changed.emit(current_health, max_health)
 	if current_health <= 0:
 		is_dead = true
