@@ -1,0 +1,61 @@
+[gd_scene format=3 uid="uid://n322lepxglvj"]
+
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/enemy/enemy.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/ui/touch_controls.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/game_manager.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="5"]
+[ext_resource type="Script" uid="uid://dbjwbfnfirusk" path="res://scripts/player/camera_follow.gd" id="6"]
+
+[sub_resource type="Environment" id="Environment_1"]
+background_mode = 1
+background_color = Color(0.35, 0.25, 0.45, 1)
+ambient_light_source = 2
+ambient_light_color = Color(1, 1, 1, 1)
+ambient_light_energy = 0.6
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
+size = Vector3(40, 1, 6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_floor"]
+size = Vector3(40, 1, 6)
+
+[node name="Main" type="Node3D" unique_id=1900956213]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=796185672]
+environment = SubResource("Environment_1")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=11777758]
+transform = Transform3D(0.8, -0.5, 0.33, 0, 0.55, 0.83, -0.6, -0.66, 0.44, 0, 5, 0)
+shadow_enabled = true
+
+[node name="Floor" type="StaticBody3D" parent="." unique_id=219224996]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor" unique_id=1377687283]
+shape = SubResource("BoxShape3D_floor")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Floor" unique_id=29045666]
+mesh = SubResource("BoxMesh_floor")
+
+[node name="Player" parent="." unique_id=1681748290 instance=ExtResource("1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 1, 0)
+
+[node name="CameraRig" type="Node3D" parent="." unique_id=988119034 node_paths=PackedStringArray("target")]
+script = ExtResource("6")
+target = NodePath("../Player")
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig" unique_id=1365318286]
+transform = Transform3D(1, 0, 0, 0, 0.9962, 0.0872, 0, -0.0872, 0.9962, 0, 2, 10)
+current = true
+
+[node name="Enemy" parent="." unique_id=901700564 instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 1, 0)
+
+[node name="TouchControls" parent="." unique_id=792200127 instance=ExtResource("3")]
+
+[node name="GameManager" parent="." unique_id=1107184515 instance=ExtResource("4")]
+
+[node name="HUD" parent="." unique_id=859677920 instance=ExtResource("5")]
+
+[connection signal="ready" from="CameraRig" to="CameraRig" method="_ready"]

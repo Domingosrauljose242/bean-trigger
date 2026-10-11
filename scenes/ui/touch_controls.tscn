@@ -1,0 +1,34 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/touch_controls.gd" id="1"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_left"]
+radius = 60.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_right"]
+radius = 60.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_jump"]
+radius = 60.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_shoot"]
+radius = 70.0
+
+[node name="TouchControls" type="CanvasLayer"]
+script = ExtResource("1")
+
+[node name="LeftButton" type="TouchScreenButton" parent="."]
+position = Vector2(80, 520)
+shape = SubResource("CircleShape2D_left")
+
+[node name="RightButton" type="TouchScreenButton" parent="."]
+position = Vector2(220, 520)
+shape = SubResource("CircleShape2D_right")
+
+[node name="JumpButton" type="TouchScreenButton" parent="."]
+position = Vector2(950, 520)
+shape = SubResource("CircleShape2D_jump")
+
+[node name="ShootButton" type="TouchScreenButton" parent="."]
+position = Vector2(1090, 440)
+shape = SubResource("CircleShape2D_shoot")
