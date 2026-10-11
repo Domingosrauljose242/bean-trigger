@@ -27,6 +27,11 @@ func set_initial_direction(dir: float) -> void:
 	direction = Vector3(dir, 0, 0)
 
 
+# Direcao completa (com altura), usada pela auto-mira.
+func set_aim_direction(dir: Vector3) -> void:
+	direction = dir.normalized()
+
+
 func _physics_process(delta: float) -> void:
 	var motion: Vector3 = direction * bullet_speed * delta
 

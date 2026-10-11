@@ -1,9 +1,11 @@
-[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="WeaponData" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/weapons/weapon_data.gd" id="1_wd"]
+[ext_resource type="Texture2D" path="res://resources/weapons/icons/magnum.svg" id="2_ic"]
 
 [resource]
 script = ExtResource("1_wd")
+icon = ExtResource("2_ic")
 display_name = "Magnum"
 max_ammo = 12
 fire_cooldown = 0.55

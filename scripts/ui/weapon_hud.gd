@@ -1,25 +1,39 @@
 extends CanvasLayer
 
-@onready var weapon_label: Label = $WeaponLabel
+const MARGIN: float = 16.0
+
+@onready var weapon_button: TouchScreenButton = $WeaponButton
+@onready var ring: Node2D = $WeaponButton/Ring
 @onready var special_bar: ProgressBar = $SpecialBar
+
+var player: Node = null
 
 
 func _ready() -> void:
+	# TouchScreenButton e Node2D (sem ancoras): posicionamos pelo tamanho real do ecra.
+	get_viewport().size_changed.connect(_layout)
+	_layout()
+
 	# Espera 1 frame: garante que o Player ja esta no grupo, qualquer que seja a ordem na arvore.
 	await get_tree().process_frame
-	var player = get_tree().get_first_node_in_group("player")
+	player = get_tree().get_first_node_in_group("player")
 	if player == null:
 		return
+
+	# Tocar no circulo troca para a proxima arma do arsenal.
+	weapon_button.pressed.connect(player.request_next_weapon)
 	player.weapon_changed.connect(_on_weapon_changed)
 	player.special_changed.connect(_on_special_changed)
 	player.emit_hud_state()
 
 
-func _on_weapon_changed(weapon_name: String, ammo: int, max_ammo: int) -> void:
-	if ammo < 0:
-		weapon_label.text = "%s  INF" % weapon_name
-	else:
-		weapon_label.text = "%s  %d/%d" % [weapon_name, ammo, max_ammo]
+func _layout() -> void:
+	var screen: Vector2 = get_viewport().get_visible_rect().size
+	weapon_button.position = Vector2(screen.x - MARGIN - ring.radius, MARGIN + ring.radius)
+
+
+func _on_weapon_changed(weapon: WeaponData, ammo: int) -> void:
+	ring.set_weapon(weapon, ammo)
 
 
 func _on_special_changed(current: int, max_value: int) -> void:

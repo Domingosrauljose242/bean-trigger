@@ -1,0 +1,12 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/enemy/enemy.tscn" id="1_enemy"]
+
+[node name="EnemySentinel" instance=ExtResource("1_enemy")]
+max_health = 4
+move_speed = 2.0
+patrol_distance = 4.0
+burst_count = 2
+burst_interval = 0.2
+fire_cooldown = 1.6
+tint = Color(0.05, 0.3, 0.12, 1)

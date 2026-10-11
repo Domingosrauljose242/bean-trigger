@@ -1,0 +1,29 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/pickups/pickup.gd" id="1_pick"]
+
+[sub_resource type="SphereShape3D" id="Shape_1"]
+radius = 0.6
+
+[sub_resource type="StandardMaterial3D" id="Mat_1"]
+albedo_color = Color(1, 0.55, 0.05, 1)
+emission_enabled = true
+emission = Color(1, 0.55, 0.05, 1)
+emission_energy_multiplier = 0.6
+
+[sub_resource type="CylinderMesh" id="Mesh_1"]
+material = SubResource("Mat_1")
+top_radius = 0.2
+bottom_radius = 0.2
+height = 0.5
+
+[node name="AmmoPickup" type="Area3D"]
+script = ExtResource("1_pick")
+kind = 1
+amount = 0.5
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+mesh = SubResource("Mesh_1")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_1")

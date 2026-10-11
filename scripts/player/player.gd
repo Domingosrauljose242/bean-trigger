@@ -3,7 +3,7 @@ extends CharacterBody3D
 signal health_changed(current: int, max: int)
 signal special_changed(current: int, max: int)
 # ammo = -1 significa ilimitada (pistola padrao).
-signal weapon_changed(weapon_name: String, ammo: int, max_ammo: int)
+signal weapon_changed(weapon: WeaponData, ammo: int)
 signal died
 
 @export var speed: float = 6.0
@@ -12,6 +12,12 @@ signal died
 @export var gravity: float = 20.0
 @export var locked_z: float = 0.0
 @export var max_health: int = 5
+
+@export_group("Auto-mira")
+@export var auto_aim_enabled: bool = true
+# alcance maximo (m) e abertura do cone (graus) para escolher alvo
+@export var auto_aim_range: float = 12.0
+@export var auto_aim_angle: float = 35.0
 
 @export_group("Armas")
 # Se ficar vazio, carrega res://resources/weapons/pistol.tres.
@@ -244,13 +250,17 @@ func _spawn_bullet(weapon: WeaponData, bounces: int, pierces: int) -> void:
 	bullet.max_pierces = pierces
 	get_parent().add_child(bullet)
 	bullet.global_position = muzzle.global_position
-	bullet.set_initial_direction(1.0 if facing_right else -1.0)
+	var facing: float = 1.0 if facing_right else -1.0
+	var aim_dir: Vector3 = Vector3(facing, 0.0, 0.0)
+	if auto_aim_enabled:
+		aim_dir = AutoAim.get_direction(get_tree(), muzzle.global_position, facing, auto_aim_range, auto_aim_angle)
+	bullet.set_aim_direction(aim_dir)
 
 
 func _emit_weapon() -> void:
 	var weapon: WeaponData = current_weapon()
 	var current_ammo: int = -1 if weapon.is_unlimited() else int(ammo[weapon])
-	weapon_changed.emit(weapon.display_name, current_ammo, weapon.max_ammo)
+	weapon_changed.emit(weapon, current_ammo)
 
 
 # ---------- Vida e especial ----------
@@ -263,6 +273,33 @@ func take_damage(amount: int) -> void:
 	if current_health <= 0:
 		is_dead = true
 		died.emit()
+
+
+func heal(amount: int) -> bool:
+	# Devolve false se nao curou nada (vida cheia ou morto), para o item nao ser gasto.
+	if is_dead or current_health >= max_health:
+		return false
+	current_health = mini(current_health + amount, max_health)
+	health_changed.emit(current_health, max_health)
+	return true
+
+
+func add_ammo_fraction(fraction: float) -> bool:
+	# Reabastece cada arma limitada do arsenal (a pistola e ilimitada e nao conta).
+	# Devolve false se nada mudou.
+	var changed: bool = false
+	for weapon in arsenal:
+		if weapon.is_unlimited():
+			continue
+		var cap: int = weapon.max_ammo
+		var before: int = ammo[weapon]
+		if before >= cap:
+			continue
+		ammo[weapon] = mini(before + maxi(int(ceil(cap * fraction)), 1), cap)
+		changed = true
+	if changed:
+		_emit_weapon()
+	return changed
 
 
 func add_special(amount: int) -> void:

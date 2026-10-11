@@ -11,7 +11,6 @@ const GAP: float = 24.0
 @onready var jump_button: TouchScreenButton = $JumpButton
 @onready var shoot_button: TouchScreenButton = $ShootButton
 @onready var special_button: TouchScreenButton = get_node_or_null("SpecialButton")
-@onready var switch_button: TouchScreenButton = get_node_or_null("SwitchButton")
 
 func _ready() -> void:
 	left_button.pressed.connect(func(): player.set_move_direction(-1.0))
@@ -29,9 +28,7 @@ func _ready() -> void:
 		special_button.pressed.connect(func(): player.touch_special_held = true)
 		special_button.released.connect(func(): player.touch_special_held = false)
 
-	# Trocar de arma: um toque passa para a proxima arma do arsenal.
-	if switch_button:
-		switch_button.pressed.connect(player.request_next_weapon)
+	# A troca de arma e feita tocando no circulo da arma (weapon_hud), nao aqui.
 
 	# TouchScreenButton e um Node2D (sem ancoras), entao reposicionamos os botoes
 	# pelo tamanho real do ecra: assim ficam nos cantos em qualquer proporcao de telemovel.
@@ -50,14 +47,10 @@ func _layout() -> void:
 	# Canto inferior direito: tiro (maior), salto ao lado, especial acima do tiro.
 	var shoot_r: float = BTN_RADIUS * shoot_button.scale.x
 	var shoot_c := Vector2(screen.x - MARGIN - shoot_r, screen.y - MARGIN - shoot_r)
-	var jump_c := Vector2(shoot_c.x - shoot_r - BTN_RADIUS - GAP, floor_y)
 	_place(shoot_button, shoot_c)
-	_place(jump_button, jump_c)
+	_place(jump_button, Vector2(shoot_c.x - shoot_r - BTN_RADIUS - GAP, floor_y))
 	if special_button:
 		_place(special_button, Vector2(shoot_c.x, shoot_c.y - shoot_r - BTN_RADIUS - GAP))
-	# Trocar de arma fica acima do salto.
-	if switch_button:
-		_place(switch_button, Vector2(jump_c.x, jump_c.y - BTN_RADIUS * 2.0 - GAP))
 
 
 func _place(button: TouchScreenButton, center: Vector2) -> void:

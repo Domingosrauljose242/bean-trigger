@@ -1,0 +1,14 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/enemy/enemy.tscn" id="1_enemy"]
+
+[node name="EnemyGunner" instance=ExtResource("1_enemy")]
+max_health = 2
+move_speed = 0.0
+vision_range = 12.0
+attack_range = 11.0
+burst_count = 3
+burst_interval = 0.15
+fire_cooldown = 2.2
+reaction_time = 0.5
+tint = Color(0.35, 0.05, 0.05, 1)

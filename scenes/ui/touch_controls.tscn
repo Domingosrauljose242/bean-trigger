@@ -105,20 +105,3 @@ theme_override_font_sizes/font_size = 20
 text = "ESPECIAL"
 horizontal_alignment = 1
 vertical_alignment = 1
-
-[node name="SwitchButton" type="TouchScreenButton" parent="."]
-self_modulate = Color(0.5, 0.9, 0.5, 1)
-position = Vector2(780, 284)
-texture_normal = SubResource("GradientTexture2D_btn")
-shape = SubResource("CircleShape2D_btn")
-
-[node name="Label" type="Label" parent="SwitchButton"]
-offset_right = 128.0
-offset_bottom = 128.0
-mouse_filter = 2
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 8
-theme_override_font_sizes/font_size = 28
-text = "ARMA"
-horizontal_alignment = 1
-vertical_alignment = 1
