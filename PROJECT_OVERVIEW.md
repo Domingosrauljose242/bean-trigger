@@ -32,7 +32,7 @@ Jogo de ação 2.5D para Android, feito em **Godot 4.6 (GDScript)**. A jogabilid
 
 ## Decisões de design já tomadas (e por quê)
 
-1. **Referência de jogabilidade é o Killer Bean Unleashed, com apenas algumas mecânicas do Johnny Trigger** (não o contrário). Daí: tiro básico contínuo, salto duplo, armas com munição, HUD de arma. Não há combate corpo a corpo.
+1. **Referência de jogabilidade é o Killer Bean Unleashed, com apenas algumas mecânicas do Johnny Trigger** (não o contrário). Daí: tiro básico contínuo, salto duplo, armas com munição, HUD de arma. Corpo a corpo só no golpe rápido de emergência (botão `ATK` / tecla `V`).
 2. **Controle de movimento é MANUAL** (não autorun como no Johnny Trigger). WASD/setas no teclado, botões touch no Android.
 3. **Mira 100 % manual no tiro.** Sem arrasto, o tiro sai na horizontal (ou na última direção memorizada, 1,5 s); com arrasto no botão TIRO, sai na direção do arrasto, com magnetismo leve (10°) em inimigos e barris. Os inimigos mantêm mira assistida no player, dentro de um cone. O especial é o pulso elétrico (decisão 4) e os explosivos têm mira manual por arrasto (decisão 15).
 4. **O Pulso Elétrico é um ATAQUE ESPECIAL**, não o tiro normal. Um toque (Q, botão direito ou ESPECIAL) abre um domo à volta do player (expande em 0,4 s, dura 2,5 s): apaga balas inimigas, trava o hitscan da sniper inimiga, atordoa 1 s quem o anel alcança e **imuniza contra explosões** (fogo amigo não te derrota nem atravessa o domo). Sem bullet time e sem travar o tiro. Consome uma barra (100 no máximo, custo 50), não consome munição. **A barra recarrega principalmente matando inimigos** (+25 por kill, +10×N em combo) e um pouco com o tempo (1,0/s). Kills com menos de 2,5 s encadeiam **combo** (`COMBO xN`, hit-stop maior); cada baixa **enfurece os sobreviventes** (tiro 10 % mais rápido, mínimo 0,5 s).
@@ -100,7 +100,7 @@ bean-trigger/
 │   ├── levels/
 │   │   └── main.tscn                # Cena principal/nivel de teste
 │   ├── ui/
-│   │   ├── touch_controls.tscn      # CanvasLayer com 5 TouchScreenButton
+│   │   ├── touch_controls.tscn      # CanvasLayer com 7 TouchScreenButton
 │   │   ├── hud.tscn                 # barra de vida, contador, tela de fim
 │   │   └── weapon_hud.tscn          # circulo da arma e barra do especial
 │   └── game_manager.tscn
@@ -166,7 +166,8 @@ Na cena `main.tscn` a árvore é: Main → WorldEnvironment, DirectionalLight3D,
 | Mover | A/D ou setas | botões `<` e `>` (canto inferior esquerdo) |
 | Pular (duplo) | W, seta cima ou espaço | botão `SALTO` |
 | Atirar (segurar = rajada; sniper = segurar mira, soltar dispara) | **botão esquerdo do rato** segurado + mira no cursor, ou tecla **J** (o clique só dispara se começar fora da UI: círculo da arma, botão do explosivo e botões touch são só UI) | botão `TIRO` + arrasto (sem arrasto = horizontal; sniper dispara sempre ao soltar) |
-| Recarregar | tecla **R** (no touch é automática ao esvaziar o pente) | automática |
+| Recarregar | tecla **R** | botão `R` pequeno à esquerda do círculo da arma (sem isto, só automática ao esvaziar) |
+| Ataque rápido (corpo a corpo, dano 2, alcance 1,6 m, recarga 3 s) | tecla **V** | botão `ATK` pequeno à esquerda do SALTO (inativo e cinzento a recarregar, com anel de progresso) |
 | Especial (um toque = pulso elétrico) | tecla **Q** ou botão direito do rato | botão `ESPECIAL` |
 | Trocar de arma | **scroll do rato**, teclas **1–5** ou **E** | tocar no círculo da arma (canto superior direito) |
 | Lançar explosivo | tecla **G** ou **F** | botão do explosivo (acima do `SALTO`): toque rápido = automático; segurar e arrastar = mira manual (voltar ao centro cancela) |
@@ -186,7 +187,7 @@ Na cena `main.tscn` a árvore é: Main → WorldEnvironment, DirectionalLight3D,
 - `"enemy"` — adicionado ao Enemy em `_ready()`
 - `"explosive"` — adicionado aos barris em `_ready()`; balas e explosões os tratam como alvo
 - `"camera_rig"` — adicionado ao `camera_follow.gd`; o `Fx.shake` procura a câmara por aqui
-- `"hostage"` — reféns (`hostage.gd`); balas, sniper, mísseis e explosões matam-nos (fogo amigo = derrota)
+- `"hostage"` — reféns (`hostage.gd`); balas, sniper e explosões matam-nos (fogo amigo = derrota)
 
 Balas identificam alvo por `is_in_group(...)`. Pickups checam `is_in_group("player")`.
 
@@ -250,7 +251,7 @@ Controla: movimento horizontal (teclado + `touch_direction`), **salto duplo** (`
 
 ### `scripts/player/auto_aim.gd` (`class_name AutoAim`)
 Helpers de mira (o tiro do player já não usa auto-mira).
-- `aim_point(body) -> Vector3`: centro do `CollisionShape3D` filho (ou 1 m acima da origem). Usado pelos inimigos, pelos mísseis teleguiados e pelo magnetismo da mira manual (esse agarra inimigos **e** barris).
+- `aim_point(body) -> Vector3`: centro do `CollisionShape3D` filho (ou 1 m acima da origem). Usado pelos inimigos e pelo magnetismo da mira manual (esse agarra inimigos **e** barris).
 
 ### `scripts/player/camera_follow.gd`
 `extends Node3D` (serve para Camera3D ou rig). Exports: `target` (**setar no Inspector**; sem ele procura o grupo `player`), `camera_height` (1,8), `camera_distance` (**7**, antes 10; menor = mais perto), `follow_speed` (6), `shake_max_offset` (0,4), `shake_decay` (3), `look_ahead_limit` (4; 2), `look_smooth` (5). O Player escreve `look_ahead` (XY, metros) e `distance_offset` (recuo, da sniper via `scope_look_ahead`/`scope_zoom`); ambos suavizados com delta real e com o `look_ahead` limitado para o player não sair do ecrã. `add_shake(strength)` acumula "trauma" que decai; o seguimento usa delta real (não pesa no bullet time).
@@ -312,7 +313,7 @@ LEGADO sem uso (era o ESPECIAL teleguiado, pacote 13 substituiu pelo pulso). Fic
 - **COMBAT:** mantém distância (`preferred_range` ± `range_tolerance`), atira em rajadas, mira no player com altura (`aim_at_player`, `aim_max_angle`) e, se `grenade_cooldown > 0`, lança granadas entre `grenade_min_range` e `grenade_max_range` (arco calculado até o player; primeira granada com meio cooldown de atraso).
 - **SEARCH:** perdeu o player de vista por `lose_sight_time`; vai à última posição conhecida e volta a IDLE.
 - Levar tiro alerta o inimigo mesmo fora da visão. Tem gravidade e Z travado. A referência ao player é obtida de forma preguiçosa (resolve o problema de o player nascer depois).
-- **Knockback com hit-stun (`apply_knockback(dir, force)`):** empurra na direção do tiro com pop para cima e atordoa 0,18 s (desliza sem andar nem atirar). Chamado por balas, sniper e mísseis do player; barris e refém (estáticos) ignoram. O fogo inimigo **não** empurra o player.
+- **Knockback com hit-stun (`apply_knockback(dir, force)`):** empurra na direção do tiro com pop para cima e atordoa 0,18 s (desliza sem andar nem atirar). Chamado por balas e sniper do player; barris e refém (estáticos) ignoram. O fogo inimigo **não** empurra o player.
 - **Abismo (`kill_y` -10):** inimigo que cai no buraco é eliminado em silêncio (sem recompensa nem drop), mas conta para limpar o nível — sem isto, um inimigo preso no buraco trancava a vitória.
 - **Hitscan (`hitscan = true`, só a sniper):** em vez de projétil, raycast instantâneo do muzzle na direção da mira (dano `bullet_damage`, atravessa barris até `hitscan_pierces`, para em paredes, sem fogo amigo entre inimigos), com **linha de mira vermelha só na janela de perigo** (últimos `aim_warn_time` 0,8 s antes do tiro; invisível o resto do tempo). Exports de dano/velocidade da bala (`bullet_damage` 1, `bullet_speed` 14) valem para as variantes de projétil.
 - Valores base: `max_health` 3, `vision_range` 10, `attack_range` 9, `preferred_range` 6, `move_speed` 2,5, `reaction_time` 0,45, `fire_cooldown` 1,5, `burst_count` 1, `lose_sight_time` 2.
@@ -342,7 +343,7 @@ Conta inimigos do grupo `"enemy"` no início (após `await get_tree().process_fr
 Atualiza barra de vida, label de vida, contador de inimigos e o painel de fim de jogo com botão de reiniciar.
 
 ### `scripts/ui/touch_controls.gd` e `scenes/ui/touch_controls.tscn`
-Cinco `TouchScreenButton`: esquerda, direita, salto, tiro e especial, com textura circular (`GradientTexture2D`), cor própria e `Label` filho. Layout responsivo por código (`_layout()` a cada `size_changed`): setas no canto inferior esquerdo; tiro (maior), salto e especial no canto inferior direito. A troca de arma é feita pelo círculo da `weapon_hud`.
+Sete `TouchScreenButton`: esquerda, direita, salto, tiro, especial, recarga (`R` pequeno junto ao círculo da arma) e ataque rápido (`ATK` pequeno à esquerda do salto), com textura circular (`GradientTexture2D`), cor própria e `Label` filho. Layout responsivo por código (`_layout()` a cada `size_changed`). A troca de arma é feita pelo círculo da `weapon_hud`.
 
 ### `scripts/ui/weapon_hud.gd`, `weapon_ring.gd` e `scenes/ui/weapon_hud.tscn`
 `WeaponHUD` (CanvasLayer) com um `TouchScreenButton` circular e um `Node2D` filho `Ring`, mais uma `ProgressBar` do especial. `weapon_ring.gd` desenha (via `_draw`) fundo, ícone, pente/reserva (`INF`, `...` ou `24/60`) e a **borda dinâmica do pente** (um segmento por bala até 24 balas; arco contínuo acima disso; cor azul/amarelo/laranja/vermelho conforme o pente). Usa delta real.

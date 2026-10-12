@@ -1,6 +1,7 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/touch_controls.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/ui/cooldown_ring.gd" id="2_ring"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_btn"]
 radius = 64.0
@@ -48,6 +49,13 @@ shape = SubResource("CircleShape2D_btn")
 [node name="SpecialButton" type="TouchScreenButton" parent="."]
 self_modulate = Color(1, 0.85, 0.3, 1)
 position = Vector2(964, 244)
+texture_normal = SubResource("GradientTexture2D_btn")
+shape = SubResource("CircleShape2D_btn")
+
+[node name="ReloadButton" type="TouchScreenButton" parent="."]
+self_modulate = Color(0.7, 0.7, 0.7, 1)
+position = Vector2(640, 460)
+scale = Vector2(0.7, 0.7)
 texture_normal = SubResource("GradientTexture2D_btn")
 shape = SubResource("CircleShape2D_btn")
 
@@ -105,3 +113,36 @@ theme_override_font_sizes/font_size = 20
 text = "ESPECIAL"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="Label" type="Label" parent="ReloadButton"]
+offset_right = 90.0
+offset_bottom = 90.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 40
+text = "R"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="MeleeButton" type="TouchScreenButton" parent="."]
+self_modulate = Color(1, 0.6, 0.2, 1)
+position = Vector2(560, 460)
+scale = Vector2(0.7, 0.7)
+texture_normal = SubResource("GradientTexture2D_btn")
+shape = SubResource("CircleShape2D_btn")
+
+[node name="Label" type="Label" parent="MeleeButton"]
+offset_right = 90.0
+offset_bottom = 90.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 32
+text = "ATK"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CooldownRing" type="Node2D" parent="MeleeButton"]
+position = Vector2(45, 45)
+script = ExtResource("2_ring")

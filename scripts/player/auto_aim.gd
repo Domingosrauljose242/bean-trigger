@@ -1,7 +1,7 @@
 class_name AutoAim
 extends RefCounted
 # Helpers de mira (o tiro do player e 100 % manual; sem auto-mira).
-# aim_point: centro do corpo, usado pelos inimigos, misseis teleguiados e magnetismo.
+# aim_point: centro do corpo, usado pelos inimigos e pelo magnetismo da mira.
 
 # Centro do corpo: usa o CollisionShape3D filho; sem ele, 1 m acima da origem.
 static func aim_point(body: Node3D) -> Vector3:

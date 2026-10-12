@@ -11,13 +11,22 @@
 2. **Especial: pulso elétrico** — um toque abre um domo que apaga balas inimigas, trava a sniper deles, atordoa quem chega perto e imuniza contra explosões. Custa barra, que recarrega a matar.
 3. **Explosivos arremessáveis** — Grenade e Dynamite com lançamento automático (toque rápido) ou mira manual com preview de trajetória (arrasto); barris com reação em cadeia.
 4. **Salto duplo + movimento manual** — deslocamento por botões, sem autorun.
-5. **Refém e fogo amigo = derrota** — balas, sniper, mísseis e explosões matam o refém; ganhar exige resgatá-lo vivo.
+5. **Refém e fogo amigo = derrota** — balas, sniper e explosões matam o refém; ganhar exige resgatá-lo vivo.
 6. **Knockback com hit-stun** — armas pesadas empurram e atordoam inimigos, criando o ritmo de empurra-respira-atira.
 
 ## Sub-mecanicas
 - Pierce (atravessar inimigos), spread da shotgun, falloff de explosão (100 % → 50 %).
 - Memória de mira, magnetismo de 10° em inimigos/barris, linha de mira cortada na borda do ecrã.
 - Bullet time do especial e da mira de explosivo; hit-stop ao matar; tremor de câmara.
+- Ataque rápido corpo a corpo (dano 2, empurra forte): resposta quando te cercam, sem gastar munição.
+
+## Combinações oficiais (mecânicas trancadas a partir daqui)
+
+- **A. Knockback + cadeia** — atira o inimigo para cima do barril e foge do raio.
+- **B. Refém + granada** — limpar o muro com arco sem apanhar o refém (linha de visão decide).
+- **C. Pulso + duelo** — abre o domo e mira a sniper descansado 2,5 s.
+
+Regra do plano (etapa 2 cumprida): não adicionar nem mudar mecânicas. Só level design, arte e polimento.
 - Drops de vida/munição, pickups de arma/explosivo, recompensa de especial por kill.
 - IA por estados (IDLE/ALERT/COMBAT/SEARCH) com "!" e "?", variantes (gunner/rusher/sentinel/grenadier/sniper) e barra de vida.
 - Qualidade adaptativa no Android (níveis q1/q2) para 60 fps em telemóveis fracos.

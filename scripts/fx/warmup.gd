@@ -13,7 +13,7 @@ const SCENES := [
 	"res://scenes/pickups/ammo_pickup.tscn",
 	"res://scenes/pickups/grenade_pickup.tscn",
 ]
-const SFX_KINDS := ["shot", "hit", "boom", "death", "reload"]
+const SFX_KINDS := ["shot", "hit", "boom", "death", "reload", "swing"]
 
 static var _done: bool = false
 

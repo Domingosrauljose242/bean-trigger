@@ -11,6 +11,12 @@ signal explosives_changed(data: ExplosiveData, count: int, max_count: int, types
 
 @export var speed: float = 7.5
 @export var jump_velocity: float = 9.0
+
+@export_group("Corpo a corpo")
+@export var melee_range: float = 1.6
+@export var melee_damage: int = 2
+@export var melee_cooldown: float = 3.0
+@export var melee_knockback: float = 6.0
 @export var max_jumps: int = 2
 @export var gravity: float = 20.0
 @export var locked_z: float = 0.0
@@ -83,6 +89,7 @@ var is_dead: bool = false
 
 var jumps_done: int = 0
 var fire_timer: float = 0.0
+var melee_cd: float = 0.0
 
 # Arsenal: o indice 0 e sempre a pistola padrao (ilimitada, nunca sai).
 var arsenal: Array[WeaponData] = []
@@ -189,6 +196,11 @@ func _ensure_actions() -> void:
 		var key_r := InputEventKey.new()
 		key_r.physical_keycode = KEY_R
 		InputMap.action_add_event("reload", key_r)
+	if not InputMap.has_action("melee"):
+		InputMap.add_action("melee")
+		var key_v := InputEventKey.new()
+		key_v.physical_keycode = KEY_V
+		InputMap.action_add_event("melee", key_v)
 
 
 func _input(event: InputEvent) -> void:
@@ -330,6 +342,10 @@ func _physics_process(delta: float) -> void:
 	# Recarga manual (R no PC; no touch e automatica ao esvaziar).
 	if Input.is_action_just_pressed("reload"):
 		request_reload()
+	# Golpe rapido (V no PC, botao ATK no touch).
+	melee_cd = maxf(melee_cd - delta, 0.0)
+	if Input.is_action_just_pressed("melee"):
+		request_melee()
 
 	_handle_explosives(delta)
 
@@ -532,6 +548,54 @@ func _finish_reload() -> void:
 		mag[weapon] = _mag_of(weapon) + take
 		ammo[weapon] = _reserve_of(weapon) - take
 	_emit_weapon()
+
+
+# Golpe corpo a corpo: arco curto a frente (sem mira, sem municao). Acerta
+# inimigos e barris; empurra forte para abrir espaco quando te cercam.
+func request_melee() -> void:
+	if is_dead or melee_cd > 0.0:
+		return
+	melee_cd = melee_cooldown
+	var facing: float = 1.0 if facing_right else -1.0
+	for group in ["enemy", "explosive"]:
+		for t in get_tree().get_nodes_in_group(group):
+			if not (t is Node3D) or not is_instance_valid(t):
+				continue
+			if t.get("dead") == true:
+				continue
+			var to: Vector3 = AutoAim.aim_point(t) - global_position
+			if to.x * facing <= 0.0:
+				continue
+			if absf(to.x) > melee_range or absf(to.y) > 1.5:
+				continue
+			if t.has_method("take_damage"):
+				t.take_damage(melee_damage)
+			if t.has_method("apply_knockback"):
+				t.apply_knockback(Vector3(facing, 0.35, 0.0).normalized(), melee_knockback)
+			Fx.spark(get_tree(), AutoAim.aim_point(t))
+	_spawn_melee_arc(facing)
+	Fx.sfx(get_tree(), "swing", -8.0)
+	Fx.shake(get_tree(), 0.12)
+
+
+func _spawn_melee_arc(facing: float) -> void:
+	# Arco branco e rapido a frente do player (puramente visual, 0,08 s).
+	var root := Node3D.new()
+	get_tree().current_scene.add_child(root)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1.0, 1.0, 1.0, 0.9)
+	var box := BoxMesh.new()
+	box.size = Vector3(1.0, 0.5, 0.1)
+	var mi := MeshInstance3D.new()
+	mi.mesh = box
+	mi.material_override = mat
+	root.add_child(mi)
+	mi.global_position = global_position + Vector3(facing * melee_range * 0.5, 1.0, 0.0)
+	mi.scale = Vector3(melee_range, 1.0, 1.0)
+	await get_tree().create_timer(0.08, true, false, true).timeout
+	if is_instance_valid(root):
+		root.queue_free()
 
 
 func hit_stop(duration: float) -> void:

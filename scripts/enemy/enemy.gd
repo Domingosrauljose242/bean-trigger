@@ -539,7 +539,7 @@ func stun(duration: float) -> void:
 		telegraph.visible = false
 
 # Knockback (Anger of Stick): empurra na direcao do tiro com um pop para cima
-# e atordoa por instantes. Chamado por balas, sniper e misseis do player.
+# e atordoa por instantes. Chamado por balas e sniper do player.
 func apply_knockback(dir: Vector3, force: float) -> void:
 	if dead or force <= 0.0:
 		return

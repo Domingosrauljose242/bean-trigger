@@ -11,6 +11,25 @@ const GAP: float = 24.0
 @onready var jump_button: TouchScreenButton = $JumpButton
 @onready var shoot_button: TouchScreenButton = $ShootButton
 @onready var special_button: TouchScreenButton = get_node_or_null("SpecialButton")
+@onready var reload_button: TouchScreenButton = get_node_or_null("ReloadButton")
+@onready var melee_button: TouchScreenButton = get_node_or_null("MeleeButton")
+@onready var melee_ring: Node2D = get_node_or_null("MeleeButton/CooldownRing")
+
+
+const MELEE_READY := Color(1, 1, 1)
+const MELEE_COOLING := Color(0.45, 0.45, 0.45)
+
+
+func _process(_delta: float) -> void:
+	# ATK: enquanto recarrega fica inativo e cinzento (o request_melee ja bloqueia
+	# o toque); o anel mostra o progresso ate voltar.
+	if melee_button != null and is_instance_valid(melee_button) and player != null and is_instance_valid(player):
+		var cd: float = player.get("melee_cd")
+		var total: float = player.get("melee_cooldown")
+		var cooling: bool = cd > 0.0
+		melee_button.modulate = MELEE_COOLING if cooling else MELEE_READY
+		if melee_ring != null and is_instance_valid(melee_ring) and total > 0.0:
+			melee_ring.set_ratio(1.0 - cd / total)
 
 func _ready() -> void:
 	left_button.pressed.connect(func(): player.set_move_direction(-1.0))
@@ -27,6 +46,14 @@ func _ready() -> void:
 	if special_button:
 		special_button.pressed.connect(func(): player.touch_special_held = true)
 		special_button.released.connect(func(): player.touch_special_held = false)
+
+	# Recarga manual (equivale ao R no PC; sem isto o touch so recarrega ao esvaziar).
+	if reload_button:
+		reload_button.pressed.connect(player.request_reload)
+
+	# Ataque corpo a corpo: toque = golpe rapido a frente. Equivale ao V no PC.
+	if melee_button:
+		melee_button.pressed.connect(player.request_melee)
 
 	# A troca de arma e feita tocando no circulo da arma (weapon_hud), nao aqui.
 
@@ -51,6 +78,15 @@ func _layout() -> void:
 	_place(jump_button, Vector2(shoot_c.x - shoot_r - BTN_RADIUS - GAP, floor_y))
 	if special_button:
 		_place(special_button, Vector2(shoot_c.x, shoot_c.y - shoot_r - BTN_RADIUS - GAP))
+	# Recarga manual: pequena, a esquerda do circulo da arma (mesma margem 16 e raio 56).
+	if reload_button:
+		var reload_r: float = BTN_RADIUS * reload_button.scale.x
+		_place(reload_button, Vector2(screen.x - 16.0 - 56.0 - 12.0 - reload_r, 16.0 + 56.0))
+	# Ataque rapido: pequeno, a esquerda do SALTO (no lugar antigo da recarga).
+	if melee_button:
+		var melee_r: float = BTN_RADIUS * melee_button.scale.x
+		var jump_cx: float = shoot_c.x - shoot_r - BTN_RADIUS - GAP
+		_place(melee_button, Vector2(jump_cx - BTN_RADIUS - GAP - melee_r, floor_y))
 
 
 func _place(button: TouchScreenButton, center: Vector2) -> void:
@@ -62,7 +98,7 @@ func _place(button: TouchScreenButton, center: Vector2) -> void:
 # nao disparar junto quando o jogador clica na UI). Caixas generosas: cobrem o
 # centro quer a origem seja o canto ou o centro do botao.
 func claims_point(p: Vector2) -> bool:
-	for b in [left_button, right_button, jump_button, shoot_button, special_button]:
+	for b in [left_button, right_button, jump_button, shoot_button, special_button, reload_button, melee_button]:
 		if b == null or not is_instance_valid(b):
 			continue
 		var size: Vector2 = Vector2(128.0, 128.0) * b.scale
