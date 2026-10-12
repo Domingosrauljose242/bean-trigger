@@ -1,0 +1,97 @@
+[gd_scene load_steps=22 format=3]
+
+; Catalogo de KITS (etapa 3 do plano): um de cada peca jogavel, so para o editor.
+; NUNCA instanciar no jogo. Para montar fases, arrasta a cena de origem daqui
+; ou do Sistema de Ficheiros para a cena do nivel. O GameManager so conta a
+; cena instanciada, por isso o catalogo nao afeta nada.
+
+[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_gunner.tscn" id="e_gunner"]
+[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_rusher.tscn" id="e_rusher"]
+[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_sentinel.tscn" id="e_sentinel"]
+[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_grenadier.tscn" id="e_grenadier"]
+[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_sniper.tscn" id="e_sniper"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/health_pickup.tscn" id="p_health"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/ammo_pickup.tscn" id="p_ammo"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/grenade_pickup.tscn" id="p_grenade"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/explosive_pickup.tscn" id="p_dynamite"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/smg_pickup.tscn" id="p_smg"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/magnum_pickup.tscn" id="p_magnum"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/shotgun_pickup.tscn" id="p_shotgun"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/sniper_pickup.tscn" id="p_sniper"]
+[ext_resource type="PackedScene" path="res://scenes/props/barrel.tscn" id="x_barrel"]
+[ext_resource type="PackedScene" path="res://scenes/hostage/hostage.tscn" id="x_hostage"]
+[ext_resource type="PackedScene" path="res://scenes/kit/kit_block.tscn" id="k_block"]
+[ext_resource type="PackedScene" path="res://scenes/kit/kit_platform.tscn" id="k_platform"]
+[ext_resource type="PackedScene" path="res://scenes/kit/kit_wall.tscn" id="k_wall"]
+[ext_resource type="PackedScene" path="res://scenes/kit/kit_cover.tscn" id="k_cover"]
+[ext_resource type="PackedScene" path="res://scenes/kit/kit_roof.tscn" id="k_roof"]
+
+[node name="KitCatalog" type="Node3D"]
+
+[node name="Enemies" type="Node3D" parent="."]
+
+[node name="Gunner" parent="Enemies" instance=ExtResource("e_gunner")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+
+[node name="Rusher" parent="Enemies" instance=ExtResource("e_rusher")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 1, 0)
+
+[node name="Sentinel" parent="Enemies" instance=ExtResource("e_sentinel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 1, 0)
+
+[node name="Grenadier" parent="Enemies" instance=ExtResource("e_grenadier")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 1, 0)
+
+[node name="Sniper" parent="Enemies" instance=ExtResource("e_sniper")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 1, 0)
+
+[node name="Pickups" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 5)
+
+[node name="Health" parent="Pickups" instance=ExtResource("p_health")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+
+[node name="Ammo" parent="Pickups" instance=ExtResource("p_ammo")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 1, 0)
+
+[node name="Grenade" parent="Pickups" instance=ExtResource("p_grenade")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 1, 0)
+
+[node name="Dynamite" parent="Pickups" instance=ExtResource("p_dynamite")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 1, 0)
+
+[node name="SMG" parent="Pickups" instance=ExtResource("p_smg")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 1, 0)
+
+[node name="Magnum" parent="Pickups" instance=ExtResource("p_magnum")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 1, 0)
+
+[node name="Shotgun" parent="Pickups" instance=ExtResource("p_shotgun")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 1, 0)
+
+[node name="Sniper" parent="Pickups" instance=ExtResource("p_sniper")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, 1, 0)
+
+[node name="Props" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 10)
+
+[node name="Barrel" parent="Props" instance=ExtResource("x_barrel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+
+[node name="Hostage" parent="Props" instance=ExtResource("x_hostage")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.9, 0)
+
+[node name="Block" parent="Props" instance=ExtResource("k_block")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0.6, 0)
+
+[node name="Platform" parent="Props" instance=ExtResource("k_platform")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0.2, 0)
+
+[node name="Wall" parent="Props" instance=ExtResource("k_wall")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 4, 0)
+
+[node name="Cover" parent="Props" instance=ExtResource("k_cover")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 1.75, 0)
+
+[node name="Roof" parent="Props" instance=ExtResource("k_roof")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0.2, 0)

@@ -70,7 +70,8 @@ bean-trigger/
 │   │       ├── enemy_gunner.tscn
 │   │       ├── enemy_rusher.tscn
 │   │       ├── enemy_sentinel.tscn
-│   │       └── enemy_grenadier.tscn
+│   │       ├── enemy_grenadier.tscn
+│   │       └── enemy_sniper.tscn
 │   ├── bullet/
 │   │   └── bullet.tscn              # Area3D - bala do player
 │   ├── weapons/
@@ -78,9 +79,20 @@ bean-trigger/
 │   │   └── grenade.tscn             # RigidBody3D - projetil explosivo arremessavel (player e inimigos)
 │   ├── pickups/
 │   │   ├── health_pickup.tscn       # esfera vermelha, cura 2
-│   │   ├── ammo_pickup.tscn         # cilindro laranja, repoe 50% da municao
-│   │   ├── grenade_pickup.tscn      # esfera verde, +2 granadas (entrega o explosivo padrão)
-│   │   └── explosive_pickup.tscn    # cilindro; entrega o ExplosiveData configurado (padrão: dinamite)
+│   │   ├── ammo_pickup.tscn         # cilindro laranja, repoe 50% da reserva
+│   │   ├── grenade_pickup.tscn      # esfera verde, +2 grenades (entrega o explosivo padrão)
+│   │   ├── explosive_pickup.tscn    # cilindro; entrega o ExplosiveData configurado (padrão: dynamite)
+│   │   ├── smg_pickup.tscn          # weapon_pickup pré-configurado (SMG)
+│   │   ├── magnum_pickup.tscn       # weapon_pickup pré-configurado (Magnum)
+│   │   ├── shotgun_pickup.tscn      # weapon_pickup pré-configurado (Shotgun)
+│   │   └── sniper_pickup.tscn       # weapon_pickup pré-configurado (Sniper)
+│   ├── kit/                         # KITS grey-box (etapa 3): só para o editor, nunca instanciar
+│   │   ├── kit_catalog.tscn         # catálogo: um de cada peça (inimigos, pickups, props, blocos)
+│   │   ├── kit_block.tscn           # bloco 4×1,2
+│   │   ├── kit_platform.tscn        # plataforma 4×0,4
+│   │   ├── kit_wall.tscn            # parede 0,5×8
+│   │   ├── kit_cover.tscn           # muro 0,5×3,5
+│   │   └── kit_roof.tscn            # teto 9×0,4
 │   ├── props/
 │   │   └── barrel.tscn              # barril explosivo (StaticBody3D)
 │   ├── levels/

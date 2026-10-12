@@ -1,0 +1,19 @@
+[gd_scene load_steps=4 format=3]
+
+[sub_resource type="BoxShape3D" id="Shape"]
+size = Vector3(0.5, 8, 6)
+
+[sub_resource type="StandardMaterial3D" id="Mat"]
+albedo_color = Color(0.35, 0.22, 0.5, 1)
+
+[sub_resource type="BoxMesh" id="Mesh"]
+material = SubResource("Mat")
+size = Vector3(0.5, 8, 6)
+
+[node name="KitWall" type="StaticBody3D"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="."]
+mesh = SubResource("Mesh")
