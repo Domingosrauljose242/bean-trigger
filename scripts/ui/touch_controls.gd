@@ -5,7 +5,7 @@ const BTN_RADIUS: float = 64.0
 const MARGIN: float = 48.0
 const GAP: float = 24.0
 
-@onready var player: CharacterBody3D = get_node("../Player")
+@onready var player: CharacterBody3D = get_node_or_null("../Player")
 @onready var left_button: TouchScreenButton = $LeftButton
 @onready var right_button: TouchScreenButton = $RightButton
 @onready var jump_button: TouchScreenButton = $JumpButton
@@ -32,6 +32,12 @@ func _process(_delta: float) -> void:
 			melee_ring.set_ratio(1.0 - cd / total)
 
 func _ready() -> void:
+	# Sem Player irmao (ex.: cena aberta isolada com F6): posiciona botoes mas nao liga nada.
+	if player == null or not is_instance_valid(player):
+		push_warning("[TouchControls] sem no Player irmao; corre a main.tscn (F5), nao esta cena.")
+		get_viewport().size_changed.connect(_layout)
+		_layout()
+		return
 	left_button.pressed.connect(func(): player.set_move_direction(-1.0))
 	left_button.released.connect(_update_move)
 	right_button.pressed.connect(func(): player.set_move_direction(1.0))

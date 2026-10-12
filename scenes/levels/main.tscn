@@ -39,7 +39,7 @@ transform = Transform3D(0.8, -0.5, 0.33, 0, 0.55, 0.83, -0.6, -0.66, 0.44, 0, 5,
 shadow_enabled = true
 
 [node name="Floor" type="StaticBody3D" parent="." unique_id=219224996]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+transform = Transform3D(1.8417667, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Floor" unique_id=1377687283]
 shape = SubResource("BoxShape3D_floor")
@@ -50,6 +50,7 @@ mesh = SubResource("BoxMesh_floor")
 
 [node name="Player" parent="." unique_id=1681748290 instance=ExtResource("1")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 1, 0)
+max_health = 100
 starting_extra_weapons = Array[ExtResource("2_2xkjh")]([ExtResource("3_dj21o"), ExtResource("4_6ui35"), ExtResource("5_y56qp"), ExtResource("6_y56qp")])
 
 [node name="CameraRig" type="Node3D" parent="." unique_id=988119034 node_paths=PackedStringArray("target")]

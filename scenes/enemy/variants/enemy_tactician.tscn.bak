@@ -1,0 +1,26 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/enemy/enemy.tscn" id="1_base"]
+[ext_resource type="Script" path="res://scripts/enemy/enemy_tactician.gd" id="2_scr"]
+
+[node name="EnemyTactician" instance=ExtResource("1_base")]
+script = ExtResource("2_scr")
+max_health = 4
+vision_range = 12.0
+attack_range = 10.0
+preferred_range = 6.5
+range_tolerance = 1.2
+move_speed = 3.2
+reaction_time = 0.3
+fire_cooldown = 1.2
+burst_count = 3
+burst_interval = 0.15
+lose_sight_time = 3.0
+special_reward = 40.0
+bullet_speed = 19.0
+grenade_cooldown = 6.0
+grenade_min_range = 4.0
+grenade_max_range = 10.0
+drop_chance = 0.5
+aim_max_angle = 40.0
+tint = Color(0.05, 0.4, 0.45, 1)

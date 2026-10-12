@@ -1,10 +1,7 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene format=3 uid="uid://ce18mydem7ehq"]
 
-[ext_resource type="Script" path="res://scripts/ui/touch_controls.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/ui/cooldown_ring.gd" id="2_ring"]
-
-[sub_resource type="CircleShape2D" id="CircleShape2D_btn"]
-radius = 64.0
+[ext_resource type="Script" uid="uid://c75ihjsuy41p3" path="res://scripts/ui/touch_controls.gd" id="1"]
+[ext_resource type="Script" uid="uid://dxddp2nf8om7q" path="res://scripts/ui/cooldown_ring.gd" id="2_ring"]
 
 [sub_resource type="Gradient" id="Gradient_btn"]
 offsets = PackedFloat32Array(0.85, 1)
@@ -18,51 +15,21 @@ fill = 1
 fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(1, 0.5)
 
-[node name="TouchControls" type="CanvasLayer"]
+[sub_resource type="CircleShape2D" id="CircleShape2D_btn"]
+radius = 64.0
+
+[node name="TouchControls" type="CanvasLayer" unique_id=287342954]
 script = ExtResource("1")
 
-[node name="LeftButton" type="TouchScreenButton" parent="."]
+[node name="LeftButton" type="TouchScreenButton" parent="." unique_id=1757570359]
 self_modulate = Color(0.8, 0.8, 0.8, 1)
-position = Vector2(48, 436)
+position = Vector2(235, 436)
 texture_normal = SubResource("GradientTexture2D_btn")
 shape = SubResource("CircleShape2D_btn")
 
-[node name="RightButton" type="TouchScreenButton" parent="."]
-self_modulate = Color(0.8, 0.8, 0.8, 1)
-position = Vector2(232, 436)
-texture_normal = SubResource("GradientTexture2D_btn")
-shape = SubResource("CircleShape2D_btn")
-
-[node name="JumpButton" type="TouchScreenButton" parent="."]
-self_modulate = Color(0.4, 0.7, 1, 1)
-position = Vector2(780, 436)
-texture_normal = SubResource("GradientTexture2D_btn")
-shape = SubResource("CircleShape2D_btn")
-
-[node name="ShootButton" type="TouchScreenButton" parent="."]
-self_modulate = Color(1, 0.35, 0.35, 1)
-position = Vector2(930, 420)
-scale = Vector2(1.25, 1.25)
-texture_normal = SubResource("GradientTexture2D_btn")
-shape = SubResource("CircleShape2D_btn")
-
-[node name="SpecialButton" type="TouchScreenButton" parent="."]
-self_modulate = Color(1, 0.85, 0.3, 1)
-position = Vector2(964, 244)
-texture_normal = SubResource("GradientTexture2D_btn")
-shape = SubResource("CircleShape2D_btn")
-
-[node name="ReloadButton" type="TouchScreenButton" parent="."]
-self_modulate = Color(0.7, 0.7, 0.7, 1)
-position = Vector2(640, 460)
-scale = Vector2(0.7, 0.7)
-texture_normal = SubResource("GradientTexture2D_btn")
-shape = SubResource("CircleShape2D_btn")
-
-[node name="Label" type="Label" parent="LeftButton"]
+[node name="Label" type="Label" parent="LeftButton" unique_id=1385983364]
 offset_right = 128.0
 offset_bottom = 128.0
-mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 64
@@ -70,10 +37,15 @@ text = "<"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Label" type="Label" parent="RightButton"]
+[node name="RightButton" type="TouchScreenButton" parent="." unique_id=835982635]
+self_modulate = Color(0.8, 0.8, 0.8, 1)
+position = Vector2(395, 436)
+texture_normal = SubResource("GradientTexture2D_btn")
+shape = SubResource("CircleShape2D_btn")
+
+[node name="Label" type="Label" parent="RightButton" unique_id=600805537]
 offset_right = 128.0
 offset_bottom = 128.0
-mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 64
@@ -81,10 +53,15 @@ text = ">"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Label" type="Label" parent="JumpButton"]
+[node name="JumpButton" type="TouchScreenButton" parent="." unique_id=641187164]
+self_modulate = Color(0.4, 0.7, 1, 1)
+position = Vector2(780, 436)
+texture_normal = SubResource("GradientTexture2D_btn")
+shape = SubResource("CircleShape2D_btn")
+
+[node name="Label" type="Label" parent="JumpButton" unique_id=2106807716]
 offset_right = 128.0
 offset_bottom = 128.0
-mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 24
@@ -92,10 +69,16 @@ text = "SALTO"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Label" type="Label" parent="ShootButton"]
+[node name="ShootButton" type="TouchScreenButton" parent="." unique_id=1406299851]
+self_modulate = Color(1, 0.35, 0.35, 1)
+position = Vector2(930, 420)
+scale = Vector2(1.25, 1.25)
+texture_normal = SubResource("GradientTexture2D_btn")
+shape = SubResource("CircleShape2D_btn")
+
+[node name="Label" type="Label" parent="ShootButton" unique_id=228486714]
 offset_right = 128.0
 offset_bottom = 128.0
-mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 28
@@ -103,10 +86,15 @@ text = "TIRO"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Label" type="Label" parent="SpecialButton"]
+[node name="SpecialButton" type="TouchScreenButton" parent="." unique_id=721994041]
+self_modulate = Color(1, 0.85, 0.3, 1)
+position = Vector2(964, 244)
+texture_normal = SubResource("GradientTexture2D_btn")
+shape = SubResource("CircleShape2D_btn")
+
+[node name="Label" type="Label" parent="SpecialButton" unique_id=1445944188]
 offset_right = 128.0
 offset_bottom = 128.0
-mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 20
@@ -114,10 +102,16 @@ text = "ESPECIAL"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Label" type="Label" parent="ReloadButton"]
+[node name="ReloadButton" type="TouchScreenButton" parent="." unique_id=1807077759]
+self_modulate = Color(0.7, 0.7, 0.7, 1)
+position = Vector2(640, 460)
+scale = Vector2(0.7, 0.7)
+texture_normal = SubResource("GradientTexture2D_btn")
+shape = SubResource("CircleShape2D_btn")
+
+[node name="Label" type="Label" parent="ReloadButton" unique_id=689614677]
 offset_right = 90.0
 offset_bottom = 90.0
-mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 40
@@ -125,17 +119,16 @@ text = "R"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="MeleeButton" type="TouchScreenButton" parent="."]
+[node name="MeleeButton" type="TouchScreenButton" parent="." unique_id=1843974855]
 self_modulate = Color(1, 0.6, 0.2, 1)
 position = Vector2(560, 460)
 scale = Vector2(0.7, 0.7)
 texture_normal = SubResource("GradientTexture2D_btn")
 shape = SubResource("CircleShape2D_btn")
 
-[node name="Label" type="Label" parent="MeleeButton"]
+[node name="Label" type="Label" parent="MeleeButton" unique_id=1923236179]
 offset_right = 90.0
 offset_bottom = 90.0
-mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 32
@@ -143,6 +136,6 @@ text = "ATK"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="CooldownRing" type="Node2D" parent="MeleeButton"]
+[node name="CooldownRing" type="Node2D" parent="MeleeButton" unique_id=2120662283]
 position = Vector2(45, 45)
 script = ExtResource("2_ring")

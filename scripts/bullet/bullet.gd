@@ -16,6 +16,8 @@ var pierces_left: int
 @onready var ray: RayCast3D = $RayCast3D
 
 func _ready() -> void:
+	# Grupo para o tático detetar balas do player (dodge); sem depender do caminho do script.
+	add_to_group("player_bullet")
 	# Os valores sao definidos pelo player (arma atual) ANTES do add_child,
 	# por isso aqui ja estao corretos.
 	bounces_left = max_bounces
