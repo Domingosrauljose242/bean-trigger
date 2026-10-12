@@ -8,7 +8,7 @@
 
 ## Mecanicas
 1. **Arsenal de armas** — 5 armas orientadas a dados (Pistol, SMG, Magnum, Sniper hitscan, Shotgun em leque), munição limitada (a pistola é infinita) e troca por toque no círculo.
-2. **Especial: chuva teleguiada** — segurar ativa bullet time; soltar dispara 5 mísseis que perseguem os inimigos mais próximos. Custa barra, que recarrega a matar.
+2. **Especial: pulso elétrico** — um toque abre um domo que apaga balas inimigas, trava a sniper deles, atordoa quem chega perto e imuniza contra explosões. Custa barra, que recarrega a matar.
 3. **Explosivos arremessáveis** — Grenade e Dynamite com lançamento automático (toque rápido) ou mira manual com preview de trajetória (arrasto); barris com reação em cadeia.
 4. **Salto duplo + movimento manual** — deslocamento por botões, sem autorun.
 5. **Refém e fogo amigo = derrota** — balas, sniper, mísseis e explosões matam o refém; ganhar exige resgatá-lo vivo.

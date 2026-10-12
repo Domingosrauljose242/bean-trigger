@@ -9,6 +9,7 @@ var aim: Vector3 = Vector3.ZERO
 var lifetime: float = 3.0
 
 func _ready() -> void:
+	add_to_group("enemy_bullet")
 	body_entered.connect(_on_body_entered)
 
 func set_aim_direction(dir: Vector3) -> void:

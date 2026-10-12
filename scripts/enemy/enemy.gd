@@ -47,6 +47,9 @@ enum State { IDLE, ALERT, COMBAT, SEARCH }
 # mira no player (com altura) quando ele esta a frente, dentro deste cone (graus)
 @export var aim_at_player: bool = true
 @export var aim_max_angle: float = 35.0
+# Abismo: cair abaixo disto elimina em silencio (sem recompensa nem drop),
+# mas conta para limpar o nivel (senao o jogo trancava sem vitoria possivel).
+@export var kill_y: float = -10.0
 # cor da variante (alfa 0 = usa o material original)
 @export var tint: Color = Color(0, 0, 0, 0)
 
@@ -66,6 +69,9 @@ var lost_timer: float = 0.0
 var last_seen_x: float = 0.0
 var flash_timer: float = 0.0
 var knock_timer: float = 0.0
+# Atordoamento (Pulso Eletrico do player): nao anda, nao atira, fica azulado.
+var stun_timer: float = 0.0
+var stun_mat: StandardMaterial3D
 var dead: bool = false
 var mesh: MeshInstance3D
 var original_override: Material
@@ -108,6 +114,11 @@ func _ready() -> void:
 		original_override = mesh.material_override
 	flash_mat = StandardMaterial3D.new()
 	flash_mat.albedo_color = Color(1, 0.1, 0.1)
+	stun_mat = StandardMaterial3D.new()
+	stun_mat.albedo_color = Color(0.45, 0.8, 1.0)
+	stun_mat.emission_enabled = true
+	stun_mat.emission = Color(0.3, 0.6, 1.0)
+	stun_mat.emission_energy_multiplier = 1.5
 	if bullet_scene == null:
 		bullet_scene = load("res://scenes/enemy/enemy_bullet.tscn")
 	if drop_scenes.is_empty():
@@ -140,6 +151,21 @@ func _physics_process(delta: float) -> void:
 	cooldown = maxf(cooldown - delta, 0.0)
 	grenade_timer = maxf(grenade_timer - delta, 0.0)
 	_update_flash(delta)
+	# Atordoamento do pulso eletrico: parado, sem atirar, sem linha de mira.
+	if stun_timer > 0.0:
+		stun_timer -= delta
+		velocity.x = lerpf(velocity.x, 0.0, clampf(10.0 * delta, 0.0, 1.0))
+		if telegraph != null:
+			telegraph.visible = false
+		if mesh and flash_timer <= 0.0:
+			mesh.material_override = stun_mat if stun_timer > 0.0 else original_override
+		if stun_timer <= 0.0:
+			# ao acordar nao dispara na hora: volta a dar a reacao normal (e o aviso da sniper)
+			cooldown = maxf(cooldown, reaction_time + (aim_warn_time if hitscan else 0.0))
+			grenade_timer = maxf(grenade_timer, reaction_time)
+		move_and_slide()
+		global_position.z = locked_z
+		return
 	# Hit-stun do knockback: desliza e nao age (nao anda, nao atira) por instantes.
 	if knock_timer > 0.0:
 		knock_timer -= delta
@@ -164,6 +190,9 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 	global_position.z = locked_z
+	if global_position.y < kill_y and not dead:
+		dead = true
+		queue_free()
 
 
 func _state_idle(sees: bool) -> void:
@@ -310,6 +339,13 @@ func _shoot() -> void:
 # Atinge o player e barris (sem fogo amigo entre inimigos).
 func _shoot_hitscan(spawn: Vector3) -> void:
 	var dir := _aim_direction(spawn)
+	# escudo do player (pulso eletrico): o raio morre no domo, sem dano
+	if is_instance_valid(player) and player.has_method("shield_block_point"):
+		var bp = player.shield_block_point(spawn, spawn + dir * vision_range)
+		if bp != null:
+			Fx.spark(get_tree(), bp)
+			Fx.sfx(get_tree(), "heavy", -10.0, 0.8)
+			return
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var excl: Array[RID] = [get_rid()]
 	var left := hitscan_pierces
@@ -490,6 +526,17 @@ func _update_health_bar() -> void:
 	else:
 		bar_fg_mat.albedo_color = Color(0.9, 0.2, 0.15)
 
+
+# Atordoamento (Pulso Eletrico do player): congela a IA por duration segundos,
+# cancela a rajada em curso e apaga a linha de mira da sniper.
+func stun(duration: float) -> void:
+	if dead or duration <= 0.0:
+		return
+	stun_timer = maxf(stun_timer, duration)
+	shots_left = 0
+	burst_timer = 0.0
+	if telegraph != null:
+		telegraph.visible = false
 
 # Knockback (Anger of Stick): empurra na direcao do tiro com um pop para cima
 # e atordoa por instantes. Chamado por balas, sniper e misseis do player.

@@ -14,6 +14,8 @@ signal explosives_changed(data: ExplosiveData, count: int, max_count: int, types
 @export var max_jumps: int = 2
 @export var gravity: float = 20.0
 @export var locked_z: float = 0.0
+# Abismo: cair abaixo disto e morte direta (sem dano parcial, sem plataforma).
+@export var kill_y: float = -10.0
 @export var max_health: int = 5
 
 @export_group("Explosivos")
@@ -30,20 +32,20 @@ signal explosives_changed(data: ExplosiveData, count: int, max_count: int, types
 # So para testes: armas que o player ja comeca a ter, com municao cheia.
 @export var starting_extra_weapons: Array[WeaponData] = []
 
-@export_group("Especial (Bullet Time)")
-@export var bullet_time_scale: float = 0.3
-@export var bullet_time_transition_speed: float = 6.0
+@export_group("Especial (Pulso Eletrico)")
 @export var special_max: int = 100
 @export var special_cost: int = 50
-# Provisorio: recarga com o tempo. Depois trocar por add_special() ao matar inimigos.
+# recarga passiva; o grosso da barra vem de matar inimigos (add_special)
 @export var special_regen_per_second: float = 1.0
-# Chuva teleguiada: ao soltar, dispara N misseis com alvo proprio, em salva
-# (um de cada vez para dar ritmo). Sem ricochete, sem atravessar: 1 acerto e some.
-@export var special_missiles: int = 5
-@export var special_missile_damage: int = 2
-@export var special_missile_speed: float = 20.0
-@export var special_homing_turn: float = 6.0
-@export var special_salvo_interval: float = 0.09
+# raio maximo do domo (m); o anel expande ate la em pulse_expand_time (s)
+@export var pulse_radius: float = 3.5
+@export var pulse_expand_time: float = 0.4
+# tempo (s) que o escudo bloqueia balas inimigas depois de aberto
+@export var pulse_duration: float = 2.5
+# atordoamento (s) de cada inimigo que o anel alcanca
+@export var pulse_stun_time: float = 1.0
+# velocidade (1/s) da transicao do slow motion da mira de explosivo
+@export var bullet_time_transition_speed: float = 6.0
 
 @export_group("Mira manual do tiro")
 # atraso (s) do primeiro tiro de um toque novo: da tempo ao arrasto de definir a direcao
@@ -56,7 +58,6 @@ signal explosives_changed(data: ExplosiveData, count: int, max_count: int, types
 @onready var model: Node3D = $Model
 
 var bullet_scene: PackedScene = preload("res://scenes/bullet/bullet.tscn")
-var homing_scene: PackedScene = preload("res://scenes/bullet/homing_bullet.tscn")
 
 # Entradas vindas do touch_controls.gd
 var touch_direction: float = 0.0
@@ -92,12 +93,12 @@ var reloading: bool = false
 var reload_left: float = 0.0
 
 var special_current: float = 0.0
-var special_active: bool = false
-var special_fire_requested: bool = false
 var special_input_prev: bool = false
-# Salva teleguiada em curso: alvos por disparar + temporizador entre misseis.
-var salvo_targets: Array = []
-var salvo_timer: float = 0.0
+# Legado: o pulso nao bloqueia o tiro, por isso fica sempre false. Mantido porque
+# o fire_aim_hud.gd (e outros) ainda podem ler player.special_active.
+var special_active: bool = false
+# Pulso eletrico em curso (electric_pulse.gd, filho do Player). null = inativo.
+var pulse = null
 # Mira manual do tiro (fire_aim_hud.gd). Vector3.ZERO = auto-mira.
 var fire_aim_dir: Vector3 = Vector3.ZERO
 var fire_aim_holding: bool = false
@@ -259,32 +260,26 @@ func emit_hud_state() -> void:
 
 
 func _process(delta: float) -> void:
-	# O especial segue a logica "segurar para ativar bullet time, soltar para disparar".
-	# So ativa na transicao de nao-pressionado para pressionado (evita ativar sozinho
-	# se a barra encher enquanto o botao ja esta segurado).
+	# Especial: um toque (tecla Q, botao direito ou botao ESPECIAL) abre o Pulso
+	# Eletrico se a barra chegar ao custo. So conta a transicao de nao-pressionado
+	# para pressionado (nao repete sozinho se o botao ficar segurado).
 	var special_input: bool = Input.is_action_pressed("special") or touch_special_held
 	var just_pressed: bool = special_input and not special_input_prev
 	special_input_prev = special_input
 
-	if is_dead:
-		special_active = false
-	elif just_pressed and special_current >= special_cost:
-		special_active = true
-	elif not special_input and special_active:
-		special_active = false
-		special_fire_requested = true
+	if just_pressed and not is_dead and special_current >= special_cost and not _pulse_running():
+		special_current -= special_cost
+		_trigger_pulse()
 
-	if not special_active:
-		special_current = min(special_current + special_regen_per_second * delta, float(special_max))
+	special_current = minf(special_current + special_regen_per_second * delta, float(special_max))
 	_emit_special_if_changed()
-
 	if Time.get_ticks_msec() < hit_stop_until_ms:
 		Engine.time_scale = 0.05
 		return
 
-	var target_scale: float = bullet_time_scale if special_active else 1.0
-	if explosive_aiming and not special_active and not is_dead:
-		target_scale = minf(target_scale, explosive_aim_time_scale)
+	var target_scale: float = 1.0
+	if explosive_aiming and not is_dead:
+		target_scale = explosive_aim_time_scale
 	# Sniper: sem slow motion de proposito (jogo de acao, ritmo sempre rapido).
 	# sniper_aiming so serve para a camera com look_ahead e a linha de mira.
 	current_time_scale = lerp(current_time_scale, target_scale, bullet_time_transition_speed * delta)
@@ -303,6 +298,10 @@ func _physics_process(delta: float) -> void:
 		sniper_aiming = false
 		manual_shot_requested = false
 		_clear_scope_camera()
+		return
+	# Abismo infinito: morte direta pelo caminho normal (som, tremor, died).
+	if global_position.y < kill_y:
+		take_damage(current_health)
 		return
 
 	var keyboard_direction: float = Input.get_axis("move_left", "move_right")
@@ -418,22 +417,6 @@ func _physics_process(delta: float) -> void:
 	if (Input.is_action_just_released("shoot") or (mouse_held_prev and not mouse_held)) and not touch_held:
 		clear_fire_aim()
 	mouse_held_prev = mouse_held
-
-	# Especial: dispara ao soltar o botao, gasta a barra (nao gasta municao).
-	if special_fire_requested:
-		special_fire_requested = false
-		special_current -= special_cost
-		_emit_special_if_changed()
-		_start_salvo()
-		Fx.sfx(get_tree(), "special", -2.0)
-		Fx.shake(get_tree(), 0.4)
-
-	# Salva teleguiada: um missil de cada vez, com intervalo para dar ritmo.
-	if not salvo_targets.is_empty():
-		salvo_timer -= delta
-		if salvo_timer <= 0.0:
-			salvo_timer = special_salvo_interval
-			_fire_homing(salvo_targets.pop_front())
 
 	velocity.x = move_direction * speed
 	velocity.z = (locked_z - position.z) * 10.0
@@ -727,69 +710,37 @@ func _spawn_bullet(weapon: WeaponData, bounces: int, pierces: int, manual_dir: V
 		bullet.set_aim_direction(d)
 
 
-# ---------- Chuva teleguiada (ESPECIAL) ----------
+# ---------- Pulso Eletrico (ESPECIAL) ----------
 
-func _start_salvo() -> void:
-	salvo_targets.clear()
-	var foes := _nearest_foes(special_missiles)
-	if foes.is_empty():
-		# sem inimigos vivos: leque para a frente para nao gastar a piada
-		var base := 1.0 if facing_right else -1.0
-		for i in special_missiles:
-			var ang := lerpf(-0.35, 0.35, float(i) / float(maxi(special_missiles - 1, 1)))
-			salvo_targets.append(Vector3(base * cos(ang), sin(ang), 0.0))
-	else:
-		for f in foes:
-			salvo_targets.append(f)
-		# menos inimigos que misseis: repete os mais proximos
-		var k := 0
-		while salvo_targets.size() < special_missiles:
-			salvo_targets.append(foes[k % foes.size()])
-			k += 1
-	salvo_timer = 0.0
+func _pulse_running() -> bool:
+	return pulse != null and is_instance_valid(pulse)
 
 
-func _nearest_foes(n: int) -> Array:
-	var scored: Array = []
-	var idx := 0
-	for e in get_tree().get_nodes_in_group("enemy"):
-		if not (e is Node3D) or not is_instance_valid(e):
-			continue
-		if e.get("dead") == true:
-			continue
-		# [distancia, indice, inimigo]: o indice evita comparar Node3D em empates
-		scored.append([global_position.distance_to((e as Node3D).global_position), idx, e])
-		idx += 1
-	scored.sort()
-	var out: Array = []
-	for i in mini(n, scored.size()):
-		out.append(scored[i][2])
-	return out
+func _trigger_pulse() -> void:
+	var p = preload("res://scripts/player/electric_pulse.gd").new()
+	# Configurar ANTES do add_child: o _ready do pulso le estes valores.
+	p.radius = pulse_radius
+	p.expand_time = pulse_expand_time
+	p.duration = pulse_duration
+	p.stun_time = pulse_stun_time
+	pulse = p
+	add_child(p)
+	Fx.sfx(get_tree(), "special", -2.0)
+	Fx.shake(get_tree(), 0.4)
 
 
-func _fire_homing(entry) -> void:
-	if is_dead:
-		return
-	var m = homing_scene.instantiate()
-	# Configurar ANTES do add_child, como as balas normais.
-	m.speed = special_missile_speed
-	m.damage = special_missile_damage
-	m.turn_rate = special_homing_turn
-	m.shooter_rid = get_rid()
-	get_parent().add_child(m)
-	m.global_position = muzzle.global_position
-	if entry is Node3D and is_instance_valid(entry):
-		var d: Vector3 = AutoAim.aim_point(entry) - muzzle.global_position
-		d.z = 0.0
-		m.direction = d.normalized() if d.length() > 0.05 else Vector3(1.0 if facing_right else -1.0, 0.0, 0.0)
-		m.lock_on(entry)
-		if m.direction.x != 0.0:
-			facing_right = m.direction.x > 0.0
-			model.rotation.y = PI / 2 if facing_right else -PI / 2
-	else:
-		m.direction = (entry as Vector3).normalized()
-	Fx.muzzle_flash(get_tree(), muzzle.global_position)
-	Fx.sfx(get_tree(), "shot", -10.0)
+# Usado pelo tiro hitscan da sniper inimiga: ponto onde o raio a->b toca o domo
+# (null se nao ha pulso ativo ou o raio nao o toca).
+func shield_block_point(a: Vector3, b: Vector3) -> Variant:
+	if not _pulse_running():
+		return null
+	return pulse.block_point(a, b)
+
+
+# true enquanto o domo bloqueia (usado pelas explosoes: com o pulso ativo,
+# o fogo amigo nao te derrota nem atravessa o campo de forca).
+func is_shield_blocking() -> bool:
+	return _pulse_running() and pulse.is_blocking()
 
 
 func _emit_weapon() -> void:

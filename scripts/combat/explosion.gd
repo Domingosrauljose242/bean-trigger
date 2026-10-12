@@ -14,11 +14,17 @@ const NEUTRAL: int = 2
 
 static func detonate(tree: SceneTree, pos: Vector3, radius: float, damage: int, source: int, ignore: Array = []) -> void:
 	Fx.explosion(tree, pos, radius)
+	# Pulso eletrico ativo: explosao nao derrota o player nem entra no domo.
+	# (Refens e resto continuam a sofrer normalmente.)
+	var shielded := false
+	var pl := tree.get_first_node_in_group("player")
+	if pl != null and pl.has_method("is_shield_blocking"):
+		shielded = bool(pl.call("is_shield_blocking"))
 	# refens entram sempre: qualquer explosao os fere (fogo amigo = derrota)
 	var groups: Array[String] = ["explosive", "hostage"]
 	if source != ENEMY:
 		groups.append("enemy")
-	if source != PLAYER:
+	if source != PLAYER and not shielded:
 		groups.append("player")
 	var space: PhysicsDirectSpaceState3D = tree.root.get_world_3d().direct_space_state
 	var already: Dictionary = {}

@@ -23,7 +23,7 @@ func _ready() -> void:
 	shoot_button.pressed.connect(func(): player.touch_fire_held = true)
 	shoot_button.released.connect(func(): player.touch_fire_held = false)
 
-	# Especial: segurar ativa bullet time, soltar dispara (se a barra permitir).
+	# Especial: um toque abre o Pulso Eletrico (o player so reage ao toque novo e precisa da barra).
 	if special_button:
 		special_button.pressed.connect(func(): player.touch_special_held = true)
 		special_button.released.connect(func(): player.touch_special_held = false)
