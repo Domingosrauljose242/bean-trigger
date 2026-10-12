@@ -16,6 +16,10 @@ extends Resource
 @export var spread_deg: float = 0.0
 # Knockback (Anger of Stick): impulso no inimigo ao acertar. 0 = sem empurrao.
 @export var knockback_force: float = 0.0
+# Carregador: balas por pente e tempo de recarga (s). mag_size < 0 = sem pente
+# (pistola ilimitada, nunca recarrega). max_ammo passa a ser o limite da RESERVA.
+@export var mag_size: int = -1
+@export var reload_time: float = 1.2
 # Mira manual (sniper): segura para mirar, dispara SÓ ao soltar. Sem rajada,
 # sem auto-mira como fallback (toque sem arrasto nao dispara).
 @export var manual_aim: bool = false

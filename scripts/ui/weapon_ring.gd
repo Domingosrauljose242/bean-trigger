@@ -1,7 +1,8 @@
 extends Node2D
 
-# Desenha o circulo da arma: fundo, icone, numero de balas e a borda dinamica.
-# A borda vai de 0 ate a municao maxima (um segmento por bala quando sao poucas).
+# Desenha o circulo da arma: fundo, icone, pente/reserva e a borda dinamica.
+# A borda e o pente (um segmento por bala quando sao poucas); o texto mostra
+# "INF" (pistola), "..." (a recarregar) ou "pente/reserva".
 
 @export var radius: float = 56.0
 @export var ring_width: float = 8.0
@@ -17,16 +18,20 @@ var icon: Texture2D = null
 var weapon_name: String = ""
 var ammo: int = -1
 var max_ammo: int = -1
+var reserve: int = -1
+var reloading: bool = false
 var display_ratio: float = 1.0
 var target_ratio: float = 1.0
 
 
-func set_weapon(weapon: WeaponData, new_ammo: int) -> void:
+func set_weapon(weapon: WeaponData, new_mag: int, new_reserve: int, is_reloading: bool) -> void:
 	var changed_weapon: bool = weapon.display_name != weapon_name
 	weapon_name = weapon.display_name
 	icon = weapon.icon
-	ammo = new_ammo
-	max_ammo = weapon.max_ammo
+	ammo = new_mag
+	reserve = new_reserve
+	reloading = is_reloading
+	max_ammo = weapon.mag_size
 	target_ratio = 1.0 if ammo < 0 else float(ammo) / float(max(max_ammo, 1))
 	# Ao trocar de arma o anel muda direto; ao gastar balas ele anima.
 	if changed_weapon:
@@ -72,10 +77,10 @@ func _draw() -> void:
 		var rect := Rect2(Vector2(-icon_size * 0.5, -icon_size * 0.5 - inner * 0.2), Vector2(icon_size, icon_size))
 		draw_texture_rect(icon, rect, false, Color(1, 1, 1, 0.95))
 
-	# Numero de balas ("INF" para a pistola).
+	# Pente/reserva ("INF" na pistola, "..." a recarregar).
 	var font: Font = ThemeDB.fallback_font
 	var font_size: int = 18
-	var text: String = "INF" if unlimited else str(ammo)
+	var text: String = "INF" if unlimited else ("..." if reloading else "%d/%d" % [ammo, reserve])
 	var pos := Vector2(-inner, inner * 0.78)
 	draw_string_outline(font, pos, text, HORIZONTAL_ALIGNMENT_CENTER, inner * 2.0, font_size, 6, Color(0, 0, 0, 1))
 	draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_CENTER, inner * 2.0, font_size, Color(1, 1, 1, 1))

@@ -169,10 +169,10 @@ func _is_manual() -> bool:
 
 
 func _release() -> void:
-	# Sniper (manual_aim): dispara SO ao soltar e SO se o arrasto passou a zona morta.
-	# Toque sem arrasto nao faz nada; voltar a zona morta cancela (sem tiro, sem gasto).
+	# Sniper (manual_aim): dispara SEMPRE ao soltar; com arrasto vai na mira,
+	# sem arrasto vai na horizontal (ZERO = frente). Sem tempo perdido.
 	var was_live := _armed and not _in_dead_zone
-	var shot_dir := _dir
+	var shot_dir := _dir if was_live else Vector3.ZERO
 	var manual := _is_manual()
 	_stop_holding()
 	_finger = -1
@@ -181,7 +181,7 @@ func _release() -> void:
 	if manual and player != null and is_instance_valid(player):
 		player.set_sniper_aiming(false)
 		player.clear_fire_memory() # sniper nao tem "mira que fica"
-		if was_live and not player.special_active:
+		if not player.special_active:
 			player.request_manual_shot(shot_dir)
 	_hide_line()
 	_update_preview_visibility(false)

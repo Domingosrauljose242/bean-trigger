@@ -28,7 +28,7 @@ enum State { IDLE, ALERT, COMBAT, SEARCH }
 @export var bullet_scene: PackedScene
 # dano e velocidade da bala desta variante (a sniper bate mais e mais rapido)
 @export var bullet_damage: int = 1
-@export var bullet_speed: float = 14.0
+@export var bullet_speed: float = 17.0
 # sniper: tiro hitscan igual ao do player (raycast instantaneo em vez de projetil;
 # para na primeira parede, atravessa barris ate hitscan_pierces para chegar ao player).
 # Mostra linha de mira vermelha para dar chance de fuga.

@@ -87,10 +87,10 @@ func _process(delta: float) -> void:
 			combo_count = 0
 			combo_changed.emit(0)
 	if debug_fps_label != null:
+		var txt := "%d fps" % Engine.get_frames_per_second()
 		if quality_tier > 0:
-			debug_fps_label.text = "%d fps q%d" % [Engine.get_frames_per_second(), quality_tier]
-		else:
-			debug_fps_label.text = "%d fps" % Engine.get_frames_per_second()
+			txt += " q%d" % quality_tier
+		debug_fps_label.text = txt
 	_adapt_quality(delta)
 
 

@@ -13,6 +13,7 @@ const SOUND_DEFS: Dictionary = {
 	"hurt": [0.20, 150.0, 60.0, 0.50, 0.60],
 	"pickup": [0.15, 500.0, 1100.0, 0.00, 0.40],
 	"boom": [0.50, 120.0, 30.0, 0.70, 0.90],
+	"reload": [0.18, 700.0, 300.0, 0.10, 0.40],
 }
 
 static var _sounds: Dictionary = {}

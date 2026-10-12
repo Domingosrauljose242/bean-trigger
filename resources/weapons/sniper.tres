@@ -7,8 +7,10 @@
 script = ExtResource("1_wd")
 display_name = "Sniper"
 icon = ExtResource("2_ic")
-max_ammo = 5
+max_ammo = 10
 fire_cooldown = 1.0
+mag_size = 5
+reload_time = 1.8
 damage = 4
 bullet_speed = 60.0
 pierces = 2

@@ -7,8 +7,10 @@
 script = ExtResource("1_wd")
 display_name = "Shotgun"
 icon = ExtResource("2_ic")
-max_ammo = 10
+max_ammo = 12
 fire_cooldown = 0.9
+mag_size = 4
+reload_time = 1.5
 bullet_speed = 22.0
 pellets = 6
 spread_deg = 24.0

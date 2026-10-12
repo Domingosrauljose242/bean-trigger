@@ -2,8 +2,9 @@ extends CharacterBody3D
 
 signal health_changed(current: int, max: int)
 signal special_changed(current: int, max: int)
-# ammo = -1 significa ilimitada (pistola padrao).
-signal weapon_changed(weapon: WeaponData, ammo: int)
+# Munição em dois niveis: mag (pente, o que dispara) e ammo (reserva, com limite
+# max_ammo). mag/reserva -1 = ilimitada (pistola padrao, sem recarga).
+signal weapon_changed(weapon: WeaponData, mag: int, reserve: int, reloading: bool)
 signal died
 # Explosivos arremessaveis: slot separado do arsenal de armas (nao usa o circulo da arma).
 signal explosives_changed(data: ExplosiveData, count: int, max_count: int, types: int)
@@ -85,7 +86,10 @@ var fire_timer: float = 0.0
 # Arsenal: o indice 0 e sempre a pistola padrao (ilimitada, nunca sai).
 var arsenal: Array[WeaponData] = []
 var ammo: Dictionary = {}
+var mag: Dictionary = {}
 var current_index: int = 0
+var reloading: bool = false
+var reload_left: float = 0.0
 
 var special_current: float = 0.0
 var special_active: bool = false
@@ -179,6 +183,11 @@ func _ensure_actions() -> void:
 		var key_e := InputEventKey.new()
 		key_e.physical_keycode = KEY_E
 		InputMap.action_add_event("next_weapon", key_e)
+	if not InputMap.has_action("reload"):
+		InputMap.add_action("reload")
+		var key_r := InputEventKey.new()
+		key_r.physical_keycode = KEY_R
+		InputMap.action_add_event("reload", key_r)
 
 
 func _input(event: InputEvent) -> void:
@@ -236,6 +245,7 @@ func select_weapon_index(i: int) -> void:
 	sniper_aiming = false
 	manual_shot_requested = false
 	manual_shot_dir = Vector3.ZERO
+	reloading = false
 	_clear_scope_camera()
 	_emit_weapon()
 
@@ -318,8 +328,17 @@ func _physics_process(delta: float) -> void:
 	if next_weapon_requested or Input.is_action_just_pressed("next_weapon"):
 		next_weapon()
 	next_weapon_requested = false
+	# Recarga manual (R no PC; no touch e automatica ao esvaziar).
+	if Input.is_action_just_pressed("reload"):
+		request_reload()
 
 	_handle_explosives(delta)
+
+	# Recarga em curso: transfere da reserva no fim; trocar de arma cancela (next_weapon).
+	if reloading:
+		reload_left -= delta
+		if reload_left <= 0.0:
+			_finish_reload()
 
 	# Tiro da arma atual. Fica bloqueado durante o especial.
 	# Arma normal: segurar dispara em rajada. Arma manual (sniper): fica em mira
@@ -367,9 +386,10 @@ func _physics_process(delta: float) -> void:
 			manual_shot_requested = false
 			sniper_aiming = false
 			_clear_scope_camera()
-			if not special_active and fire_timer <= 0.0:
-				fire_timer = weapon_now.fire_cooldown
-				_fire_manual_weapon(weapon_now, manual_shot_dir)
+			if not special_active and not reloading and fire_timer <= 0.0:
+				if _consume_shot(weapon_now):
+					fire_timer = weapon_now.fire_cooldown
+					_fire_manual_weapon(weapon_now, manual_shot_dir)
 			manual_shot_dir = Vector3.ZERO
 		# Consome o edge para o modo rajada nao disparar ao trocar de arma.
 		fire_touch_held_prev = touch_held
@@ -389,10 +409,11 @@ func _physics_process(delta: float) -> void:
 		var tap_release: bool = fire_touch_held_prev and not touch_held and not fire_touch_shot
 		fire_touch_held_prev = touch_held
 		var wants_fire: bool = Input.is_action_pressed("shoot") or touch_ready or tap_release
-		if wants_fire and not special_active and fire_timer <= 0.0:
-			fire_timer = current_weapon().fire_cooldown
-			fire_touch_shot = true
-			_fire_current_weapon()
+		if wants_fire and not special_active and not reloading and fire_timer <= 0.0:
+			if _consume_shot(current_weapon()):
+				fire_timer = current_weapon().fire_cooldown
+				fire_touch_shot = true
+				_fire_current_weapon()
 	# Largar o J/LMB limpa a mira de cursor (a memoria de 1,5 s continua, como no toque).
 	if (Input.is_action_just_released("shoot") or (mouse_held_prev and not mouse_held)) and not touch_held:
 		clear_fire_aim()
@@ -434,14 +455,16 @@ func current_weapon() -> WeaponData:
 
 
 func add_weapon(weapon: WeaponData, equip: bool = true) -> void:
-	# Chamado pelos pickups. Pegar uma arma que ja tens reabastece a municao.
+	# Chamado pelos pickups. Pegar uma arma que ja tens reabastece pente e reserva.
 	if weapon == null or weapon.is_unlimited():
 		return
 	if not arsenal.has(weapon):
 		arsenal.append(weapon)
+	mag[weapon] = weapon.mag_size
 	ammo[weapon] = weapon.max_ammo
 	if equip:
 		current_index = arsenal.find(weapon)
+		reloading = false
 	_emit_weapon()
 
 
@@ -453,7 +476,78 @@ func next_weapon() -> void:
 	sniper_aiming = false
 	manual_shot_requested = false
 	manual_shot_dir = Vector3.ZERO
+	reloading = false
 	_clear_scope_camera()
+	_emit_weapon()
+
+
+# ---------- Pente e recarga ----------
+
+func _mag_of(weapon: WeaponData) -> int:
+	if weapon.is_unlimited():
+		return -1
+	return int(mag.get(weapon, 0))
+
+
+func _reserve_of(weapon: WeaponData) -> int:
+	if weapon.is_unlimited():
+		return -1
+	return int(ammo.get(weapon, 0))
+
+
+# Tenta gastar 1 do pente. Devolve false se nao pode disparar (a recarregar, ou
+# pente vazio: nesse caso arranca a recarga se houver reserva, senao a arma sai).
+func _consume_shot(weapon: WeaponData) -> bool:
+	if weapon.is_unlimited():
+		return true
+	if reloading:
+		return false
+	if _mag_of(weapon) > 0:
+		mag[weapon] = _mag_of(weapon) - 1
+		if _mag_of(weapon) <= 0:
+			if _reserve_of(weapon) > 0:
+				_start_reload()
+			else:
+				_remove_weapon(weapon)
+				return false
+		_emit_weapon()
+		return true
+	if _reserve_of(weapon) > 0:
+		_start_reload()
+	else:
+		_remove_weapon(weapon)
+	return false
+
+
+func request_reload() -> void:
+	# R no PC (no touch a recarga e automatica ao esvaziar).
+	if is_dead:
+		return
+	var weapon := current_weapon()
+	if weapon.is_unlimited() or reloading:
+		return
+	if _mag_of(weapon) < weapon.mag_size and _reserve_of(weapon) > 0:
+		_start_reload()
+
+
+func _start_reload() -> void:
+	var weapon := current_weapon()
+	if weapon.is_unlimited():
+		return
+	reloading = true
+	reload_left = weapon.reload_time
+	Fx.sfx(get_tree(), "reload", -6.0)
+	_emit_weapon()
+
+
+func _finish_reload() -> void:
+	reloading = false
+	var weapon := current_weapon()
+	if not weapon.is_unlimited():
+		var need: int = weapon.mag_size - _mag_of(weapon)
+		var take: int = mini(need, _reserve_of(weapon))
+		mag[weapon] = _mag_of(weapon) + take
+		ammo[weapon] = _reserve_of(weapon) - take
 	_emit_weapon()
 
 
@@ -589,23 +683,18 @@ func request_next_weapon() -> void:
 
 
 func _fire_current_weapon() -> void:
+	# O pente ja foi gasto no _consume_shot; aqui so dispara.
 	var weapon: WeaponData = current_weapon()
 	_spawn_bullet(weapon, 0, weapon.pierces, _current_fire_dir())
 
-	if weapon.is_unlimited():
-		return
-	ammo[weapon] -= 1
-	if ammo[weapon] <= 0:
-		_remove_weapon(weapon)
-	else:
-		_emit_weapon()
-
 
 func _remove_weapon(weapon: WeaponData) -> void:
-	# Municao acabou: a arma sai do arsenal e volta a pistola padrao.
+	# Pente e reserva a zero: a arma sai do arsenal e volta a pistola padrao.
 	arsenal.erase(weapon)
 	ammo.erase(weapon)
+	mag.erase(weapon)
 	current_index = 0
+	reloading = false
 	_emit_weapon()
 
 
@@ -705,8 +794,7 @@ func _fire_homing(entry) -> void:
 
 func _emit_weapon() -> void:
 	var weapon: WeaponData = current_weapon()
-	var current_ammo: int = -1 if weapon.is_unlimited() else int(ammo[weapon])
-	weapon_changed.emit(weapon, current_ammo)
+	weapon_changed.emit(weapon, _mag_of(weapon), _reserve_of(weapon), reloading)
 
 
 # ---------- Mira manual do tiro ----------
@@ -795,7 +883,8 @@ func request_manual_shot(dir: Vector3) -> void:
 		return
 	manual_shot_dir = Vector3(dir.x, dir.y, 0.0)
 	if manual_shot_dir == Vector3.ZERO:
-		return
+		# sem arrasto: dispara para a frente (toque seco nunca e tempo perdido)
+		manual_shot_dir = Vector3(1.0 if facing_right else -1.0, 0.0, 0.0)
 	manual_shot_dir = manual_shot_dir.normalized()
 	manual_shot_requested = true
 
@@ -825,15 +914,10 @@ func _fire_manual_weapon(weapon: WeaponData, dir: Vector3) -> void:
 	Fx.sfx(get_tree(), "heavy", -8.0)
 	Fx.shake(get_tree(), 0.03 + 0.02 * weapon.damage)
 	_spawn_tracer(origin, scan["end"], scan["first_pos"])
-	if not weapon.is_unlimited():
-		ammo[weapon] -= 1
-		if ammo[weapon] <= 0:
-			_remove_weapon(weapon)
-			# _remove_weapon volta a pistola (rajada): limpa mira e camera.
-			sniper_aiming = false
-			_clear_scope_camera()
-		else:
-			_emit_weapon()
+	# O pente ja foi gasto no _consume_shot; se a arma saiu, limpa mira e camera.
+	if not arsenal.has(weapon):
+		sniper_aiming = false
+		_clear_scope_camera()
 
 
 # Mesma logica da linha de mira (fire_aim_hud): raycast iterativo do Muzzle,
@@ -954,6 +1038,7 @@ func take_damage(amount: int) -> void:
 	health_changed.emit(current_health, max_health)
 	if current_health <= 0:
 		is_dead = true
+		reloading = false
 		died.emit()
 
 
@@ -967,14 +1052,14 @@ func heal(amount: int) -> bool:
 
 
 func add_ammo_fraction(fraction: float) -> bool:
-	# Reabastece cada arma limitada do arsenal (a pistola e ilimitada e nao conta).
-	# Devolve false se nada mudou.
+	# Reabastece a RESERVA de cada arma limitada (a pistola e ilimitada e nao conta).
+	# O pente atual nao mexe; a recarga usa a reserva depois. Devolve false se nada mudou.
 	var changed: bool = false
 	for weapon in arsenal:
 		if weapon.is_unlimited():
 			continue
 		var cap: int = weapon.max_ammo
-		var before: int = ammo[weapon]
+		var before: int = _reserve_of(weapon)
 		if before >= cap:
 			continue
 		ammo[weapon] = mini(before + maxi(int(ceil(cap * fraction)), 1), cap)

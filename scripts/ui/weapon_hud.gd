@@ -32,8 +32,8 @@ func _layout() -> void:
 	weapon_button.position = Vector2(screen.x - MARGIN - ring.radius, MARGIN + ring.radius)
 
 
-func _on_weapon_changed(weapon: WeaponData, ammo: int) -> void:
-	ring.set_weapon(weapon, ammo)
+func _on_weapon_changed(weapon: WeaponData, mag: int, reserve: int, reloading: bool) -> void:
+	ring.set_weapon(weapon, mag, reserve, reloading)
 
 
 func _on_special_changed(current: int, max_value: int) -> void:

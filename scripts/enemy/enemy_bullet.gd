@@ -1,6 +1,6 @@
 extends Area3D
 
-@export var bullet_speed: float = 14.0
+@export var bullet_speed: float = 17.0
 @export var damage: int = 1
 # Direcao horizontal (compatibilidade): 1 direita, -1 esquerda.
 var direction: float = 1.0
