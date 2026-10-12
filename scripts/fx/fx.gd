@@ -80,6 +80,10 @@ static func burst(tree: SceneTree, pos: Vector3, color: Color, amount: int, spee
 	if tree.current_scene == null:
 		return
 	var p := CPUParticles3D.new()
+	# nasce parado e em coordenadas locais: so emite depois de posicionado (ver abaixo),
+	# senao as particulas nascem na origem do mundo em vez de em "pos"
+	p.emitting = false
+	p.local_coords = true
 	var box := BoxMesh.new()
 	box.size = Vector3(size, size, size)
 	var mat := StandardMaterial3D.new()

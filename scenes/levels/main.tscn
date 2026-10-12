@@ -8,6 +8,8 @@
 [ext_resource type="Script" uid="uid://dbjwbfnfirusk" path="res://scripts/player/camera_follow.gd" id="6"]
 [ext_resource type="PackedScene" path="res://scenes/ui/weapon_hud.tscn" id="7_ubwgw"]
 [ext_resource type="PackedScene" path="res://scenes/props/barrel.tscn" id="9_barriltest"]
+[ext_resource type="Script" path="res://scripts/fx/warmup.gd" id="warmup_script"]
+[ext_resource type="PackedScene" path="res://scenes/levels/test_arena.tscn" id="arena_test"]
 
 [sub_resource type="Environment" id="Environment_1"]
 background_mode = 1
@@ -64,5 +66,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 1, 0)
 
 [node name="Barrel" parent="." instance=ExtResource("9_barriltest")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 1, 0)
+
+[node name="TestArena" parent="." instance=ExtResource("arena_test")]
+
+[node name="Warmup" type="Node" parent="."]
+script = ExtResource("warmup_script")
 
 [connection signal="ready" from="CameraRig" to="CameraRig" method="_ready"]

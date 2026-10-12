@@ -45,6 +45,12 @@ signal explosives_changed(data: ExplosiveData, count: int, max_count: int, types
 @export var special_bounces: int = 2
 @export var special_pierces: int = 2
 
+@export_group("Mira manual do tiro")
+# atraso (s) do primeiro tiro de um toque novo: da tempo ao arrasto de definir a direcao
+@export var fire_first_shot_delay: float = 0.08
+# tempo (s) que a ultima direcao arrastada continua a valer para os toques seguintes
+@export var fire_aim_memory_time: float = 0.0
+
 @onready var muzzle: Marker3D = $Muzzle
 @onready var model: Node3D = $Model
 
@@ -84,6 +90,14 @@ var special_current: float = 0.0
 var special_active: bool = false
 var special_fire_requested: bool = false
 var special_input_prev: bool = false
+# Mira manual do tiro (fire_aim_hud.gd). Vector3.ZERO = auto-mira.
+var fire_aim_dir: Vector3 = Vector3.ZERO
+var fire_aim_holding: bool = false
+var fire_aim_memory: Vector3 = Vector3.ZERO
+var fire_aim_memory_until_ms: int = 0
+var fire_hold_until_ms: int = 0
+var fire_touch_held_prev: bool = false
+var fire_touch_shot: bool = false
 var last_emitted_special: int = -1
 
 var current_time_scale: float = 1.0
@@ -111,6 +125,7 @@ func _ready() -> void:
 		add_explosive(extra, extra.max_count)
 	explosive_index = 0
 	add_child(preload("res://scripts/ui/explosive_hud.gd").new())
+	add_child(preload("res://scripts/ui/fire_aim_hud.gd").new())
 	current_health = max_health
 	special_current = float(special_max)
 	emit_hud_state()
@@ -217,9 +232,20 @@ func _physics_process(delta: float) -> void:
 
 	# Tiro da arma atual: segurar dispara em rajada. Fica bloqueado durante o especial.
 	fire_timer -= delta
-	var wants_fire: bool = Input.is_action_pressed("shoot") or touch_fire_held
+	var touch_held: bool = touch_fire_held or fire_aim_holding
+	var now_ms: int = Time.get_ticks_msec()
+	if touch_held and not fire_touch_held_prev:
+		# toque novo: espera um pouco para o arrasto definir a direcao
+		fire_hold_until_ms = now_ms + int(fire_first_shot_delay * 1000.0)
+		fire_touch_shot = false
+	var touch_ready: bool = touch_held and now_ms >= fire_hold_until_ms
+	# toque curto, solto antes do atraso: dispara uma vez ao soltar
+	var tap_release: bool = fire_touch_held_prev and not touch_held and not fire_touch_shot
+	fire_touch_held_prev = touch_held
+	var wants_fire: bool = Input.is_action_pressed("shoot") or touch_ready or tap_release
 	if wants_fire and not special_active and fire_timer <= 0.0:
 		fire_timer = current_weapon().fire_cooldown
+		fire_touch_shot = true
 		_fire_current_weapon()
 
 	# Especial: dispara ao soltar o botao, gasta a barra (nao gasta municao).
@@ -266,6 +292,7 @@ func next_weapon() -> void:
 	if arsenal.size() <= 1:
 		return
 	current_index = (current_index + 1) % arsenal.size()
+	fire_aim_memory = Vector3.ZERO
 	_emit_weapon()
 
 
@@ -402,7 +429,7 @@ func request_next_weapon() -> void:
 
 func _fire_current_weapon() -> void:
 	var weapon: WeaponData = current_weapon()
-	_spawn_bullet(weapon, 0, weapon.pierces)
+	_spawn_bullet(weapon, 0, weapon.pierces, _current_fire_dir())
 
 	if weapon.is_unlimited():
 		return
@@ -421,7 +448,7 @@ func _remove_weapon(weapon: WeaponData) -> void:
 	_emit_weapon()
 
 
-func _spawn_bullet(weapon: WeaponData, bounces: int, pierces: int) -> void:
+func _spawn_bullet(weapon: WeaponData, bounces: int, pierces: int, manual_dir: Vector3 = Vector3.ZERO) -> void:
 	var bullet = bullet_scene.instantiate()
 	# Configurar ANTES do add_child: o _ready da bala le estes valores.
 	bullet.bullet_speed = weapon.bullet_speed
@@ -437,6 +464,8 @@ func _spawn_bullet(weapon: WeaponData, bounces: int, pierces: int) -> void:
 	var aim_dir: Vector3 = Vector3(facing, 0.0, 0.0)
 	if auto_aim_enabled:
 		aim_dir = AutoAim.get_direction(get_tree(), muzzle.global_position, facing, auto_aim_range, auto_aim_angle)
+	if manual_dir != Vector3.ZERO:
+		aim_dir = manual_dir
 	bullet.set_aim_direction(aim_dir)
 
 
@@ -444,6 +473,51 @@ func _emit_weapon() -> void:
 	var weapon: WeaponData = current_weapon()
 	var current_ammo: int = -1 if weapon.is_unlimited() else int(ammo[weapon])
 	weapon_changed.emit(weapon, current_ammo)
+
+
+# ---------- Mira manual do tiro ----------
+
+func set_fire_aim(dir: Vector3) -> void:
+	# Chamado pelo fire_aim_hud durante o arrasto. Vira o personagem para o lado da mira.
+	var d := Vector3(dir.x, dir.y, 0.0)
+	if d == Vector3.ZERO:
+		return
+	fire_aim_dir = d.normalized()
+	if fire_aim_dir.x != 0.0:
+		facing_right = fire_aim_dir.x > 0.0
+		model.rotation.y = PI / 2 if facing_right else -PI / 2
+
+
+func clear_fire_aim() -> void:
+	# volta a auto-mira
+	fire_aim_dir = Vector3.ZERO
+
+
+func remember_fire_aim(dir: Vector3) -> void:
+	# a ultima direcao arrastada continua a valer por fire_aim_memory_time
+	fire_aim_memory = dir
+	fire_aim_memory_until_ms = Time.get_ticks_msec() + int(fire_aim_memory_time * 1000.0)
+
+
+func clear_fire_memory() -> void:
+	fire_aim_memory = Vector3.ZERO
+
+
+func has_fire_memory() -> bool:
+	return fire_aim_memory != Vector3.ZERO and Time.get_ticks_msec() < fire_aim_memory_until_ms
+
+
+func _current_fire_dir() -> Vector3:
+	if fire_aim_dir != Vector3.ZERO:
+		return fire_aim_dir
+	if has_fire_memory():
+		# cada tiro com a mira que ficou renova o tempo e vira o personagem para esse lado
+		fire_aim_memory_until_ms = Time.get_ticks_msec() + int(fire_aim_memory_time * 1000.0)
+		if fire_aim_memory.x != 0.0:
+			facing_right = fire_aim_memory.x > 0.0
+			model.rotation.y = PI / 2 if facing_right else -PI / 2
+		return fire_aim_memory
+	return Vector3.ZERO
 
 
 # ---------- Vida e especial ----------
