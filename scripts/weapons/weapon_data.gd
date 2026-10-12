@@ -11,6 +11,17 @@ extends Resource
 @export var bullet_speed: float = 20.0
 # Inimigos extras que a bala atravessa antes de desaparecer.
 @export var pierces: int = 0
+# Mira manual (sniper): segura para mirar, dispara SÓ ao soltar. Sem rajada,
+# sem auto-mira como fallback (toque sem arrasto nao dispara).
+@export var manual_aim: bool = false
+# Alcance da mira manual / do hitscan (m). So usado quando manual_aim = true.
+@export var aim_range: float = 25.0
+# Magnetismo da mira manual (graus). So usado quando manual_aim = true.
+@export var aim_snap_deg: float = 8.0
+# Quanto a camera avanca (m) na direcao da mira enquanto mira.
+@export var scope_look_ahead: float = 4.0
+# Multiplicador da distancia da camera enquanto mira (1.0 = sem recuo).
+@export var scope_zoom: float = 1.3
 
 
 func is_unlimited() -> bool:

@@ -4,7 +4,7 @@
 
 Jogo de ação 2.5D para Android, feito em **Godot 4.6 (GDScript)**. A jogabilidade geral segue o **Killer Bean Unleashed** (shooter de plataforma, só tiro, sem combate corpo a corpo, vários tipos de arma com munição limitada, salto duplo) e incorpora **algumas mecânicas do Johnny Trigger** (bullet time, ricochete e tiro em cadeia, explosivos e, no futuro, reféns). A estética é a de **Killer Bean**: silhuetas pretas estilizadas, visual noir.
 
-**Formato técnico:** 2.5D "de verdade" — nós 3D reais (`Node3D`, `CharacterBody3D`), cenário 3D, câmara lateral, movimento travado no eixo Z (profundidade), jogabilidade e visual em 2D aparente. **Não há mira manual nas armas**: o tiro sai na direção em que o personagem está virado, com **auto-mira leve em altura** (ver abaixo). Só os **explosivos arremessáveis** têm mira manual opcional por arrasto (decisões 14 e 15).
+**Formato técnico:** 2.5D "de verdade" — nós 3D reais (`Node3D`, `CharacterBody3D`), cenário 3D, câmara lateral, movimento travado no eixo Z (profundidade), jogabilidade e visual em 2D aparente. O tiro normal usa **auto-mira leve em altura** por omissão, com **mira manual opcional por arrasto no botão TIRO** (decisão 17); a **sniper** (`manual_aim`) só dispara com mira manual (decisão 19). Só os **explosivos arremessáveis** também têm mira manual opcional por arrasto (decisões 14 e 15).
 
 **Plataforma alvo:** Android (controles touch), mas testado também no editor do Godot via teclado/mouse.
 
@@ -32,7 +32,7 @@ Jogo de ação 2.5D para Android, feito em **Godot 4.6 (GDScript)**. A jogabilid
 
 1. **Referência de jogabilidade é o Killer Bean Unleashed, com apenas algumas mecânicas do Johnny Trigger** (não o contrário). Daí: tiro básico contínuo, salto duplo, armas com munição, HUD de arma. Não há combate corpo a corpo.
 2. **Controle de movimento é MANUAL** (não autorun como no Johnny Trigger). WASD/setas no teclado, botões touch no Android.
-3. **Sem mira manual, com auto-mira leve em altura.** O tiro vai para o inimigo vivo mais próximo que esteja à frente, dentro de um alcance (12 m) e de um cone (35°). Sem alvo, sai horizontal. Os inimigos também miram no player com altura, dentro de um cone. **Exceção:** os explosivos arremessáveis (decisão 15) e o tiro especial (decisão 17) têm mira manual opcional por arrasto.
+3. **Auto-mira leve em altura, com mira manual opcional no tiro.** O tiro vai para o inimigo vivo mais próximo que esteja à frente, dentro de um alcance (12 m) e de um cone (35°). Sem alvo, sai horizontal. Os inimigos também miram no player com altura, dentro de um cone. **Exceções com mira manual por arrasto:** o tiro normal (decisão 17, opcional), o tiro especial (decisão 17) e os explosivos arremessáveis (decisão 15). A **sniper** (decisão 19) é o caso inverso: só tem mira manual, sem auto-mira.
 4. **O Bullet Time com ricochete é um ATAQUE ESPECIAL**, não o tiro normal. Segurar o botão ativa o bullet time; soltar dispara um tiro que ricocheteia (até 2 vezes em paredes/chão) e atravessa até 2 inimigos. Consome uma barra (100 no máximo, custo 50), não consome munição. **A barra recarrega principalmente matando inimigos** (+20 por kill) e só um pouco com o tempo (0,5/s).
 5. **Sistema de multi-armas faz parte do core.** Há um arsenal; cada arma (exceto a padrão) tem munição limitada e **some do arsenal quando a munição acaba**. A **pistola** é a arma padrão, tem munição ilimitada, ocupa sempre o índice 0 do arsenal e nunca sai.
 6. **Nem todas as armas entram no core.** Só algumas, que cobrem tipos de comportamento diferentes (pistola, metralhadora, magnum). O sistema é orientado a dados: adicionar uma arma é criar um `.tres`. Foguetes, lasers e bombas incendiárias dependem de mecânicas ainda inexistentes (projétil propulsionado, raio, fogo).
@@ -50,6 +50,7 @@ Jogo de ação 2.5D para Android, feito em **Godot 4.6 (GDScript)**. A jogabilid
 17. **Mira manual do especial (pacote 11):** o ESPECIAL continua "segurar = bullet time, soltar = disparo". Sem arrastar, o tiro usa a auto-mira. Segurar e arrastar (a partir de onde o dedo tocou o botao) define a direcao do tiro (nao e fisga), com preview tracejado dos ressaltos e dos inimigos atravessados e magnetismo (10 graus) em inimigos e barris. Voltar a zona morta cancela: nao dispara nem gasta a barra. O tiro normal continua com auto-mira. Implementado em `scripts/ui/special_aim_hud.gd` (criado por codigo pelo Player; reivindica o dedo que apertou o ESPECIAL via `touch_special_held`, por isso nao depende da posicao do botao) e em `player.gd` (`special_aim_dir`, `special_aim_cancel`, `special_aim_holding`, `set_special_aim()`, `clear_special_aim()`; `_spawn_bullet` aceita direcao manual). Sem teste em Godot nem em dispositivo.
 17. **Mira manual do tiro (pacote 11):** o tiro normal usa a auto-mira por omissao. Segurar o TIRO e arrastar (a partir de onde o dedo tocou) define a direcao do tiro (nao e fisga) e a rajada continua enquanto o dedo estiver em cima, com preview tracejado ate a primeira parede (atravessando o que a arma atravessa) e magnetismo (10 graus) em inimigos e barris. Voltar a zona morta volta a auto-mira. Sem bullet time; o especial continua com auto-mira. Implementado em `scripts/ui/fire_aim_hud.gd` (criado por codigo pelo Player; reivindica o dedo que apertou o TIRO via `touch_fire_held`, por isso nao depende da posicao do botao) e em `player.gd` (`fire_aim_dir`, `fire_aim_holding`, `set_fire_aim()`, `clear_fire_aim()`; `_spawn_bullet` aceita direcao manual). Sem teste em Godot nem em dispositivo.
 18. **Mira que fica e primeiro tiro (pacote 12):** a ultima direcao arrastada no TIRO continua a valer para os toques seguintes durante `fire_aim_memory_time` (1,5 s; cada tiro renova o tempo), com uma linha curta a mostrar a direcao memorizada. Expira com o tempo, ao trocar de arma, ao usar o especial (sem preview) ou ao voltar o dedo a zona morta (auto-mira). Para o arrasto ter tempo de definir a direcao, o primeiro tiro de um toque novo espera `fire_first_shot_delay` (0,08 s); um toque mais curto dispara uma vez ao soltar. Ambos os valores sao `@export` no Player (grupo "Mira manual do tiro"). Sem teste em Godot nem em dispositivo.
+19. **Sniper com o mesmo gesto do tiro (sem gesto novo):** arma com `manual_aim = true` (`resources/weapons/sniper.tres`: 5 balas, cooldown 1,2 s, dano 4, pierces 2, `aim_range` 25 m). Reutiliza o arrasto do TIRO (`fire_aim_hud.gd`): fica em mira enquanto segura (slow-mo `sniper_aim_time_scale` 0,3x, bloqueado durante o especial) e dispara **só ao soltar**, só se o arrasto passou a zona morta (toque sem arrasto não faz nada; voltar à zona morta cancela sem gastar). Sem arrasto não há auto-mira: o fallback é horizontal. O disparo é **hitscan** (raycast do `Muzzle` na direção da mira, atravessa inimigos/barris até `pierces`, com traçador visual) em vez de projétil, para balas rápidas não saltarem inimigos finos entre ticks. A linha de mira é um `MeshInstance3D` fino sem sombreamento até ao primeiro obstáculo (tom fraco depois do primeiro inimigo; apagada no cooldown) e usa o mesmo raycast do tiro. A câmara avança `scope_look_ahead` (4 m) na direção da mira com `scope_zoom` (1,3x) via `look_ahead`/`distance_offset` no `camera_follow.gd` (suavizados, limitados para o player não sair do ecrã). No teclado, soltar J dispara na horizontal. Sem teste em Godot nem em dispositivo.
 ---
 
 ## Estrutura de pastas
@@ -127,6 +128,7 @@ bean-trigger/
 │   │   ├── pistol.tres              # padrao, municao ilimitada
 │   │   ├── metralhadora.tres        # 60 balas, cadencia alta
 │   │   ├── magnum.tres              # 12 balas, dano 3, atravessa 1 inimigo
+│   │   ├── sniper.tres              # 5 balas, dano 4, atravessa 2, manual_aim (hitscan)
 │   │   └── icons/ (pistol.svg, smg.svg, magnum.svg)
 │   └── explosives/
 │       ├── granada.tres             # padrao: max 3, pavio 1,5 s, raio 3, dano 3, explode por impacto
@@ -146,7 +148,7 @@ Na cena `main.tscn` a árvore é: Main → WorldEnvironment, DirectionalLight3D,
 |---|---|---|
 | Mover | A/D ou setas | botões `<` e `>` (canto inferior esquerdo) |
 | Pular (duplo) | W, seta cima ou espaço | botão `SALTO` |
-| Atirar (segurar = rajada) | tecla **J** | botão `TIRO` |
+| Atirar (segurar = rajada; sniper = segurar mira, soltar dispara) | tecla **J** (sniper: soltar dispara na horizontal) | botão `TIRO` (sniper: só com arrasto; sem arrasto ou a voltar à zona morta não dispara) |
 | Especial (segurar = bullet time, soltar = disparo) | tecla **Q** ou botão direito do mouse | botão `ESPECIAL` |
 | Trocar de arma | tecla **E** | tocar no círculo da arma (canto superior direito) |
 | Lançar explosivo | tecla **G** | botão do explosivo (acima do `SALTO`): toque rápido = automático; segurar e arrastar = mira manual (voltar ao centro cancela) |
@@ -232,16 +234,17 @@ Controla: movimento horizontal (teclado + `touch_direction`), **salto duplo** (`
 - `aim_point(body) -> Vector3`: centro do `CollisionShape3D` filho (ou 1 m acima da origem). Usado também pelo inimigo para mirar no player. **Só escolhe inimigos: ignora barris** (grupo `explosive`); a mira manual do explosivo, essa, também agarra barris.
 
 ### `scripts/player/camera_follow.gd`
-`extends Node3D` (serve para Camera3D ou rig). Exports: `target` (**setar no Inspector**; sem ele procura o grupo `player`), `camera_height` (1,8), `camera_distance` (**7**, antes 10; menor = mais perto), `follow_speed` (6), `shake_max_offset` (0,4), `shake_decay` (3). `add_shake(strength)` acumula "trauma" que decai; o seguimento usa delta real (não pesa no bullet time).
+`extends Node3D` (serve para Camera3D ou rig). Exports: `target` (**setar no Inspector**; sem ele procura o grupo `player`), `camera_height` (1,8), `camera_distance` (**7**, antes 10; menor = mais perto), `follow_speed` (6), `shake_max_offset` (0,4), `shake_decay` (3), `look_ahead_limit` (4; 2), `look_smooth` (5). O Player escreve `look_ahead` (XY, metros) e `distance_offset` (recuo, da sniper via `scope_look_ahead`/`scope_zoom`); ambos suavizados com delta real e com o `look_ahead` limitado para o player não sair do ecrã. `add_shake(strength)` acumula "trauma" que decai; o seguimento usa delta real (não pesa no bullet time).
 
 ### `scripts/weapons/weapon_data.gd`
-`class_name WeaponData`, um `Resource` com: `display_name`, `icon`, `max_ammo` (negativo = ilimitada), `fire_cooldown`, `damage`, `bullet_speed`, `pierces`. Método `is_unlimited()`.
+`class_name WeaponData`, um `Resource` com: `display_name`, `icon`, `max_ammo` (negativo = ilimitada), `fire_cooldown`, `damage`, `bullet_speed`, `pierces` e mira manual da sniper: `manual_aim` (false), `aim_range` (25 m), `aim_snap_deg` (8°), `scope_look_ahead` (4 m), `scope_zoom` (1,3x). Método `is_unlimited()`.
 
-| Arma | Munição | Cooldown | Dano | Vel. bala | Atravessa |
-|---|---|---|---|---|---|
-| Pistola | ilimitada | 0.35 s | 1 | 20 | 0 |
-| Metralhadora | 60 | 0.09 s | 1 | 24 | 0 |
-| Magnum | 12 | 0.55 s | 3 | 30 | 1 |
+| Arma | Munição | Cooldown | Dano | Vel. bala | Atravessa | Mira |
+|---|---|---|---|---|---|---|
+| Pistola | ilimitada | 0.35 s | 1 | 20 | 0 | rajada + auto-mira |
+| Metralhadora | 60 | 0.09 s | 1 | 24 | 0 | rajada + auto-mira |
+| Magnum | 12 | 0.55 s | 3 | 30 | 1 | rajada + auto-mira |
+| Sniper | 5 | 1.2 s | 4 | 60 (hitscan, não usa) | 2 | manual ao soltar, hitscan |
 
 ### `scripts/weapons/weapon_pickup.gd` e `scenes/weapons/weapon_pickup.tscn`
 `Area3D` (cubo amarelo) com `@export var weapon: WeaponData`. Ao um corpo do grupo `player` entrar, chama `add_weapon(weapon)` e se remove. Não foi alterado.

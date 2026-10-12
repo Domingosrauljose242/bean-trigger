@@ -50,6 +50,8 @@ signal explosives_changed(data: ExplosiveData, count: int, max_count: int, types
 @export var fire_first_shot_delay: float = 0.08
 # tempo (s) que a ultima direcao arrastada continua a valer para os toques seguintes
 @export var fire_aim_memory_time: float = 0.0
+# escala de tempo enquanto mira com arma manual (sniper). Igual ao do explosivo.
+@export var sniper_aim_time_scale: float = 0.3
 
 @onready var muzzle: Marker3D = $Muzzle
 @onready var model: Node3D = $Model
@@ -93,6 +95,10 @@ var special_input_prev: bool = false
 # Mira manual do tiro (fire_aim_hud.gd). Vector3.ZERO = auto-mira.
 var fire_aim_dir: Vector3 = Vector3.ZERO
 var fire_aim_holding: bool = false
+# Sniper (arma com manual_aim): fica em mira enquanto segura, dispara ao soltar.
+var sniper_aiming: bool = false
+var manual_shot_requested: bool = false
+var manual_shot_dir: Vector3 = Vector3.ZERO
 var fire_aim_memory: Vector3 = Vector3.ZERO
 var fire_aim_memory_until_ms: int = 0
 var fire_hold_until_ms: int = 0
@@ -192,7 +198,9 @@ func _process(delta: float) -> void:
 
 	var target_scale: float = bullet_time_scale if special_active else 1.0
 	if explosive_aiming and not special_active and not is_dead:
-		target_scale = explosive_aim_time_scale
+		target_scale = minf(target_scale, explosive_aim_time_scale)
+	if sniper_aiming and not special_active and not is_dead:
+		target_scale = minf(target_scale, sniper_aim_time_scale)
 	current_time_scale = lerp(current_time_scale, target_scale, bullet_time_transition_speed * delta)
 	Engine.time_scale = current_time_scale
 
@@ -202,6 +210,9 @@ func _process(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	if is_dead:
+		sniper_aiming = false
+		manual_shot_requested = false
+		_clear_scope_camera()
 		return
 
 	var keyboard_direction: float = Input.get_axis("move_left", "move_right")
@@ -230,23 +241,63 @@ func _physics_process(delta: float) -> void:
 
 	_handle_explosives(delta)
 
-	# Tiro da arma atual: segurar dispara em rajada. Fica bloqueado durante o especial.
+	# Tiro da arma atual. Fica bloqueado durante o especial.
+	# Arma normal: segurar dispara em rajada. Arma manual (sniper): fica em mira
+	# enquanto segura e dispara SO ao soltar, e so se o arrasto passou a zona morta
+	# (toque sem arrasto nao faz nada; a HUD so enfileira nesse caso).
 	fire_timer -= delta
 	var touch_held: bool = touch_fire_held or fire_aim_holding
 	var now_ms: int = Time.get_ticks_msec()
-	if touch_held and not fire_touch_held_prev:
-		# toque novo: espera um pouco para o arrasto definir a direcao
-		fire_hold_until_ms = now_ms + int(fire_first_shot_delay * 1000.0)
-		fire_touch_shot = false
-	var touch_ready: bool = touch_held and now_ms >= fire_hold_until_ms
-	# toque curto, solto antes do atraso: dispara uma vez ao soltar
-	var tap_release: bool = fire_touch_held_prev and not touch_held and not fire_touch_shot
-	fire_touch_held_prev = touch_held
-	var wants_fire: bool = Input.is_action_pressed("shoot") or touch_ready or tap_release
-	if wants_fire and not special_active and fire_timer <= 0.0:
-		fire_timer = current_weapon().fire_cooldown
+	var weapon_now: WeaponData = current_weapon()
+	var is_manual: bool = weapon_now != null and weapon_now.manual_aim
+	if is_manual:
+		var keyboard_holding: bool = Input.is_action_pressed("shoot")
+		# Teclado: segurar J mira na horizontal (com slow-mo + camera); soltar dispara.
+		if keyboard_holding and not touch_held and not special_active and not is_dead:
+			sniper_aiming = true
+			_update_scope_camera(Vector3(1.0 if facing_right else -1.0, 0.0, 0.0))
+		if Input.is_action_just_released("shoot") and not touch_held:
+			manual_shot_dir = Vector3(1.0 if facing_right else -1.0, 0.0, 0.0)
+			manual_shot_requested = true
+		# Touch: a HUD liga/desliga sniper_aiming e enfileira o tiro ao soltar.
+		# Enquanto mira pelo touch, mantem a camera na direcao arrastada.
+		if sniper_aiming and touch_held and fire_aim_dir != Vector3.ZERO:
+			_update_scope_camera(fire_aim_dir)
+		if special_active or is_dead:
+			manual_shot_requested = false
+			if special_active:
+				sniper_aiming = false
+				_clear_scope_camera()
+		if manual_shot_requested:
+			manual_shot_requested = false
+			sniper_aiming = false
+			_clear_scope_camera()
+			if not special_active and fire_timer <= 0.0:
+				fire_timer = weapon_now.fire_cooldown
+				_fire_manual_weapon(weapon_now, manual_shot_dir)
+			manual_shot_dir = Vector3.ZERO
+		# Consome o edge para o modo rajada nao disparar ao trocar de arma.
+		fire_touch_held_prev = touch_held
 		fire_touch_shot = true
-		_fire_current_weapon()
+	else:
+		if sniper_aiming:
+			sniper_aiming = false
+			_clear_scope_camera()
+		manual_shot_requested = false
+		manual_shot_dir = Vector3.ZERO
+		if touch_held and not fire_touch_held_prev:
+			# toque novo: espera um pouco para o arrasto definir a direcao
+			fire_hold_until_ms = now_ms + int(fire_first_shot_delay * 1000.0)
+			fire_touch_shot = false
+		var touch_ready: bool = touch_held and now_ms >= fire_hold_until_ms
+		# toque curto, solto antes do atraso: dispara uma vez ao soltar
+		var tap_release: bool = fire_touch_held_prev and not touch_held and not fire_touch_shot
+		fire_touch_held_prev = touch_held
+		var wants_fire: bool = Input.is_action_pressed("shoot") or touch_ready or tap_release
+		if wants_fire and not special_active and fire_timer <= 0.0:
+			fire_timer = current_weapon().fire_cooldown
+			fire_touch_shot = true
+			_fire_current_weapon()
 
 	# Especial: dispara ao soltar o botao, gasta a barra (nao gasta municao).
 	if special_fire_requested:
@@ -293,6 +344,10 @@ func next_weapon() -> void:
 		return
 	current_index = (current_index + 1) % arsenal.size()
 	fire_aim_memory = Vector3.ZERO
+	sniper_aiming = false
+	manual_shot_requested = false
+	manual_shot_dir = Vector3.ZERO
+	_clear_scope_camera()
 	_emit_weapon()
 
 
@@ -462,10 +517,16 @@ func _spawn_bullet(weapon: WeaponData, bounces: int, pierces: int, manual_dir: V
 	Fx.shake(get_tree(), 0.03 + 0.02 * weapon.damage)
 	var facing: float = 1.0 if facing_right else -1.0
 	var aim_dir: Vector3 = Vector3(facing, 0.0, 0.0)
-	if auto_aim_enabled:
-		aim_dir = AutoAim.get_direction(get_tree(), muzzle.global_position, facing, auto_aim_range, auto_aim_angle)
-	if manual_dir != Vector3.ZERO:
-		aim_dir = manual_dir
+	if weapon.manual_aim and bounces == 0:
+		# Tiro normal da sniper: NUNCA usa auto-mira. Sem arrasto o fallback e horizontal.
+		# (O especial, com bounces > 0, mantem a auto-mira de sempre.)
+		if manual_dir != Vector3.ZERO:
+			aim_dir = manual_dir.normalized()
+	else:
+		if auto_aim_enabled:
+			aim_dir = AutoAim.get_direction(get_tree(), muzzle.global_position, facing, auto_aim_range, auto_aim_angle)
+		if manual_dir != Vector3.ZERO:
+			aim_dir = manual_dir
 	bullet.set_aim_direction(aim_dir)
 
 
@@ -518,6 +579,164 @@ func _current_fire_dir() -> Vector3:
 			model.rotation.y = PI / 2 if facing_right else -PI / 2
 		return fire_aim_memory
 	return Vector3.ZERO
+
+
+# ---------- Sniper (arma com manual_aim) ----------
+
+func set_sniper_aiming(on: bool) -> void:
+	# Chamado pelo fire_aim_hud durante o arrasto. Bloqueado durante o especial.
+	if special_active or is_dead:
+		sniper_aiming = false
+		return
+	sniper_aiming = on
+
+
+func request_manual_shot(dir: Vector3) -> void:
+	# Chamado pelo fire_aim_hud ao soltar com arrasto valido. O tiro sai no
+	# _physics_process (respeita cooldown e especial; se nao estiver pronto, descarta).
+	if special_active or is_dead:
+		return
+	var w: WeaponData = current_weapon()
+	if w == null or not w.manual_aim:
+		return
+	manual_shot_dir = Vector3(dir.x, dir.y, 0.0)
+	if manual_shot_dir == Vector3.ZERO:
+		return
+	manual_shot_dir = manual_shot_dir.normalized()
+	manual_shot_requested = true
+
+
+func _fire_manual_weapon(weapon: WeaponData, dir: Vector3) -> void:
+	# Hitscan: a bala rapida atravessaria inimigos finos (Area3D checada 1x por tick),
+	# por isso a sniper resolve tudo num raycast do Muzzle na direcao da mira.
+	var d := Vector3(dir.x, dir.y, 0.0)
+	if d == Vector3.ZERO:
+		# Fallback horizontal: a arma "manual" nunca mira sozinha via AutoAim.
+		d = Vector3(1.0 if facing_right else -1.0, 0.0, 0.0)
+	d = d.normalized()
+	if d.x != 0.0:
+		facing_right = d.x > 0.0
+		model.rotation.y = PI / 2 if facing_right else -PI / 2
+	var origin: Vector3 = muzzle.global_position
+	var scan := _hitscan_scope(origin, d, weapon.aim_range, weapon.pierces)
+	for target in scan["targets"]:
+		if is_instance_valid(target) and target.has_method("take_damage"):
+			target.take_damage(weapon.damage)
+	if not scan["targets"].is_empty():
+		Fx.sfx(get_tree(), "hit", -10.0)
+		Fx.spark(get_tree(), scan["targets_pos"][0])
+	Fx.muzzle_flash(get_tree(), origin)
+	Fx.sfx(get_tree(), "heavy", -8.0)
+	Fx.shake(get_tree(), 0.03 + 0.02 * weapon.damage)
+	_spawn_tracer(origin, scan["end"], scan["first_pos"])
+	if not weapon.is_unlimited():
+		ammo[weapon] -= 1
+		if ammo[weapon] <= 0:
+			_remove_weapon(weapon)
+			# _remove_weapon volta a pistola (rajada): limpa mira e camera.
+			sniper_aiming = false
+			_clear_scope_camera()
+		else:
+			_emit_weapon()
+
+
+# Mesma logica da linha de mira (fire_aim_hud): raycast iterativo do Muzzle,
+# atravessa inimigos/barris ate ao limite de pierces, para na primeira parede.
+# Devolve {"end": Vector3, "targets": Array, "targets_pos": Array, "first_pos": Vector3, "points": Array}.
+func _hitscan_scope(origin: Vector3, dir: Vector3, max_range: float, pierces: int) -> Dictionary:
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var excl: Array[RID] = [get_rid()]
+	var targets: Array = []
+	var targets_pos: Array = []
+	var first_pos := Vector3.ZERO
+	var p := origin
+	var end := origin + dir * max_range
+	var guard := 8
+	var left := pierces
+	while guard > 0:
+		guard -= 1
+		var q := PhysicsRayQueryParameters3D.create(p, origin + dir * max_range)
+		q.exclude = excl
+		var r := space.intersect_ray(q)
+		if r.is_empty():
+			break
+		var col = r.collider
+		if col != null and (col.is_in_group("enemy") or col.is_in_group("explosive")):
+			if targets.is_empty():
+				first_pos = r.position
+			targets.append(col)
+			targets_pos.append(r.position)
+			if left > 0:
+				left -= 1
+				excl.append(r.rid)
+				p = r.position + dir * 0.05
+				continue
+		end = r.position
+		break
+	return {"end": end, "targets": targets, "targets_pos": targets_pos, "first_pos": first_pos, "points": targets_pos}
+
+
+func _spawn_tracer(origin: Vector3, end: Vector3, first_pos: Vector3) -> void:
+	# Tracador fino e sem sombreamento, igual a linha de mira: forte ate ao
+	# primeiro inimigo atravessado, mais fraco depois.
+	var total := origin.distance_to(end)
+	if total < 0.05:
+		return
+	var root := Node3D.new()
+	get_tree().current_scene.add_child(root)
+	var mat_strong := StandardMaterial3D.new()
+	mat_strong.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat_strong.albedo_color = Color(1.0, 0.95, 0.6, 0.95)
+	var mat_weak := StandardMaterial3D.new()
+	mat_weak.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat_weak.albedo_color = Color(1.0, 0.95, 0.6, 0.35)
+	var segs: Array = []
+	if first_pos != Vector3.ZERO and first_pos.distance_to(origin) < total - 0.05:
+		segs = [[origin, first_pos, mat_strong], [first_pos, end, mat_weak]]
+	else:
+		segs = [[origin, end, mat_strong]]
+	for s in segs:
+		var a: Vector3 = s[0]
+		var b: Vector3 = s[1]
+		var length := a.distance_to(b)
+		if length < 0.05:
+			continue
+		var box := BoxMesh.new()
+		box.size = Vector3(1.0, 0.06, 0.06)
+		var mi := MeshInstance3D.new()
+		mi.mesh = box
+		mi.material_override = s[2]
+		root.add_child(mi)
+		mi.global_position = (a + b) * 0.5
+		var ang := atan2(b.y - a.y, b.x - a.x)
+		mi.global_rotation = Vector3(0.0, 0.0, ang)
+		mi.scale = Vector3(length, 1.0, 1.0)
+	# Some rapido; ignora o time_scale para sumir mesmo em slow motion.
+	await get_tree().create_timer(0.09, true, false, true).timeout
+	if is_instance_valid(root):
+		root.queue_free()
+
+
+func _update_scope_camera(dir: Vector3) -> void:
+	var rig = get_tree().get_first_node_in_group("camera_rig")
+	if rig == null:
+		return
+	var w: WeaponData = current_weapon()
+	if w == null or not w.manual_aim:
+		return
+	var d := Vector3(dir.x, dir.y, 0.0)
+	if d != Vector3.ZERO:
+		d = d.normalized()
+	rig.look_ahead = Vector2(d.x, d.y) * w.scope_look_ahead
+	rig.distance_offset = rig.camera_distance * (w.scope_zoom - 1.0)
+
+
+func _clear_scope_camera() -> void:
+	var rig = get_tree().get_first_node_in_group("camera_rig")
+	if rig == null:
+		return
+	rig.look_ahead = Vector2.ZERO
+	rig.distance_offset = 0.0
 
 
 # ---------- Vida e especial ----------

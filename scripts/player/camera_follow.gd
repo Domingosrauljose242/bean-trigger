@@ -9,9 +9,18 @@ extends Node3D
 # deslocamento maximo do tremor (m) e velocidade com que ele some (por segundo)
 @export var shake_max_offset: float = 0.4
 @export var shake_decay: float = 3.0
+# Mira da sniper: o Player escreve aqui o quanto a camera deve avancar (mundo XY, em metros)
+# e o recuo extra de distancia (m). Suavizado com delta real para nao pesar no slow motion.
+# O limite mantem o player dentro do ecra.
+@export var look_ahead_limit := Vector2(4.0, 2.0)
+@export var look_smooth: float = 5.0
 
 var base_position: Vector3 = Vector3.ZERO
 var trauma: float = 0.0
+var look_ahead := Vector2.ZERO
+var distance_offset: float = 0.0
+var _smooth_look := Vector2.ZERO
+var _smooth_dist: float = 0.0
 
 
 func _ready() -> void:
@@ -28,7 +37,8 @@ func add_shake(strength: float) -> void:
 
 func _desired_position() -> Vector3:
 	var p := target.global_position
-	return Vector3(p.x, p.y + camera_height, p.z + camera_distance)
+	var look := Vector2(clampf(_smooth_look.x, -look_ahead_limit.x, look_ahead_limit.x), clampf(_smooth_look.y, -look_ahead_limit.y, look_ahead_limit.y))
+	return Vector3(p.x + look.x, p.y + camera_height + look.y, p.z + camera_distance + _smooth_dist)
 
 
 func _physics_process(delta: float) -> void:
@@ -37,6 +47,9 @@ func _physics_process(delta: float) -> void:
 	# delta real: bullet time e hit-stop (Engine.time_scale) nao devem pesar a camera.
 	var real_delta: float = delta / maxf(Engine.time_scale, 0.05)
 	var t: float = 1.0 - exp(-follow_speed * real_delta)
+	var lt: float = 1.0 - exp(-look_smooth * real_delta)
+	_smooth_look = _smooth_look.lerp(look_ahead, lt)
+	_smooth_dist = lerpf(_smooth_dist, distance_offset, lt)
 	base_position = base_position.lerp(_desired_position(), t)
 
 	var offset := Vector3.ZERO

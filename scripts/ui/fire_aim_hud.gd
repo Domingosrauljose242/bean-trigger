@@ -1,15 +1,23 @@
 extends CanvasLayer
-# Mira manual do TIRO por arrasto (auto-mira por omissao).
+# Mira manual do TIRO por arrasto (auto-mira por omissao). Reutilizado pela sniper.
+# Arma normal:
 # - Segurar TIRO sem arrastar: rajada com a auto-mira de sempre.
 # - Segurar e arrastar (a partir de onde o dedo tocou): a direcao do arrasto e a direcao do
 #   tiro (nao e fisga). A rajada continua enquanto o dedo estiver em cima, e a mira acompanha
 #   o dedo. Preview tracejado ate onde a bala vai (atravessando os inimigos que a arma atravessa).
-# - Voltar o dedo ao ponto de toque (zona morta): volta a auto-mira.
+# - Voltar o dedo ao ponto de toque (zona morta, 14 px; arma aos 20 px): volta a auto-mira.
 # - Mira que fica: a ultima direcao arrastada continua a valer para os toques seguintes durante
 #   o tempo player.fire_aim_memory_time; uma linha curta mostra a direcao memorizada.
-# - Magnetismo em inimigos e barris perto da direcao.
+# Sniper (arma com manual_aim = true): SEM gesto novo, mesmo arrasto.
+# - Fica em mira enquanto segura (slow-mo + camera com look_ahead); dispara SO ao soltar.
+# - Toque sem arrasto nao dispara; voltar a zona morta cancela (sem tiro, sem gasto).
+# - Preview e linha solida (MeshInstance3D fino, sem sombreamento) do Muzzle ao primeiro
+#   obstaculo, com tom mais fraco depois do primeiro inimigo; apagada durante o cooldown.
+#   Usa o mesmo raycast do hitscan do Player, por isso nunca mente.
+# - Magnetismo em inimigos e barris perto da direcao (arma normal: 10 graus / 20 m;
+#   sniper: weapon.aim_snap_deg / weapon.aim_range).
 # Criado por codigo pelo Player. Nao depende da posicao do botao: reivindica o dedo que acabou de
-# apertar o TIRO (player.touch_fire_held). Nao muda o tempo (e rajada continua, sem bullet time).
+# apertar o TIRO (player.touch_fire_held). So a sniper muda o tempo (via set_sniper_aiming).
 
 @export var arm_distance := 20.0
 @export var dead_zone := 14.0
@@ -41,6 +49,15 @@ var _canvas: Control
 var _root3d: Node3D
 var _dots: Array[MeshInstance3D] = []
 var _dot_mat: StandardMaterial3D
+# Linha da sniper (arma com manual_aim): MeshInstance3D fino e sem sombreamento do
+# Muzzle ao primeiro obstaculo; tom mais fraco depois do primeiro inimigo atravessado.
+# Usa exatamente a mesma logica do hitscan do Player, por isso a linha nunca mente.
+# Durante o cooldown fica apagada.
+var _line_strong: MeshInstance3D
+var _line_weak: MeshInstance3D
+var _line_mat_strong: StandardMaterial3D
+var _line_mat_weak: StandardMaterial3D
+const LINE_THICK := 0.06
 
 
 func _ready() -> void:
@@ -86,6 +103,25 @@ func _build_preview() -> void:
 		_root3d.add_child(dot)
 		_dots.append(dot)
 
+	_line_mat_strong = StandardMaterial3D.new()
+	_line_mat_strong.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_line_mat_strong.albedo_color = Color(1.0, 0.95, 0.6, 0.95)
+	_line_mat_weak = StandardMaterial3D.new()
+	_line_mat_weak.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_line_mat_weak.albedo_color = Color(1.0, 0.95, 0.6, 0.35)
+	var box := BoxMesh.new()
+	box.size = Vector3(1.0, LINE_THICK, LINE_THICK)
+	_line_strong = MeshInstance3D.new()
+	_line_strong.mesh = box
+	_line_strong.material_override = _line_mat_strong
+	_line_strong.visible = false
+	_root3d.add_child(_line_strong)
+	_line_weak = MeshInstance3D.new()
+	_line_weak.mesh = box
+	_line_weak.material_override = _line_mat_weak
+	_line_weak.visible = false
+	_root3d.add_child(_line_weak)
+
 
 func _exit_tree() -> void:
 	_stop_holding()
@@ -123,11 +159,31 @@ func _update_drag(pos: Vector2) -> void:
 		_in_dead_zone = dist < dead_zone
 
 
+func _is_manual() -> bool:
+	if player == null or not is_instance_valid(player):
+		return false
+	if not player.has_method("current_weapon"):
+		return false
+	var w = player.current_weapon()
+	return w != null and w.manual_aim
+
+
 func _release() -> void:
+	# Sniper (manual_aim): dispara SO ao soltar e SO se o arrasto passou a zona morta.
+	# Toque sem arrasto nao faz nada; voltar a zona morta cancela (sem tiro, sem gasto).
+	var was_live := _armed and not _in_dead_zone
+	var shot_dir := _dir
+	var manual := _is_manual()
 	_stop_holding()
 	_finger = -1
 	_armed = false
 	_in_dead_zone = false
+	if manual and player != null and is_instance_valid(player):
+		player.set_sniper_aiming(false)
+		player.clear_fire_memory() # sniper nao tem "mira que fica"
+		if was_live and not player.special_active:
+			player.request_manual_shot(shot_dir)
+	_hide_line()
 	_update_preview_visibility(false)
 	_canvas.queue_redraw()
 
@@ -161,34 +217,65 @@ func _process(_delta: float) -> void:
 				_pending = -1
 
 	if _finger == -1:
-		_show_memory()
+		if not _is_manual():
+			_show_memory()
+		else:
+			_hide_line()
+			_update_preview_visibility(false)
 		return
 
 	# Mantem a rajada mesmo que o botao do touch_controls solte ao arrastar para fora.
 	player.fire_aim_holding = true
 
+	var manual := _is_manual()
 	var live: bool = _armed and not _in_dead_zone
 	if live:
 		var dir2 := Vector2(_drag.x, -_drag.y).normalized()
 		var origin: Vector3 = player.muzzle.global_position
-		dir2 = _snap(dir2, origin)
+		if manual:
+			var w = player.current_weapon()
+			dir2 = _snap(dir2, origin, w.aim_snap_deg, w.aim_range)
+		else:
+			dir2 = _snap(dir2, origin, snap_angle_deg, snap_max_distance)
 		_dir = Vector3(dir2.x, dir2.y, 0.0)
 		player.set_fire_aim(_dir)
-		player.remember_fire_aim(_dir)
-		_simulate(origin, int(player.current_weapon().pierces))
+		if manual:
+			# Sniper: sem "mira que fica", com slow-mo e linha solida.
+			# Mesma logica do hitscan: a linha nunca mente.
+			player.set_sniper_aiming(true)
+			_hide_dots()
+			_simulate_line(origin, _dir)
+		else:
+			player.remember_fire_aim(_dir)
+			_hide_line()
+			_simulate(origin, int(player.current_weapon().pierces))
 	else:
 		player.clear_fire_aim()
-		if _armed and _in_dead_zone:
-			player.clear_fire_memory() # voltou a zona morta: auto-mira de novo
-	# durante o especial o tiro normal esta bloqueado: sem preview
-	_update_preview_visibility(live and not player.special_active)
+		if manual:
+			player.set_sniper_aiming(false)
+			_hide_line()
+			if _armed and _in_dead_zone:
+				player.clear_fire_memory() # voltou a zona morta: cancela, sem tiro
+		else:
+			_hide_line()
+			if _armed and _in_dead_zone:
+				player.clear_fire_memory() # voltou a zona morta: auto-mira de novo
+	# durante o especial o tiro esta bloqueado: sem preview
+	# durante o cooldown a linha da sniper fica apagada
+	var show := live and not player.special_active
+	if manual and player.fire_timer > 0.0:
+		show = false
+		_hide_line()
+	_update_preview_visibility(show)
 	_canvas.queue_redraw()
 
 
 # Magnetismo: se um inimigo ou barril estiver perto da direcao, aponta para o centro dele.
-func _snap(dir: Vector2, origin: Vector3) -> Vector2:
+func _snap(dir: Vector2, origin: Vector3, angle_deg: float = -1.0, max_dist: float = -1.0) -> Vector2:
 	_snapped = false
-	var best := deg_to_rad(snap_angle_deg)
+	var use_angle: float = snap_angle_deg if angle_deg < 0.0 else angle_deg
+	var use_dist: float = snap_max_distance if max_dist < 0.0 else max_dist
+	var best := deg_to_rad(use_angle)
 	var out := dir
 	for group in ["enemy", "explosive"]:
 		for t in get_tree().get_nodes_in_group(group):
@@ -199,7 +286,7 @@ func _snap(dir: Vector2, origin: Vector3) -> Vector2:
 			var tp: Vector3 = AutoAim.aim_point(t)
 			var to := Vector2(tp.x - origin.x, tp.y - origin.y)
 			var dist := to.length()
-			if dist < 0.5 or dist > snap_max_distance:
+			if dist < 0.5 or dist > use_dist:
 				continue
 			var diff := absf(dir.angle_to(to))
 			if diff < best:
@@ -251,8 +338,75 @@ func _simulate(origin: Vector3, pierces_left: int) -> void:
 	_dot_mat.albedo_color = Color(c.r, c.g, c.b, 0.85)
 
 
-# Linha curta com a direcao memorizada (so quando nao ha dedo a mirar).
+# Linha da sniper: mesmo raycast iterativo do hitscan do Player (atravessa inimigos e
+# barris ate ao limite de pierces, para na primeira parede). Forte ate ao primeiro
+# inimigo, fraca depois. Apagada durante o cooldown (quem chama controla a visibilidade).
+func _simulate_line(origin: Vector3, dir: Vector3) -> void:
+	if _root3d == null or _line_strong == null:
+		return
+	var w = player.current_weapon()
+	var max_range: float = w.aim_range
+	var pierces_left: int = int(w.pierces)
+	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
+	var excl: Array[RID] = [player.get_rid()]
+	var p := origin
+	var end := origin + dir * max_range
+	var first := Vector3.ZERO
+	var guard := 8
+	while guard > 0:
+		guard -= 1
+		var q := PhysicsRayQueryParameters3D.create(p, origin + dir * max_range)
+		q.exclude = excl
+		var r := space.intersect_ray(q)
+		if r.is_empty():
+			break
+		var col = r.collider
+		if col != null and (col.is_in_group("enemy") or col.is_in_group("explosive")):
+			if first == Vector3.ZERO:
+				first = r.position
+			if pierces_left > 0:
+				pierces_left -= 1
+				excl.append(r.rid)
+				p = (r.position as Vector3) + dir * 0.05
+				continue
+		end = r.position
+		break
+	_place_line(_line_strong, origin, first if first != Vector3.ZERO else end)
+	if first != Vector3.ZERO and first.distance_to(end) > 0.05:
+		_place_line(_line_weak, first, end)
+	else:
+		_line_weak.visible = false
+	var c := Color(1.0, 0.9, 0.3) if _snapped else Color(1.0, 1.0, 1.0)
+	_line_mat_strong.albedo_color = Color(c.r, c.g, c.b, 0.95)
+	_line_mat_weak.albedo_color = Color(c.r, c.g, c.b, 0.35)
+
+
+func _place_line(mi: MeshInstance3D, a: Vector3, b: Vector3) -> void:
+	var length := a.distance_to(b)
+	if length < 0.05:
+		mi.visible = false
+		return
+	mi.visible = true
+	mi.global_position = (a + b) * 0.5
+	mi.global_rotation = Vector3(0.0, 0.0, atan2(b.y - a.y, b.x - a.x))
+	mi.scale = Vector3(length, 1.0, 1.0)
+
+
+func _hide_dots() -> void:
+	for d in _dots:
+		d.visible = false
+
+
+func _hide_line() -> void:
+	if _line_strong != null:
+		_line_strong.visible = false
+	if _line_weak != null:
+		_line_weak.visible = false
+
+
+# Linha curta com a direcao memorizada (so quando nao ha dedo a mirar; so arma normal).
 func _show_memory() -> void:
+	_hide_line()
 	if _root3d == null or _dots.is_empty():
 		return
 	if player.has_fire_memory() and not player.special_active:
