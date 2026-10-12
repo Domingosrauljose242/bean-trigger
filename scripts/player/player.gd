@@ -8,8 +8,8 @@ signal died
 # Explosivos arremessaveis: slot separado do arsenal de armas (nao usa o circulo da arma).
 signal explosives_changed(data: ExplosiveData, count: int, max_count: int, types: int)
 
-@export var speed: float = 6.0
-@export var jump_velocity: float = 8.0
+@export var speed: float = 7.5
+@export var jump_velocity: float = 9.0
 @export var max_jumps: int = 2
 @export var gravity: float = 20.0
 @export var locked_z: float = 0.0
@@ -41,7 +41,7 @@ signal explosives_changed(data: ExplosiveData, count: int, max_count: int, types
 @export var special_max: int = 100
 @export var special_cost: int = 50
 # Provisorio: recarga com o tempo. Depois trocar por add_special() ao matar inimigos.
-@export var special_regen_per_second: float = 0.5
+@export var special_regen_per_second: float = 1.0
 @export var special_bounces: int = 2
 @export var special_pierces: int = 2
 
@@ -50,8 +50,6 @@ signal explosives_changed(data: ExplosiveData, count: int, max_count: int, types
 @export var fire_first_shot_delay: float = 0.08
 # tempo (s) que a ultima direcao arrastada continua a valer para os toques seguintes
 @export var fire_aim_memory_time: float = 0.0
-# escala de tempo enquanto mira com arma manual (sniper). Igual ao do explosivo.
-@export var sniper_aim_time_scale: float = 0.3
 
 @onready var muzzle: Marker3D = $Muzzle
 @onready var model: Node3D = $Model
@@ -199,8 +197,8 @@ func _process(delta: float) -> void:
 	var target_scale: float = bullet_time_scale if special_active else 1.0
 	if explosive_aiming and not special_active and not is_dead:
 		target_scale = minf(target_scale, explosive_aim_time_scale)
-	if sniper_aiming and not special_active and not is_dead:
-		target_scale = minf(target_scale, sniper_aim_time_scale)
+	# Sniper: sem slow motion de proposito (jogo de acao, ritmo sempre rapido).
+	# sniper_aiming so serve para a camera com look_ahead e a linha de mira.
 	current_time_scale = lerp(current_time_scale, target_scale, bullet_time_transition_speed * delta)
 	Engine.time_scale = current_time_scale
 
@@ -252,7 +250,7 @@ func _physics_process(delta: float) -> void:
 	var is_manual: bool = weapon_now != null and weapon_now.manual_aim
 	if is_manual:
 		var keyboard_holding: bool = Input.is_action_pressed("shoot")
-		# Teclado: segurar J mira na horizontal (com slow-mo + camera); soltar dispara.
+		# Teclado: segurar J mira na horizontal (camera, sem slow-mo); soltar dispara.
 		if keyboard_holding and not touch_held and not special_active and not is_dead:
 			sniper_aiming = true
 			_update_scope_camera(Vector3(1.0 if facing_right else -1.0, 0.0, 0.0))

@@ -9,7 +9,7 @@ extends CanvasLayer
 # - Mira que fica: a ultima direcao arrastada continua a valer para os toques seguintes durante
 #   o tempo player.fire_aim_memory_time; uma linha curta mostra a direcao memorizada.
 # Sniper (arma com manual_aim = true): SEM gesto novo, mesmo arrasto.
-# - Fica em mira enquanto segura (slow-mo + camera com look_ahead); dispara SO ao soltar.
+# - Fica em mira enquanto segura (camera com look_ahead, SEM slow-mo); dispara SO ao soltar.
 # - Toque sem arrasto nao dispara; voltar a zona morta cancela (sem tiro, sem gasto).
 # - Preview e linha solida (MeshInstance3D fino, sem sombreamento) do Muzzle ao primeiro
 #   obstaculo, com tom mais fraco depois do primeiro inimigo; apagada durante o cooldown.
@@ -17,7 +17,7 @@ extends CanvasLayer
 # - Magnetismo em inimigos e barris perto da direcao (arma normal: 10 graus / 20 m;
 #   sniper: weapon.aim_snap_deg / weapon.aim_range).
 # Criado por codigo pelo Player. Nao depende da posicao do botao: reivindica o dedo que acabou de
-# apertar o TIRO (player.touch_fire_held). So a sniper muda o tempo (via set_sniper_aiming).
+# apertar o TIRO (player.touch_fire_held). Nenhuma mira do tiro muda o tempo.
 
 @export var arm_distance := 20.0
 @export var dead_zone := 14.0
@@ -240,7 +240,7 @@ func _process(_delta: float) -> void:
 		_dir = Vector3(dir2.x, dir2.y, 0.0)
 		player.set_fire_aim(_dir)
 		if manual:
-			# Sniper: sem "mira que fica", com slow-mo e linha solida.
+			# Sniper: sem "mira que fica" e sem slow-mo, so linha solida.
 			# Mesma logica do hitscan: a linha nunca mente.
 			player.set_sniper_aiming(true)
 			_hide_dots()

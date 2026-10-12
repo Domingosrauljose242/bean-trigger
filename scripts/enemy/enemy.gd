@@ -24,7 +24,7 @@ enum State { IDLE, ALERT, COMBAT, SEARCH }
 # tempo sem ver o player ate desistir e ir procurar
 @export var lose_sight_time: float = 2.0
 # barra de especial dada ao player ao morrer (0 = desligado)
-@export var special_reward: float = 20.0
+@export var special_reward: float = 25.0
 @export var bullet_scene: PackedScene
 # granadas: 0 = nao lanca. Lanca quando o player esta entre min e max (m)
 @export var grenade_cooldown: float = 0.0
@@ -32,7 +32,7 @@ enum State { IDLE, ALERT, COMBAT, SEARCH }
 @export var grenade_max_range: float = 10.0
 @export var grenade_scene: PackedScene
 # chance (0 a 1) de largar um item ao morrer; vazio = vida e municao padrao
-@export var drop_chance: float = 0.3
+@export var drop_chance: float = 0.35
 @export var drop_scenes: Array[PackedScene] = []
 # mira no player (com altura) quando ele esta a frente, dentro deste cone (graus)
 @export var aim_at_player: bool = true
