@@ -23,7 +23,11 @@ func _physics_process(delta: float) -> void:
 	var q := PhysicsRayQueryParameters3D.create(global_position, global_position + motion + dir * 0.1)
 	var hit := space.intersect_ray(q)
 	if not hit.is_empty() and hit.collider is StaticBody3D:
-		Fx.spark(get_tree(), hit.position)
+		# barris detonam com fogo inimigo (grupo explosive antes do caso geral)
+		if (hit.collider as Node).is_in_group("explosive") and hit.collider.has_method("take_damage"):
+			hit.collider.take_damage(damage)
+		else:
+			Fx.spark(get_tree(), hit.position)
 		queue_free()
 		return
 	position += motion
@@ -37,5 +41,8 @@ func _on_body_entered(body: Node3D) -> void:
 		queue_free()
 	elif body is StaticBody3D:
 		# reserva: o raycast apanha quase tudo; a sobreposicao cobre esquinas
-		Fx.spark(get_tree(), global_position)
+		if body.is_in_group("explosive") and body.has_method("take_damage"):
+			body.take_damage(damage)
+		else:
+			Fx.spark(get_tree(), global_position)
 		queue_free()

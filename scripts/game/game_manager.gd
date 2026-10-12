@@ -4,12 +4,20 @@ extends Node
 # vida do player (via sinais) e decide quando o jogo acaba.
 
 signal enemy_count_changed(remaining: int)
+signal combo_changed(count: int)
 signal game_over
 signal game_won
+
+# Combo de adrenalina: kills com menos de COMBO_WINDOW s entre elas encadeiam.
+# Cada nivel extra da bonus de especial e hit-stop maior; a HUD mostra "COMBO xN".
+const COMBO_WINDOW: float = 2.5
 
 var total_enemies: int = 0
 var enemies_remaining: int = 0
 var game_ended: bool = false
+var combo_count: int = 0
+var combo_timer: float = 0.0
+var player_node: Node
 # Refens: morrer qualquer um = derrota imediata; ganhar com refens = mensagem propria.
 var total_hostages: int = 0
 var end_message: String = ""
@@ -73,6 +81,11 @@ func _adapt_quality(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if combo_timer > 0.0:
+		combo_timer -= delta
+		if combo_timer <= 0.0 and combo_count > 0:
+			combo_count = 0
+			combo_changed.emit(0)
 	if debug_fps_label != null:
 		if quality_tier > 0:
 			debug_fps_label.text = "%d fps q%d" % [Engine.get_frames_per_second(), quality_tier]
@@ -110,7 +123,8 @@ func _register_enemies() -> void:
 func _connect_player() -> void:
 	var players = get_tree().get_nodes_in_group("player")
 	if players.size() > 0:
-		players[0].died.connect(_on_player_died)
+		player_node = players[0]
+		player_node.died.connect(_on_player_died)
 
 
 func _register_hostages() -> void:
@@ -122,7 +136,8 @@ func _register_hostages() -> void:
 
 
 func _on_hostage_died() -> void:
-	if game_ended:
+	# fora da arvore (reload): saidas em cascata nao contam
+	if game_ended or not is_inside_tree():
 		return
 	game_ended = true
 	end_message = "Refem atingido!"
@@ -130,10 +145,27 @@ func _on_hostage_died() -> void:
 
 
 func _on_enemy_died() -> void:
-	if game_ended:
+	# fora da arvore (reload): saidas em cascata nao contam nem tocam na fisica
+	if game_ended or not is_inside_tree():
 		return
 	enemies_remaining -= 1
 	enemy_count_changed.emit(enemies_remaining)
+	# combo: kill dentro da janela encadeia, fora dela recomeca
+	if combo_timer > 0.0:
+		combo_count += 1
+	else:
+		combo_count = 1
+	combo_timer = COMBO_WINDOW
+	combo_changed.emit(combo_count)
+	if combo_count >= 2 and is_instance_valid(player_node):
+		if player_node.has_method("add_special"):
+			player_node.add_special(10 * combo_count)
+		if player_node.has_method("hit_stop"):
+			player_node.hit_stop(0.03 * combo_count)
+	# furia: cada baixa acelera o tiro dos sobreviventes (menos atiradores, mais pressao)
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e != null and is_instance_valid(e) and e.get("dead") != true and "fire_cooldown" in e:
+			e.fire_cooldown = maxf(e.fire_cooldown * 0.9, 0.5)
 	if enemies_remaining <= 0:
 		game_ended = true
 		end_message = "Vitoria! Refem salvo!" if total_hostages > 0 else "Vitoria!"

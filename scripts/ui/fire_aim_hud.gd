@@ -217,6 +217,10 @@ func _process(_delta: float) -> void:
 				_pending = -1
 
 	if _finger == -1:
+		# PC: mira de cursor (J + rato) com o mesmo preview do arrasto.
+		if player.get("pc_aiming") == true:
+			_preview_pc()
+			return
 		if not _is_manual():
 			_show_memory()
 		else:
@@ -341,6 +345,35 @@ func _simulate(origin: Vector3, pierces_left: int) -> void:
 		_dots[j].visible = false
 	var c := Color(1.0, 0.9, 0.3) if _snapped else Color.WHITE
 	_dot_mat.albedo_color = Color(c.r, c.g, c.b, 0.85)
+
+
+# Preview da mira de cursor no PC: mesma logica do arrasto, sem dedo.
+func _preview_pc() -> void:
+	var manual := _is_manual()
+	var origin: Vector3 = player.muzzle.global_position
+	var dir2 := Vector2(player.pc_aim_dir.x, player.pc_aim_dir.y)
+	if dir2.length() < 0.01:
+		_hide_line()
+		_update_preview_visibility(false)
+		return
+	dir2 = dir2.normalized()
+	if manual:
+		var w = player.current_weapon()
+		dir2 = _snap(dir2, origin, w.aim_snap_deg, w.aim_range)
+		_dir = Vector3(dir2.x, dir2.y, 0.0)
+		_hide_dots()
+		_simulate_line(origin, _dir)
+	else:
+		dir2 = _snap(dir2, origin, snap_angle_deg, snap_max_distance)
+		_dir = Vector3(dir2.x, dir2.y, 0.0)
+		_hide_line()
+		_simulate(origin, int(player.current_weapon().pierces))
+	var show_pc: bool = not player.special_active
+	if manual and player.fire_timer > 0.0:
+		show_pc = false
+		_hide_line()
+	_update_preview_visibility(show_pc)
+	_canvas.queue_redraw()
 
 
 # Linha da sniper: mesmo raycast iterativo do hitscan do Player (atravessa inimigos e

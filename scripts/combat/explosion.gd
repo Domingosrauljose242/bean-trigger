@@ -12,7 +12,7 @@ const ENEMY: int = 1
 const NEUTRAL: int = 2
 
 
-static func detonate(tree: SceneTree, pos: Vector3, radius: float, damage: int, source: int) -> void:
+static func detonate(tree: SceneTree, pos: Vector3, radius: float, damage: int, source: int, ignore: Array = []) -> void:
 	Fx.explosion(tree, pos, radius)
 	# refens entram sempre: qualquer explosao os fere (fogo amigo = derrota)
 	var groups: Array[String] = ["explosive", "hostage"]
@@ -20,17 +20,26 @@ static func detonate(tree: SceneTree, pos: Vector3, radius: float, damage: int, 
 		groups.append("enemy")
 	if source != PLAYER:
 		groups.append("player")
+	var space: PhysicsDirectSpaceState3D = tree.root.get_world_3d().direct_space_state
 	var already: Dictionary = {}
 	for group in groups:
 		for n in tree.get_nodes_in_group(group):
 			var body := n as Node3D
 			if body == null or already.has(body):
 				continue
-			var dist: float = Fx.center(body).distance_to(pos)
-			if dist > radius:
+			var aim: Vector3 = Fx.center(body)
+			if aim.distance_to(pos) > radius:
+				continue
+			# linha de visao: muros e corpos tapam (cobertura vale contra explosao)
+			var q := PhysicsRayQueryParameters3D.create(pos, aim)
+			var excl: Array = ignore.duplicate()
+			if body is CollisionObject3D:
+				excl.append((body as CollisionObject3D).get_rid())
+			q.exclude = excl
+			if not space.intersect_ray(q).is_empty():
 				continue
 			already[body] = true
-			var falloff: float = 1.0 - 0.5 * (dist / radius)
+			var falloff: float = 1.0 - 0.5 * (aim.distance_to(pos) / radius)
 			var amount: int = maxi(1, roundi(damage * falloff))
 			if body.has_method("take_damage"):
 				body.take_damage(amount)

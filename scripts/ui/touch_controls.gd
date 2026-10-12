@@ -58,6 +58,19 @@ func _place(button: TouchScreenButton, center: Vector2) -> void:
 	button.position = center - Vector2(BTN_RADIUS, BTN_RADIUS) * button.scale
 
 
+# PC: diz se um clique do rato comeca em cima de algum botao touch (para o LMB
+# nao disparar junto quando o jogador clica na UI). Caixas generosas: cobrem o
+# centro quer a origem seja o canto ou o centro do botao.
+func claims_point(p: Vector2) -> bool:
+	for b in [left_button, right_button, jump_button, shoot_button, special_button]:
+		if b == null or not is_instance_valid(b):
+			continue
+		var size: Vector2 = Vector2(128.0, 128.0) * b.scale
+		if Rect2(b.position, size).grow(14.0).has_point(p):
+			return true
+	return false
+
+
 func _update_move() -> void:
 	if left_button.is_pressed():
 		player.set_move_direction(-1.0)

@@ -51,5 +51,5 @@ func _detonate() -> void:
 	if detonated:
 		return
 	detonated = true
-	Explosion.detonate(get_tree(), global_position, blast_radius, blast_damage, source)
+	Explosion.detonate(get_tree(), global_position, blast_radius, blast_damage, source, [get_rid()])
 	queue_free()

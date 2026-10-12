@@ -10,12 +10,28 @@ extends CanvasLayer
 @onready var game_manager: Node = get_node("../GameManager")
 @onready var player: CharacterBody3D = get_node("../Player")
 var _restarting: bool = false
+var combo_label: Label
+var combo_fade: float = 0.0
 
 func _ready() -> void:
 	end_panel.visible = false
 
+	combo_label = Label.new()
+	combo_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	combo_label.position = Vector2(-200, 90)
+	combo_label.size = Vector2(400, 80)
+	combo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	combo_label.add_theme_font_size_override("font_size", 64)
+	combo_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.2))
+	combo_label.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+	combo_label.add_theme_constant_override("outline_size", 10)
+	combo_label.modulate.a = 0.0
+	combo_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(combo_label)
+
 	player.health_changed.connect(_on_health_changed)
 	game_manager.enemy_count_changed.connect(_on_enemy_count_changed)
+	game_manager.combo_changed.connect(_on_combo_changed)
 	game_manager.game_over.connect(_on_game_over)
 	game_manager.game_won.connect(_on_game_won)
 	restart_button.pressed.connect(_on_restart_pressed)
@@ -34,6 +50,24 @@ func _on_health_changed(current: int, max_hp: int) -> void:
 	health_bar.max_value = max_hp
 	health_bar.value = current
 	health_label.text = "%d / %d" % [current, max_hp]
+
+
+func _process(delta: float) -> void:
+	if combo_fade > 0.0 and combo_label != null:
+		combo_fade -= delta
+		combo_label.modulate.a = clampf(combo_fade, 0.0, 1.0)
+
+
+func _on_combo_changed(count: int) -> void:
+	if combo_label == null:
+		return
+	if count >= 2:
+		combo_label.text = "COMBO x%d!" % count
+		combo_fade = 1.5
+		combo_label.modulate.a = 1.0
+	else:
+		combo_fade = 0.0
+		combo_label.modulate.a = 0.0
 
 
 func _on_enemy_count_changed(remaining: int) -> void:

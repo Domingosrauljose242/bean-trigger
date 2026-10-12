@@ -146,6 +146,13 @@ func _in_button(pos: Vector2) -> bool:
 	return pos.distance_to(_center()) <= button_radius * hit_scale
 
 
+# PC: botao e chip de troca sao zona de UI (o clique nao deve disparar junto).
+func claims_point(pos: Vector2) -> bool:
+	if _in_button(pos):
+		return true
+	return pos.distance_to(_chip_center()) <= chip_radius * 1.4 + 10.0
+
+
 func _input(event: InputEvent) -> void:
 	if player == null or not is_instance_valid(player) or data == null:
 		return

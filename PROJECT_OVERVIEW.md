@@ -33,7 +33,7 @@ Jogo de ação 2.5D para Android, feito em **Godot 4.6 (GDScript)**. A jogabilid
 1. **Referência de jogabilidade é o Killer Bean Unleashed, com apenas algumas mecânicas do Johnny Trigger** (não o contrário). Daí: tiro básico contínuo, salto duplo, armas com munição, HUD de arma. Não há combate corpo a corpo.
 2. **Controle de movimento é MANUAL** (não autorun como no Johnny Trigger). WASD/setas no teclado, botões touch no Android.
 3. **Mira 100 % manual no tiro.** Sem arrasto, o tiro sai na horizontal (ou na última direção memorizada, 1,5 s); com arrasto no botão TIRO, sai na direção do arrasto, com magnetismo leve (10°) em inimigos e barris. Os inimigos mantêm mira assistida no player, dentro de um cone. O especial é teleguiado (decisão 4) e os explosivos têm mira manual por arrasto (decisão 15).
-4. **O Bullet Time com chuva teleguiada é um ATAQUE ESPECIAL**, não o tiro normal. Segurar o botão ativa o bullet time; soltar dispara 5 mísseis teleguiados (um de cada vez, com intervalo) nos inimigos mais próximos, com curva limitada e sem ricochete (1 acerto e somem). Consome uma barra (100 no máximo, custo 50), não consome munição. **A barra recarrega principalmente matando inimigos** (+25 por kill) e um pouco com o tempo (1,0/s).
+4. **O Bullet Time com chuva teleguiada é um ATAQUE ESPECIAL**, não o tiro normal. Kills com menos de 2,5 s entre elas encadeiam **combo** (`COMBO xN` no ecrã, bónus de especial 10×N e hit-stop maior); cada baixa **enfurece os sobreviventes** (tiro 10 % mais rápido, mínimo 0,5 s). Segurar o botão ativa o bullet time; soltar dispara 5 mísseis teleguiados (um de cada vez, com intervalo) nos inimigos mais próximos, com curva limitada e sem ricochete (1 acerto e somem). Consome uma barra (100 no máximo, custo 50), não consome munição. **A barra recarrega principalmente matando inimigos** (+25 por kill) e um pouco com o tempo (1,0/s).
 5. **Sistema de multi-armas faz parte do core.** Há um arsenal; cada arma (exceto a padrão) tem munição limitada e **some do arsenal quando a munição acaba**. A **pistola** é a arma padrão, tem munição ilimitada, ocupa sempre o índice 0 do arsenal e nunca sai.
 6. **Nem todas as armas entram no core.** Só algumas, que cobrem tipos de comportamento diferentes (pistol, SMG, magnum). O sistema é orientado a dados: adicionar uma arma é criar um `.tres`. Foguetes, lasers e bombas incendiárias dependem de mecânicas ainda inexistentes (projétil propulsionado, raio, fogo).
 7. **HUD de arma é um círculo** com o ícone da arma e uma **borda dinâmica** de 0 até a munição máxima. **Tocar/clicar no círculo troca de arma.**
@@ -151,10 +151,10 @@ Na cena `main.tscn` a árvore é: Main → WorldEnvironment, DirectionalLight3D,
 |---|---|---|
 | Mover | A/D ou setas | botões `<` e `>` (canto inferior esquerdo) |
 | Pular (duplo) | W, seta cima ou espaço | botão `SALTO` |
-| Atirar (segurar = rajada; sniper = segurar mira, soltar dispara) | tecla **J** (sniper: soltar dispara na horizontal) | botão `TIRO` (sniper: só com arrasto; sem arrasto ou a voltar à zona morta não dispara) |
-| Especial (segurar = bullet time, soltar = disparo) | tecla **Q** ou botão direito do mouse | botão `ESPECIAL` |
-| Trocar de arma | tecla **E** | tocar no círculo da arma (canto superior direito) |
-| Lançar explosivo | tecla **G** | botão do explosivo (acima do `SALTO`): toque rápido = automático; segurar e arrastar = mira manual (voltar ao centro cancela) |
+| Atirar (segurar = rajada; sniper = segurar mira, soltar dispara) | **botão esquerdo do rato** segurado + mira no cursor, ou tecla **J** (o clique só dispara se começar fora da UI: círculo da arma, botão do explosivo e botões touch são só UI) | botão `TIRO` + arrasto (sem arrasto = horizontal/memória; sniper: só com arrasto) |
+| Especial (segurar = bullet time, soltar = salva teleguiada) | tecla **Q** ou botão direito do rato | botão `ESPECIAL` |
+| Trocar de arma | **scroll do rato**, teclas **1–5** ou **E** | tocar no círculo da arma (canto superior direito) |
+| Lançar explosivo | tecla **G** ou **F** | botão do explosivo (acima do `SALTO`): toque rápido = automático; segurar e arrastar = mira manual (voltar ao centro cancela) |
 | Trocar de explosivo | tecla **X** | chip `<>` ao lado do botão (só aparece com 2+ tipos) |
 
 - A ação `shoot` está mapeada **só para a tecla J** (o clique do mouse foi removido de propósito: com o toque emulado por mouse, clicar num botão touch também disparava o tiro).
@@ -273,7 +273,7 @@ Helpers de mira (o tiro do player já não usa auto-mira).
 `Area3D` (cilindro, flutua e gira) com `@export var explosive: ExplosiveData` (a cena vem com a dinamite) e `amount` (-1 = usa `pickup_amount`). Checa os corpos dentro todo frame e **só é consumido se `add_explosive` devolver `true`** (tipo cheio deixa o item no chão). Colorido pelo `explosive.color`.
 
 ### `scripts/combat/explosion.gd` (`class_name Explosion`)
-`Explosion.detonate(tree, pos, radius, damage, source)`: efeito visual/sonoro (`Fx.explosion`) e dano a todos os alvos dentro do raio, com queda de 100 % (centro) a 50 % (borda). `source`: `PLAYER` (0), `ENEMY` (1), `NEUTRAL` (2). **Reféns entram sempre**, qualquer que seja a fonte. Alvos precisam de `take_damage(int)`.
+`Explosion.detonate(tree, pos, radius, damage, source, ignore = [])`: efeito visual/sonoro (`Fx.explosion`) e dano aos alvos dentro do raio **com linha de visão** (raycast do centro ao alvo; tapado = sem dano), com queda de 100 % (centro) a 50 % (borda). `source`: `PLAYER` (0), `ENEMY` (1), `NEUTRAL` (2). **Reféns entram sempre**, qualquer que seja a fonte. Quem explode passa o próprio RID em `ignore`. Alvos precisam de `take_damage(int)`.
 
 ### Reféns (`scripts/hostage/hostage.gd`, `scenes/hostage/hostage.tscn`)
 Core v1 do "fogo amigo = derrota" (Johnny Trigger): `StaticBody3D` branco, parado, grupo `"hostage"`. Qualquer dano (bala, sniper, míssil, explosão) mata-o → `died` → derrota imediata ("Refém atingido!"). Balas param nele (sem atravessar/quicar); a sniper e os previews param a linha nele como aviso. Ganhar com reféns dá "Vitória! Refém salvo!". Limites v1: reféns não se mexem nem seguem o player; o fogo inimigo ignora-os. O TestArena tem 1 no fogo cruzado (x=13, entre o muro e o gunner).
@@ -399,8 +399,8 @@ Todos os `.gd`/`.tscn` são gerados/atualizados por scripts PowerShell com `[Sys
 - **Mira manual do explosivo sem teste.** Assunções a conferir: câmara lateral a olhar para -Z (direita do ecrã = +X; se a mira sair espelhada, é isto); o preview assume a gravidade do projeto x `gravity_scale` e **sem amortecimento linear** (se divergir da granada real, ajustar `gravity_scale` no `.tres`); o arremesso manual ignora o `velocity.x * 0.5` do automático; o preview ignora ressaltos.
 - **Posição do botão do explosivo** ((0,745, 0,62)) não conferida em dispositivo, nem a área do chip de troca.
 - ~~A auto-mira ignorava barris~~ (resolvido por arrasto: sem auto-mira, o magnetismo agarra barris e a linha mostra o acerto).
-- **Balas de inimigo não atingem barris** (só o player).
-- **A explosão não tem linha de visão:** o dano é por raio e atravessa paredes (notar quando houver nível com paredes).
+- ~~Balas de inimigo não atingiam barris~~ (corrigido: detonam barris, e a explosão `NEUTRAL` pode acertar o próprio atirador).
+- ~~A explosão não tinha linha de visão~~ (corrigido: raycast do centro ao alvo; muros e corpos tapam; quem explode exclui-se via `ignore`).
 - **Equilíbrio do dano próprio:** com `friendly_fire` ligado, o barrel (dano 4) e a dynamite (dano 5) ferem o player com 5 de vida; a dynamite no centro mata de uma vez. O dano cai de 100 % no centro a 50 % na borda.
 - **Pickup de tipo novo equipa-o** automaticamente; apanhá-lo durante uma mira manual muda o tipo no meio do gesto.
 - **Explosivos sem ícone:** o campo `icon` existe mas a HUD desenha só texto e cor.

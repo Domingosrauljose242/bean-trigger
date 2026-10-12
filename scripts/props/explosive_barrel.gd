@@ -51,5 +51,5 @@ func take_damage(amount: int) -> void:
 
 
 func _explode() -> void:
-	Explosion.detonate(get_tree(), global_position, blast_radius, blast_damage, Explosion.NEUTRAL)
+	Explosion.detonate(get_tree(), global_position, blast_radius, blast_damage, Explosion.NEUTRAL, [get_rid()])
 	queue_free()

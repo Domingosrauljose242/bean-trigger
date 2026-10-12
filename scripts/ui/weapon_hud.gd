@@ -39,3 +39,10 @@ func _on_weapon_changed(weapon: WeaponData, ammo: int) -> void:
 func _on_special_changed(current: int, max_value: int) -> void:
 	special_bar.max_value = max_value
 	special_bar.value = current
+
+
+# PC: o circulo da arma (centro = weapon_button.position, raio 56) e zona de UI.
+func claims_point(p: Vector2) -> bool:
+	if weapon_button == null or not is_instance_valid(weapon_button):
+		return false
+	return Rect2(weapon_button.position - Vector2(70, 70), Vector2(140, 140)).has_point(p)

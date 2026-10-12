@@ -101,6 +101,14 @@ var fire_aim_holding: bool = false
 var sniper_aiming: bool = false
 var manual_shot_requested: bool = false
 var manual_shot_dir: Vector3 = Vector3.ZERO
+# Mira de cursor (PC): segurar J e apontar com o rato. Usa o mesmo pipeline da
+# mira por arrasto (fire_aim_dir, memoria, previews), sem tocar no gesto touch.
+var pc_aiming: bool = false
+var pc_aim_dir: Vector3 = Vector3.ZERO
+# Rato (PC): LMB segurado dispara com mira de cursor. So arma se o clique comecar
+# fora da UI (circulo da arma, botao do explosivo, botoes touch, Controls).
+var mouse_held: bool = false
+var mouse_held_prev: bool = false
 var fire_aim_memory: Vector3 = Vector3.ZERO
 var fire_aim_memory_until_ms: int = 0
 var fire_hold_until_ms: int = 0
@@ -132,8 +140,12 @@ func _ready() -> void:
 	for extra in starting_extra_explosives:
 		add_explosive(extra, extra.max_count)
 	explosive_index = 0
-	add_child(preload("res://scripts/ui/explosive_hud.gd").new())
-	add_child(preload("res://scripts/ui/fire_aim_hud.gd").new())
+	var explosive_hud = preload("res://scripts/ui/explosive_hud.gd").new()
+	explosive_hud.name = "ExplosiveHUD"
+	add_child(explosive_hud)
+	var fire_hud = preload("res://scripts/ui/fire_aim_hud.gd").new()
+	fire_hud.name = "FireAimHUD"
+	add_child(fire_hud)
 	current_health = max_health
 	special_current = float(special_max)
 	emit_hud_state()
@@ -154,6 +166,9 @@ func _ensure_actions() -> void:
 		var key_g := InputEventKey.new()
 		key_g.physical_keycode = KEY_G
 		InputMap.action_add_event("grenade", key_g)
+		var key_f := InputEventKey.new()
+		key_f.physical_keycode = KEY_F
+		InputMap.action_add_event("grenade", key_f)
 	if not InputMap.has_action("next_explosive"):
 		InputMap.add_action("next_explosive")
 		var key_x := InputEventKey.new()
@@ -164,6 +179,65 @@ func _ensure_actions() -> void:
 		var key_e := InputEventKey.new()
 		key_e.physical_keycode = KEY_E
 		InputMap.action_add_event("next_weapon", key_e)
+
+
+func _input(event: InputEvent) -> void:
+	if is_dead:
+		mouse_held = false
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			if not _mouse_over_ui(event.position):
+				mouse_held = true
+		else:
+			mouse_held = false
+	elif event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			next_weapon()
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			next_weapon()
+	elif event is InputEventKey and event.pressed and not event.echo:
+		match event.physical_keycode:
+			KEY_1:
+				select_weapon_index(0)
+			KEY_2:
+				select_weapon_index(1)
+			KEY_3:
+				select_weapon_index(2)
+			KEY_4:
+				select_weapon_index(3)
+			KEY_5:
+				select_weapon_index(4)
+
+
+# PC: o clique comeca em cima de UI? (circulo da arma, explosivo, botoes touch, Controls)
+func _mouse_over_ui(pos: Vector2) -> bool:
+	var vp := get_viewport()
+	if vp != null and vp.gui_get_hovered_control() != null:
+		return true
+	var tc = get_parent().get_node_or_null("TouchControls")
+	if tc != null and tc.has_method("claims_point") and tc.claims_point(pos):
+		return true
+	var whud = get_parent().get_node_or_null("WeaponHUD")
+	if whud != null and whud.has_method("claims_point") and whud.claims_point(pos):
+		return true
+	var ehud = get_node_or_null("ExplosiveHUD")
+	if ehud != null and ehud.has_method("claims_point") and ehud.claims_point(pos):
+		return true
+	return false
+
+
+func select_weapon_index(i: int) -> void:
+	# Teclas 1-5 (PC): equipa o slot i do arsenal, se existir.
+	if is_dead or i < 0 or i >= arsenal.size() or i == current_index:
+		return
+	current_index = i
+	fire_aim_memory = Vector3.ZERO
+	sniper_aiming = false
+	manual_shot_requested = false
+	manual_shot_dir = Vector3.ZERO
+	_clear_scope_camera()
+	_emit_weapon()
 
 
 func emit_hud_state() -> void:
@@ -252,18 +326,33 @@ func _physics_process(delta: float) -> void:
 	# enquanto segura e dispara SO ao soltar, e so se o arrasto passou a zona morta
 	# (toque sem arrasto nao faz nada; a HUD so enfileira nesse caso).
 	fire_timer -= delta
-	var touch_held: bool = touch_fire_held or fire_aim_holding
+	var touch_held: bool = touch_fire_held or fire_aim_holding or mouse_held
 	var now_ms: int = Time.get_ticks_msec()
 	var weapon_now: WeaponData = current_weapon()
 	var is_manual: bool = weapon_now != null and weapon_now.manual_aim
+	# PC: J ou LMB + rato = mira de cursor (so quando o touch nao esta a mirar).
+	pc_aiming = false
+	if (Input.is_action_pressed("shoot") or mouse_held) and not fire_aim_holding and not is_dead and not special_active:
+		var cdir := _cursor_aim_dir()
+		if cdir != Vector3.ZERO:
+			pc_aiming = true
+			pc_aim_dir = cdir
+			set_fire_aim(cdir)
+			if not is_manual:
+				remember_fire_aim(cdir)
 	if is_manual:
-		var keyboard_holding: bool = Input.is_action_pressed("shoot")
-		# Teclado: segurar J mira na horizontal (camera, sem slow-mo); soltar dispara.
+		var keyboard_holding: bool = Input.is_action_pressed("shoot") or mouse_held
+		var pc_released: bool = Input.is_action_just_released("shoot") or (mouse_held_prev and not mouse_held)
+		# Teclado/rato: segurar J/LMB mira para o cursor (camera, sem slow-mo); soltar dispara.
+		# Sem cursor valido (toque puro), cai na horizontal.
 		if keyboard_holding and not touch_held and not special_active and not is_dead:
 			sniper_aiming = true
-			_update_scope_camera(Vector3(1.0 if facing_right else -1.0, 0.0, 0.0))
-		if Input.is_action_just_released("shoot") and not touch_held:
-			manual_shot_dir = Vector3(1.0 if facing_right else -1.0, 0.0, 0.0)
+			_update_scope_camera(pc_aim_dir if pc_aiming else Vector3(1.0 if facing_right else -1.0, 0.0, 0.0))
+		if pc_released and not touch_held:
+			if pc_aim_dir != Vector3.ZERO:
+				manual_shot_dir = pc_aim_dir.normalized()
+			else:
+				manual_shot_dir = Vector3(1.0 if facing_right else -1.0, 0.0, 0.0)
 			manual_shot_requested = true
 		# Touch: a HUD liga/desliga sniper_aiming e enfileira o tiro ao soltar.
 		# Enquanto mira pelo touch, mantem a camera na direcao arrastada.
@@ -304,6 +393,10 @@ func _physics_process(delta: float) -> void:
 			fire_timer = current_weapon().fire_cooldown
 			fire_touch_shot = true
 			_fire_current_weapon()
+	# Largar o J/LMB limpa a mira de cursor (a memoria de 1,5 s continua, como no toque).
+	if (Input.is_action_just_released("shoot") or (mouse_held_prev and not mouse_held)) and not touch_held:
+		clear_fire_aim()
+	mouse_held_prev = mouse_held
 
 	# Especial: dispara ao soltar o botao, gasta a barra (nao gasta municao).
 	if special_fire_requested:
@@ -659,6 +752,27 @@ func _current_fire_dir() -> Vector3:
 			model.rotation.y = PI / 2 if facing_right else -PI / 2
 		return fire_aim_memory
 	return Vector3.ZERO
+
+
+# Direcao do cursor do rato no plano de jogo (z = 0), a partir do Muzzle.
+# ZERO se a camera nao existir ou o raio for paralelo ao plano.
+func _cursor_aim_dir() -> Vector3:
+	var cam := AutoAim.gameplay_camera(get_tree())
+	if cam == null:
+		return Vector3.ZERO
+	var mp: Vector2 = get_viewport().get_mouse_position()
+	var ro: Vector3 = cam.project_ray_origin(mp)
+	var rn: Vector3 = cam.project_ray_normal(mp)
+	if absf(rn.z) < 0.0001:
+		return Vector3.ZERO
+	var t: float = -ro.z / rn.z
+	if t < 0.0:
+		return Vector3.ZERO
+	var world: Vector3 = ro + rn * t
+	var d: Vector3 = Vector3(world.x - muzzle.global_position.x, world.y - muzzle.global_position.y, 0.0)
+	if d.length() < 0.05:
+		return Vector3.ZERO
+	return d.normalized()
 
 
 # ---------- Sniper (arma com manual_aim) ----------
