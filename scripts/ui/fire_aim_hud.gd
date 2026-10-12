@@ -262,7 +262,7 @@ func _process(_delta: float) -> void:
 				player.clear_fire_memory() # voltou a zona morta: auto-mira de novo
 	# durante o especial o tiro esta bloqueado: sem preview
 	# durante o cooldown a linha da sniper fica apagada
-	var show := live and not player.special_active
+	var show: bool = live and not player.special_active
 	if manual and player.fire_timer > 0.0:
 		show = false
 		_hide_line()
