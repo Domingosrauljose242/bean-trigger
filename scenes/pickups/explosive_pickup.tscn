@@ -1,0 +1,22 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/explosives/explosive_pickup.gd" id="1_s"]
+[ext_resource type="Resource" path="res://resources/explosives/dinamite.tres" id="2_d"]
+
+[sub_resource type="SphereShape3D" id="Shape_1"]
+radius = 0.7
+
+[sub_resource type="CylinderMesh" id="Mesh_1"]
+top_radius = 0.18
+bottom_radius = 0.18
+height = 0.6
+
+[node name="ExplosivePickup" type="Area3D"]
+script = ExtResource("1_s")
+explosive = ExtResource("2_d")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_1")
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+mesh = SubResource("Mesh_1")

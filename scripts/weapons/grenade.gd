@@ -12,9 +12,17 @@ extends RigidBody3D
 var source: int = 0 # Explosion.PLAYER
 var thrower: Node = null
 var detonated: bool = false
+# opcional: tipo de explosivo (ExplosiveData). Se definido, sobrepoe os exports acima.
+var data: ExplosiveData = null
 
 
 func _ready() -> void:
+	if data != null:
+		fuse_time = data.fuse_time
+		blast_radius = data.blast_radius
+		blast_damage = data.blast_damage
+		impact_detonate = data.impact_detonate
+		gravity_scale = data.gravity_scale
 	contact_monitor = true
 	max_contacts_reported = 4
 	body_entered.connect(_on_body_entered)

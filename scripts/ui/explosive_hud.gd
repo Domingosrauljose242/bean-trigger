@@ -1,29 +1,30 @@
 extends CanvasLayer
-# Botao de granada com mira por arrasto.
-# - Toque rapido (soltar sem arrastar): lancamento automatico (request_grenade do player).
-# - Segurar e arrastar: mira manual com bullet time leve, trajetoria tracejada e
-#   circulo de impacto com o raio da explosao. Soltar lanca.
-# - Arrastar para fora e voltar ao centro do botao: cancela (nao gasta granada).
-# Substitui scripts/ui/grenade_hud.gd. Continua a ser criado por codigo pelo Player.
+# Botao de explosivo com mira por arrasto (orientado a dados: ExplosiveData).
+# - Toque rapido: lancamento automatico (player.request_throw).
+# - Segurar e arrastar: mira manual com bullet time leve, trajetoria tracejada e circulo
+#   de impacto com o raio da explosao. Soltar lanca.
+# - Arrastar para fora e voltar ao centro do botao: cancela (nao gasta o explosivo).
+# - Chip pequeno ao lado do botao troca o tipo de explosivo (so com 2+ tipos).
+# Criado por codigo pelo Player. Substitui grenade_hud.gd.
 
-@export var anchor := Vector2(0.745, 0.62) # posicao relativa ao ecra (ajustar ao layout)
+@export var anchor := Vector2(0.745, 0.62)
 @export var button_radius := 46.0
-@export var hit_scale := 1.3 # area de toque maior que o desenho
-@export var arm_distance := 28.0 # a partir daqui conta como mira manual
-@export var dead_zone := 18.0 # dentro disto, depois de armado, e cancelar
-@export var max_drag := 130.0 # arrasto que da forca maxima
-@export var min_speed := 5.0
-@export var max_speed := 15.0
-@export var grenade_gravity_scale := 1.0
-@export var snap_angle_deg := 14.0 # magnetismo: tolerancia de angulo
+@export var hit_scale := 1.3
+@export var arm_distance := 28.0
+@export var dead_zone := 18.0
+@export var max_drag := 130.0
+@export var snap_angle_deg := 14.0
 @export var snap_max_distance := 20.0
 @export var preview_steps := 40
 @export var preview_dt := 0.05
 @export var preview_dots := 22
+@export var chip_radius := 17.0
 
-var player # untyped de proposito (evita erros se o nome mudar)
+var player # untyped de proposito
+var data: ExplosiveData = null
 var count := 0
-var max_count := 3
+var max_count := 0
+var types := 1
 
 var _finger := -1
 var _armed := false
@@ -32,7 +33,6 @@ var _drag := Vector2.ZERO
 var _vel := Vector3.ZERO
 var _snapped := false
 var _gravity := 9.8
-var _blast_radius := 3.0
 
 var _canvas: Control
 var _root3d: Node3D
@@ -59,26 +59,23 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_canvas.queue_redraw)
 
 	if player != null:
-		if player.has_signal("grenades_changed"):
-			player.grenades_changed.connect(_on_grenades_changed)
-		count = int(player.get("grenade_count"))
-		var m = player.get("max_grenades")
-		if m != null:
-			max_count = int(m)
-		_read_blast_radius()
+		if player.has_signal("explosives_changed"):
+			player.explosives_changed.connect(_on_explosives_changed)
+		var d = player.current_explosive()
+		if d != null:
+			_on_explosives_changed(d, player.explosive_count(d), d.max_count, player.explosive_arsenal.size())
 	_build_preview.call_deferred()
 	_canvas.queue_redraw()
 
 
-func _read_blast_radius() -> void:
-	var scn = player.get("grenade_scene")
-	if scn == null:
-		return
-	var tmp = scn.instantiate()
-	var r = tmp.get("blast_radius")
-	if r != null:
-		_blast_radius = float(r)
-	tmp.free()
+func _on_explosives_changed(d: ExplosiveData, c: int, m: int, t: int) -> void:
+	data = d
+	count = c
+	max_count = m
+	types = t
+	_update_marker_radius()
+	if _canvas != null:
+		_canvas.queue_redraw()
 
 
 func _build_preview() -> void:
@@ -99,19 +96,17 @@ func _build_preview() -> void:
 	sphere.radial_segments = 8
 	sphere.rings = 4
 	for i in preview_dots:
-		var d := MeshInstance3D.new()
-		d.mesh = sphere
-		d.material_override = _dot_mat
-		_root3d.add_child(d)
-		_dots.append(d)
+		var dot := MeshInstance3D.new()
+		dot.mesh = sphere
+		dot.material_override = _dot_mat
+		_root3d.add_child(dot)
+		_dots.append(dot)
 
 	_marker_mat = StandardMaterial3D.new()
 	_marker_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_marker_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_marker_mat.albedo_color = Color(1, 1, 1, 0.2)
 	var disc := CylinderMesh.new()
-	disc.top_radius = _blast_radius
-	disc.bottom_radius = _blast_radius
 	disc.height = 0.02
 	disc.radial_segments = 32
 	_marker = MeshInstance3D.new()
@@ -119,6 +114,15 @@ func _build_preview() -> void:
 	_marker.material_override = _marker_mat
 	_marker.rotation.x = PI / 2.0 # disco de frente para a camara lateral
 	_root3d.add_child(_marker)
+	_update_marker_radius()
+
+
+func _update_marker_radius() -> void:
+	if _marker == null or data == null:
+		return
+	var disc := _marker.mesh as CylinderMesh
+	disc.top_radius = data.blast_radius
+	disc.bottom_radius = data.blast_radius
 
 
 func _exit_tree() -> void:
@@ -128,16 +132,14 @@ func _exit_tree() -> void:
 		_root3d.queue_free()
 
 
-func _on_grenades_changed(c: int, m: int) -> void:
-	count = c
-	max_count = m
-	_canvas.queue_redraw()
-
-
 # ---------- entrada ----------
 
 func _center() -> Vector2:
 	return get_viewport().get_visible_rect().size * anchor
+
+
+func _chip_center() -> Vector2:
+	return _center() + Vector2(button_radius * 0.85, -button_radius * 1.0)
 
 
 func _in_button(pos: Vector2) -> bool:
@@ -145,10 +147,14 @@ func _in_button(pos: Vector2) -> bool:
 
 
 func _input(event: InputEvent) -> void:
-	if player == null or not is_instance_valid(player):
+	if player == null or not is_instance_valid(player) or data == null:
 		return
 	if event is InputEventScreenTouch:
 		if event.pressed:
+			if types > 1 and event.position.distance_to(_chip_center()) <= chip_radius * 1.4:
+				player.request_next_explosive()
+				get_viewport().set_input_as_handled()
+				return
 			if _finger == -1 and count > 0 and _in_button(event.position):
 				_finger = event.index
 				_armed = false
@@ -186,27 +192,29 @@ func _release() -> void:
 	if was_armed:
 		_set_aiming(false)
 		if not was_cancel:
-			if player.has_method("throw_grenade_with_velocity"):
-				player.throw_grenade_with_velocity(_vel)
-			else:
-				player.request_grenade()
+			player.throw_explosive_with_velocity(_vel)
 	else:
-		player.request_grenade() # toque rapido = automatico
+		player.request_throw() # toque rapido = automatico
 	_update_preview_visibility()
 	_canvas.queue_redraw()
 
 
 func _set_aiming(on: bool) -> void:
-	if player != null and is_instance_valid(player) and player.has_method("set_grenade_aiming"):
-		player.set_grenade_aiming(on)
+	if player != null and is_instance_valid(player):
+		player.set_explosive_aiming(on)
 
 
 # ---------- calculo do arremesso ----------
 
-func _origin() -> Vector3:
-	if player.has_method("get_grenade_origin"):
-		return player.get_grenade_origin()
-	return player.global_position + Vector3(0.0, 1.2, 0.0)
+func _compute_throw(dist: float) -> void:
+	var dir := Vector2(_drag.x, -_drag.y).normalized()
+	var power := clampf((dist - dead_zone) / (max_drag - dead_zone), 0.0, 1.0)
+	var speed := lerpf(data.min_aim_speed, data.max_aim_speed, power)
+	_vel = Vector3(dir.x * speed, dir.y * speed, 0.0)
+	_snapped = false
+	var origin: Vector3 = player.get_explosive_origin()
+	_try_snap(origin, speed)
+	_simulate(origin)
 
 
 # Centro do alvo: CollisionShape3D filho, senao 1 m acima da origem.
@@ -217,24 +225,13 @@ func _aim_point(body: Node3D) -> Vector3:
 	return body.global_position + Vector3(0.0, 1.0, 0.0)
 
 
-func _compute_throw(dist: float) -> void:
-	var dir := Vector2(_drag.x, -_drag.y).normalized()
-	var power := clampf((dist - dead_zone) / (max_drag - dead_zone), 0.0, 1.0)
-	var speed := lerpf(min_speed, max_speed, power)
-	_vel = Vector3(dir.x * speed, dir.y * speed, 0.0)
-	_snapped = false
-	var origin := _origin()
-	_try_snap(origin, speed)
-	_simulate(origin)
-
-
 # Magnetismo: se um inimigo/barril estiver perto da direcao, ajusta o angulo para
 # a trajetoria (mesma velocidade) passar pelo centro dele.
 func _try_snap(origin: Vector3, speed: float) -> void:
 	var cur_angle := atan2(_vel.y, _vel.x)
 	var best_diff := deg_to_rad(snap_angle_deg)
 	var best_vel := Vector3.ZERO
-	var g := _gravity * grenade_gravity_scale
+	var g := _gravity * data.gravity_scale
 	var v2 := speed * speed
 	for group in ["enemy", "explosive"]:
 		for t in get_tree().get_nodes_in_group(group):
@@ -265,7 +262,7 @@ func _simulate(origin: Vector3) -> void:
 	if _root3d == null:
 		return
 	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
-	var g := Vector3(0.0, -_gravity * grenade_gravity_scale, 0.0)
+	var g := Vector3(0.0, -_gravity * data.gravity_scale, 0.0)
 	var p := origin
 	var v := _vel
 	var pts: Array[Vector3] = [p]
@@ -305,10 +302,12 @@ func _update_preview_visibility() -> void:
 # ---------- desenho do botao ----------
 
 func _draw_pad() -> void:
+	if data == null:
+		return
 	var c := _center()
 	var has_ammo := count > 0
 	var a := 1.0 if has_ammo else 0.35
-	var base := Color(0.28, 0.6, 0.28, 0.85 * a)
+	var base := Color(data.color.r, data.color.g, data.color.b, 0.85 * a)
 	if _armed:
 		var tip := _drag.limit_length(max_drag)
 		_canvas.draw_arc(c, max_drag, 0.0, TAU, 64, Color(1, 1, 1, 0.22), 2.0)
@@ -321,11 +320,16 @@ func _draw_pad() -> void:
 	_canvas.draw_arc(c, button_radius, 0.0, TAU, 48, Color(1, 1, 1, 0.5 * a), 2.0)
 	var font := ThemeDB.fallback_font
 	var w := button_radius * 2.0
-	var top := "X" if _cancel else "GRANADA"
-	var top_size := 26 if _cancel else 13
-	_label(font, top, c + Vector2(-button_radius, -2.0), w, top_size, a)
+	var title := "X" if _cancel else data.display_name.to_upper()
+	var size := 26 if _cancel else (13 if title.length() <= 8 else 10)
+	_label(font, title, c + Vector2(-button_radius, -2.0), w, size, a)
 	if not _cancel:
 		_label(font, "x%d" % count, c + Vector2(-button_radius, 16.0), w, 15, a)
+	if types > 1:
+		var cc := _chip_center()
+		_canvas.draw_circle(cc, chip_radius, Color(0.1, 0.1, 0.12, 0.85))
+		_canvas.draw_arc(cc, chip_radius, 0.0, TAU, 32, Color(1, 1, 1, 0.6), 2.0)
+		_label(font, "<>", cc + Vector2(-chip_radius, 4.0), chip_radius * 2.0, 12, 1.0)
 
 
 func _label(font: Font, text: String, pos: Vector2, width: float, size: int, a: float) -> void:

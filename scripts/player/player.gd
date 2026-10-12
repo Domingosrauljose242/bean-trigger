@@ -5,8 +5,8 @@ signal special_changed(current: int, max: int)
 # ammo = -1 significa ilimitada (pistola padrao).
 signal weapon_changed(weapon: WeaponData, ammo: int)
 signal died
-# Granadas: item especial separado do arsenal (nao usa o circulo da arma).
-signal grenades_changed(count: int, max_count: int)
+# Explosivos arremessaveis: slot separado do arsenal de armas (nao usa o circulo da arma).
+signal explosives_changed(data: ExplosiveData, count: int, max_count: int, types: int)
 
 @export var speed: float = 6.0
 @export var jump_velocity: float = 8.0
@@ -21,18 +21,13 @@ signal grenades_changed(count: int, max_count: int)
 @export var auto_aim_range: float = 12.0
 @export var auto_aim_angle: float = 35.0
 
-@export_group("Granadas")
-@export var grenade_scene: PackedScene
-@export var max_grenades: int = 3
-@export var start_grenades: int = 3
-@export var grenade_cooldown: float = 0.6
-# true: a explosao da propria granada tambem fere o player (fogo amigo)
-@export var grenade_self_damage: bool = true
-# velocidade do arremesso: horizontal e para cima
-@export var grenade_throw_speed: float = 9.0
-@export var grenade_throw_up: float = 6.0
-# mira manual (grenade_hud.gd): escala de tempo enquanto o jogador mira
-@export var grenade_aim_time_scale: float = 0.3
+@export_group("Explosivos")
+# Se ficar vazio, carrega res://resources/explosives/granada.tres.
+@export var default_explosive: ExplosiveData
+# So para testes: explosivos que o player ja comeca a ter, com a quantidade maxima.
+@export var starting_extra_explosives: Array[ExplosiveData] = []
+# escala de tempo enquanto o jogador mira um arremesso (bullet time leve)
+@export var explosive_aim_time_scale: float = 0.3
 
 @export_group("Armas")
 # Se ficar vazio, carrega res://resources/weapons/pistol.tres.
@@ -61,12 +56,17 @@ var jump_pressed: bool = false
 var touch_fire_held: bool = false
 var touch_special_held: bool = false
 var next_weapon_requested: bool = false
-var grenade_requested: bool = false
-var grenade_count: int = 0
-var grenade_cd: float = 0.0
-var grenade_aiming: bool = false
-var grenade_manual_pending: bool = false
-var grenade_manual_velocity: Vector3 = Vector3.ZERO
+var throw_requested: bool = false
+var next_explosive_requested: bool = false
+var throw_cd: float = 0.0
+var explosive_aiming: bool = false
+var throw_manual_pending: bool = false
+var throw_manual_velocity: Vector3 = Vector3.ZERO
+
+# Arsenal de explosivos: o indice 0 e sempre o explosivo padrao (nunca sai do arsenal).
+var explosive_arsenal: Array[ExplosiveData] = []
+var explosive_counts: Dictionary = {}
+var explosive_index: int = 0
 
 var facing_right: bool = true
 var current_health: int
@@ -103,10 +103,14 @@ func _ready() -> void:
 	for extra in starting_extra_weapons:
 		add_weapon(extra, false)
 
-	grenade_count = mini(start_grenades, max_grenades)
-	if grenade_scene == null:
-		grenade_scene = load("res://scenes/weapons/grenade.tscn")
-	add_child(preload("res://scripts/ui/grenade_hud.gd").new())
+	if default_explosive == null:
+		default_explosive = load("res://resources/explosives/granada.tres")
+	explosive_arsenal.append(default_explosive)
+	explosive_counts[default_explosive] = mini(default_explosive.start_count, default_explosive.max_count)
+	for extra in starting_extra_explosives:
+		add_explosive(extra, extra.max_count)
+	explosive_index = 0
+	add_child(preload("res://scripts/ui/explosive_hud.gd").new())
 	current_health = max_health
 	special_current = float(special_max)
 	emit_hud_state()
@@ -127,6 +131,11 @@ func _ensure_actions() -> void:
 		var key_g := InputEventKey.new()
 		key_g.physical_keycode = KEY_G
 		InputMap.action_add_event("grenade", key_g)
+	if not InputMap.has_action("next_explosive"):
+		InputMap.add_action("next_explosive")
+		var key_x := InputEventKey.new()
+		key_x.physical_keycode = KEY_X
+		InputMap.action_add_event("next_explosive", key_x)
 	if not InputMap.has_action("next_weapon"):
 		InputMap.add_action("next_weapon")
 		var key_e := InputEventKey.new()
@@ -167,8 +176,8 @@ func _process(delta: float) -> void:
 		return
 
 	var target_scale: float = bullet_time_scale if special_active else 1.0
-	if grenade_aiming and not special_active and not is_dead:
-		target_scale = grenade_aim_time_scale
+	if explosive_aiming and not special_active and not is_dead:
+		target_scale = explosive_aim_time_scale
 	current_time_scale = lerp(current_time_scale, target_scale, bullet_time_transition_speed * delta)
 	Engine.time_scale = current_time_scale
 
@@ -204,7 +213,7 @@ func _physics_process(delta: float) -> void:
 		next_weapon()
 	next_weapon_requested = false
 
-	_handle_grenade(delta)
+	_handle_explosives(delta)
 
 	# Tiro da arma atual: segurar dispara em rajada. Fica bloqueado durante o especial.
 	fire_timer -= delta
@@ -264,66 +273,128 @@ func hit_stop(duration: float) -> void:
 	hit_stop_until_ms = maxi(hit_stop_until_ms, Time.get_ticks_msec() + int(duration * 1000.0))
 
 
-func _handle_grenade(delta: float) -> void:
-	grenade_cd -= delta
-	var wants: bool = grenade_requested or Input.is_action_just_pressed("grenade")
-	grenade_requested = false
-	if wants and grenade_count > 0 and grenade_cd <= 0.0:
-		grenade_cd = grenade_cooldown
-		throw_grenade()
-	grenade_manual_pending = false
+# ---------- Explosivos (sistema orientado a dados, como as armas) ----------
+
+func current_explosive() -> ExplosiveData:
+	if explosive_arsenal.is_empty():
+		return null
+	return explosive_arsenal[explosive_index]
 
 
-func throw_grenade() -> void:
-	if grenade_scene == null:
-		return
-	var g = grenade_scene.instantiate()
-	# Configurar ANTES do add_child: o _ready da granada le estes valores.
-	g.source = Explosion.NEUTRAL if grenade_self_damage else Explosion.PLAYER
-	g.thrower = self
-	get_parent().add_child(g)
-	g.global_position = muzzle.global_position + Vector3(0.0, 0.3, 0.0)
-	if grenade_manual_pending:
-		# mira manual: velocidade escolhida no botao; vira o personagem para esse lado
-		g.linear_velocity = Vector3(grenade_manual_velocity.x, grenade_manual_velocity.y, 0.0)
-		if grenade_manual_velocity.x != 0.0:
-			facing_right = grenade_manual_velocity.x > 0.0
-			model.rotation.y = PI / 2 if facing_right else -PI / 2
-	else:
-		var dir: float = 1.0 if facing_right else -1.0
-		g.linear_velocity = Vector3(dir * grenade_throw_speed + velocity.x * 0.5, grenade_throw_up, 0.0)
-	grenade_count -= 1
-	grenades_changed.emit(grenade_count, max_grenades)
-
-
-func request_grenade() -> void:
-	grenade_requested = true
+func explosive_count(data: ExplosiveData) -> int:
+	return int(explosive_counts.get(data, 0))
 
 
 # Origem do arremesso (usada tambem pelo preview da trajetoria).
-func get_grenade_origin() -> Vector3:
+func get_explosive_origin() -> Vector3:
 	return muzzle.global_position + Vector3(0.0, 0.3, 0.0)
 
 
+func _handle_explosives(delta: float) -> void:
+	throw_cd -= delta
+	if next_explosive_requested or Input.is_action_just_pressed("next_explosive"):
+		next_explosive()
+	next_explosive_requested = false
+	var wants: bool = throw_requested or Input.is_action_just_pressed("grenade")
+	throw_requested = false
+	var data := current_explosive()
+	if wants and data != null and explosive_count(data) > 0 and throw_cd <= 0.0:
+		throw_cd = data.cooldown
+		throw_explosive(data)
+	throw_manual_pending = false
+
+
+func throw_explosive(data: ExplosiveData) -> void:
+	var scene: PackedScene = data.projectile_scene
+	if scene == null:
+		scene = load("res://scenes/weapons/grenade.tscn")
+	var g = scene.instantiate()
+	# Configurar ANTES do add_child: o _ready do projetil le estes valores.
+	g.data = data
+	g.source = Explosion.NEUTRAL if data.friendly_fire else Explosion.PLAYER
+	g.thrower = self
+	get_parent().add_child(g)
+	g.global_position = get_explosive_origin()
+	if throw_manual_pending:
+		# mira manual: velocidade escolhida no botao; vira o personagem para esse lado
+		g.linear_velocity = Vector3(throw_manual_velocity.x, throw_manual_velocity.y, 0.0)
+		if throw_manual_velocity.x != 0.0:
+			facing_right = throw_manual_velocity.x > 0.0
+			model.rotation.y = PI / 2 if facing_right else -PI / 2
+	else:
+		var dir: float = 1.0 if facing_right else -1.0
+		g.linear_velocity = Vector3(dir * data.throw_speed + velocity.x * 0.5, data.throw_up, 0.0)
+	explosive_counts[data] = explosive_count(data) - 1
+	if explosive_count(data) <= 0 and data != default_explosive:
+		_remove_explosive(data)
+	_emit_explosive()
+
+
+# Arremesso com a velocidade escolhida pelo jogador (respeita cooldown e quantidade).
+func throw_explosive_with_velocity(vel: Vector3) -> void:
+	throw_manual_velocity = vel
+	throw_manual_pending = true
+	throw_requested = true
+
+
 # Chamado pelo botao quando comeca/termina a mira manual.
-func set_grenade_aiming(on: bool) -> void:
-	grenade_aiming = on
+func set_explosive_aiming(on: bool) -> void:
+	explosive_aiming = on
 
 
-# Arremesso com a velocidade escolhida pelo jogador (respeita cooldown e municao).
-func throw_grenade_with_velocity(vel: Vector3) -> void:
-	grenade_manual_velocity = vel
-	grenade_manual_pending = true
-	grenade_requested = true
+func request_throw() -> void:
+	throw_requested = true
+
+
+func request_grenade() -> void:
+	# compatibilidade com codigo antigo
+	request_throw()
+
+
+func request_next_explosive() -> void:
+	next_explosive_requested = true
+
+
+func next_explosive() -> void:
+	if explosive_arsenal.size() <= 1:
+		return
+	explosive_index = (explosive_index + 1) % explosive_arsenal.size()
+	_emit_explosive()
+
+
+func add_explosive(data: ExplosiveData, amount: int = -1) -> bool:
+	# Chamado pelos pickups. Devolve false se ja esta cheio (o item nao e gasto).
+	if is_dead or data == null:
+		return false
+	var add: int = data.pickup_amount if amount < 0 else amount
+	var have: int = explosive_count(data)
+	if have >= data.max_count:
+		return false
+	if not explosive_arsenal.has(data):
+		explosive_arsenal.append(data)
+		explosive_index = explosive_arsenal.size() - 1 # tipo novo: equipa
+	explosive_counts[data] = mini(have + add, data.max_count)
+	_emit_explosive()
+	return true
 
 
 func add_grenades(amount: int) -> bool:
-	# Devolve false se ja esta cheio, para o item nao ser gasto.
-	if is_dead or grenade_count >= max_grenades:
-		return false
-	grenade_count = mini(grenade_count + amount, max_grenades)
-	grenades_changed.emit(grenade_count, max_grenades)
-	return true
+	# compatibilidade com pickup.gd (kind GRENADE): entrega o explosivo padrao
+	return add_explosive(default_explosive, amount)
+
+
+func _remove_explosive(data: ExplosiveData) -> void:
+	explosive_arsenal.erase(data)
+	explosive_counts.erase(data)
+	explosive_index = 0
+
+
+func _emit_explosive() -> void:
+	var data := current_explosive()
+	if data == null:
+		return
+	explosives_changed.emit(data, explosive_count(data), data.max_count, explosive_arsenal.size())
+
 
 func request_next_weapon() -> void:
 	next_weapon_requested = true
