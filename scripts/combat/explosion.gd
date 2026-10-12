@@ -14,7 +14,8 @@ const NEUTRAL: int = 2
 
 static func detonate(tree: SceneTree, pos: Vector3, radius: float, damage: int, source: int) -> void:
 	Fx.explosion(tree, pos, radius)
-	var groups: Array[String] = ["explosive"]
+	# refens entram sempre: qualquer explosao os fere (fogo amigo = derrota)
+	var groups: Array[String] = ["explosive", "hostage"]
 	if source != ENEMY:
 		groups.append("enemy")
 	if source != PLAYER:

@@ -1,6 +1,7 @@
 extends Area3D
 
 @export var bullet_speed: float = 14.0
+@export var damage: int = 1
 # Direcao horizontal (compatibilidade): 1 direita, -1 esquerda.
 var direction: float = 1.0
 # Direcao completa com altura. Se definida, tem prioridade sobre "direction".
@@ -22,5 +23,5 @@ func _physics_process(delta: float) -> void:
 
 func _on_body_entered(body: Node3D) -> void:
 	if body.is_in_group("player"):
-		body.take_damage(1)
+		body.take_damage(damage)
 		queue_free()

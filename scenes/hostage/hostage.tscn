@@ -1,0 +1,24 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/hostage/hostage.gd" id="1_hostage"]
+
+[sub_resource type="CapsuleShape3D" id="Shape_h"]
+radius = 0.35
+height = 1.6
+
+[sub_resource type="StandardMaterial3D" id="Mat_h"]
+albedo_color = Color(0.95, 0.95, 0.95, 1)
+
+[sub_resource type="CapsuleMesh" id="Mesh_h"]
+material = SubResource("Mat_h")
+radius = 0.35
+height = 1.6
+
+[node name="Hostage" type="StaticBody3D"]
+script = ExtResource("1_hostage")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_h")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="."]
+mesh = SubResource("Mesh_h")

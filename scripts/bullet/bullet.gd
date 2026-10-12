@@ -40,6 +40,14 @@ func _physics_process(delta: float) -> void:
 
 	if ray.is_colliding():
 		var collider = ray.get_collider()
+		# refem: nunca atravessa nem quica; qualquer toque mata (fogo amigo = derrota)
+		if collider and (collider.is_in_group("hostage")):
+			if collider.has_method("take_damage"):
+				collider.take_damage(damage)
+			Fx.spark(get_tree(), global_position)
+			Fx.sfx(get_tree(), "hit", -10.0)
+			queue_free()
+			return
 		if collider and not collider.is_in_group("enemy") and not collider.is_in_group("player") and not collider.is_in_group("explosive"):
 			if bounces_left > 0:
 				var normal: Vector3 = ray.get_collision_normal()
@@ -59,7 +67,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _on_body_entered(body: Node3D) -> void:
-	if body.is_in_group("enemy") or body.is_in_group("explosive"):
+	if body.is_in_group("enemy") or body.is_in_group("explosive") or body.is_in_group("hostage"):
 		body.take_damage(damage)
 		Fx.spark(get_tree(), global_position)
 		Fx.sfx(get_tree(), "hit", -10.0)

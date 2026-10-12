@@ -1,7 +1,7 @@
 class_name AutoAim
 extends RefCounted
-# Auto-mira leve em altura. Direcoes devolvidas sao Vector3 com z = 0.
-# Sem alvo valido, devolve a direcao horizontal normal (facing, 0, 0).
+# Helpers de mira (o tiro do player e 100 % manual; sem auto-mira).
+# aim_point: centro do corpo, usado pelos inimigos, misseis teleguiados e magnetismo.
 
 # Centro do corpo: usa o CollisionShape3D filho; sem ele, 1 m acima da origem.
 static func aim_point(body: Node3D) -> Vector3:
@@ -11,27 +11,38 @@ static func aim_point(body: Node3D) -> Vector3:
 	return body.global_position + Vector3(0.0, 1.0, 0.0)
 
 
-# Alvo valido = inimigo vivo, a frente, dentro do alcance e do cone de mira.
-static func get_direction(tree: SceneTree, origin: Vector3, facing: float, max_range: float = 12.0, max_angle_deg: float = 35.0) -> Vector3:
-	var fallback := Vector3(facing, 0.0, 0.0)
-	var best := fallback
-	var best_dist := INF
-	for e in tree.get_nodes_in_group("enemy"):
-		var n := e as Node3D
-		if n == null or not is_instance_valid(n):
-			continue
-		if n.get("dead") == true:
-			continue
-		var to := aim_point(n) - origin
-		to.z = 0.0
-		if to.x * facing <= 0.0:
-			continue
-		var dist := to.length()
-		if dist < 0.01 or dist > max_range:
-			continue
-		if rad_to_deg(fallback.angle_to(to)) > max_angle_deg:
-			continue
-		if dist < best_dist:
-			best_dist = dist
-			best = to.normalized()
-	return best
+# Camera de jogo (filha do rig no grupo camera_rig). Null se ainda nao existir.
+static func gameplay_camera(tree: SceneTree) -> Camera3D:
+	if tree == null:
+		return null
+	var rig = tree.get_first_node_in_group("camera_rig")
+	if rig == null or not is_instance_valid(rig):
+		return null
+	var n := (rig as Node).get_node_or_null("Camera3D") as Camera3D
+	if n != null:
+		return n
+	for c in (rig as Node).get_children():
+		if c is Camera3D:
+			return c as Camera3D
+	return null
+
+
+# Corta um ponto ao frustum da camera (com margem). Usado pela sniper para a mira
+# nunca ultrapassar o ecra. Sem camera, devolve o ponto original.
+static func clamp_to_view(cam: Camera3D, origin: Vector3, point: Vector3) -> Vector3:
+	if cam == null or not is_instance_valid(cam):
+		return point
+	var p := point
+	var guard := 16
+	while guard > 0 and not cam.is_position_in_frustum(p):
+		guard -= 1
+		p = origin + (p - origin) * 0.9
+	return origin + (p - origin) * 0.96
+
+
+# Alcance util da sniper: aim_range cortado no limite do ecra. O Player (hitscan)
+# e a HUD (linha) usam o mesmo helper, por isso a linha nunca mente.
+static func scope_end(tree: SceneTree, origin: Vector3, dir: Vector3, max_range: float) -> Vector3:
+	return clamp_to_view(gameplay_camera(tree), origin, origin + dir * max_range)
+
+

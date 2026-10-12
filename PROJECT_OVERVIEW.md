@@ -2,9 +2,9 @@
 
 ## O que é
 
-Jogo de ação 2.5D para Android, feito em **Godot 4.6 (GDScript)**. A jogabilidade geral segue o **Killer Bean Unleashed** (shooter de plataforma, só tiro, sem combate corpo a corpo, vários tipos de arma com munição limitada, salto duplo) e incorpora **algumas mecânicas do Johnny Trigger** (bullet time, ricochete e tiro em cadeia, explosivos e, no futuro, reféns). A estética é a de **Killer Bean**: silhuetas pretas estilizadas, visual noir.
+Jogo de ação 2.5D para Android, feito em **Godot 4.6 (GDScript)**. A jogabilidade geral segue o **Killer Bean Unleashed** (shooter de plataforma, só tiro, sem combate corpo a corpo, vários tipos de arma com munição limitada, salto duplo) e incorpora **algumas mecânicas do Johnny Trigger** (bullet time, chuva teleguiada, explosivos e, no futuro, reféns). A estética é a de **Killer Bean**: silhuetas pretas estilizadas, visual noir.
 
-**Formato técnico:** 2.5D "de verdade" — nós 3D reais (`Node3D`, `CharacterBody3D`), cenário 3D, câmara lateral, movimento travado no eixo Z (profundidade), jogabilidade e visual em 2D aparente. O tiro normal usa **auto-mira leve em altura** por omissão, com **mira manual opcional por arrasto no botão TIRO** (decisão 17); a **sniper** (`manual_aim`) só dispara com mira manual (decisão 19). Só os **explosivos arremessáveis** também têm mira manual opcional por arrasto (decisões 14 e 15).
+**Formato técnico:** 2.5D "de verdade" — nós 3D reais (`Node3D`, `CharacterBody3D`), cenário 3D, câmara lateral, movimento travado no eixo Z (profundidade), jogabilidade e visual em 2D aparente. O tiro é **100 % manual**: a direção vem do **arrasto no botão TIRO** (decisão 17), da última direção memorizada (1,5 s) ou da horizontal — **sem auto-mira no player**. A **sniper** (`manual_aim`) só dispara com mira manual ao soltar (decisão 19). Os **explosivos arremessáveis** também têm mira manual por arrasto (decisões 14 e 15). Os inimigos mantêm mira assistida (IA).
 
 **Plataforma alvo:** Android (controles touch), mas testado também no editor do Godot via teclado/mouse.
 
@@ -32,8 +32,8 @@ Jogo de ação 2.5D para Android, feito em **Godot 4.6 (GDScript)**. A jogabilid
 
 1. **Referência de jogabilidade é o Killer Bean Unleashed, com apenas algumas mecânicas do Johnny Trigger** (não o contrário). Daí: tiro básico contínuo, salto duplo, armas com munição, HUD de arma. Não há combate corpo a corpo.
 2. **Controle de movimento é MANUAL** (não autorun como no Johnny Trigger). WASD/setas no teclado, botões touch no Android.
-3. **Auto-mira leve em altura, com mira manual opcional no tiro.** O tiro vai para o inimigo vivo mais próximo que esteja à frente, dentro de um alcance (12 m) e de um cone (35°). Sem alvo, sai horizontal. Os inimigos também miram no player com altura, dentro de um cone. **Exceções com mira manual por arrasto:** o tiro normal (decisão 17, opcional), o tiro especial (decisão 17) e os explosivos arremessáveis (decisão 15). A **sniper** (decisão 19) é o caso inverso: só tem mira manual, sem auto-mira.
-4. **O Bullet Time com ricochete é um ATAQUE ESPECIAL**, não o tiro normal. Segurar o botão ativa o bullet time; soltar dispara um tiro que ricocheteia (até 2 vezes em paredes/chão) e atravessa até 2 inimigos. Consome uma barra (100 no máximo, custo 50), não consome munição. **A barra recarrega principalmente matando inimigos** (+25 por kill) e um pouco com o tempo (1,0/s).
+3. **Mira 100 % manual no tiro.** Sem arrasto, o tiro sai na horizontal (ou na última direção memorizada, 1,5 s); com arrasto no botão TIRO, sai na direção do arrasto, com magnetismo leve (10°) em inimigos e barris. Os inimigos mantêm mira assistida no player, dentro de um cone. O especial é teleguiado (decisão 4) e os explosivos têm mira manual por arrasto (decisão 15).
+4. **O Bullet Time com chuva teleguiada é um ATAQUE ESPECIAL**, não o tiro normal. Segurar o botão ativa o bullet time; soltar dispara 5 mísseis teleguiados (um de cada vez, com intervalo) nos inimigos mais próximos, com curva limitada e sem ricochete (1 acerto e somem). Consome uma barra (100 no máximo, custo 50), não consome munição. **A barra recarrega principalmente matando inimigos** (+25 por kill) e um pouco com o tempo (1,0/s).
 5. **Sistema de multi-armas faz parte do core.** Há um arsenal; cada arma (exceto a padrão) tem munição limitada e **some do arsenal quando a munição acaba**. A **pistola** é a arma padrão, tem munição ilimitada, ocupa sempre o índice 0 do arsenal e nunca sai.
 6. **Nem todas as armas entram no core.** Só algumas, que cobrem tipos de comportamento diferentes (pistola, metralhadora, magnum). O sistema é orientado a dados: adicionar uma arma é criar um `.tres`. Foguetes, lasers e bombas incendiárias dependem de mecânicas ainda inexistentes (projétil propulsionado, raio, fogo).
 7. **HUD de arma é um círculo** com o ícone da arma e uma **borda dinâmica** de 0 até a munição máxima. **Tocar/clicar no círculo troca de arma.**
@@ -48,9 +48,9 @@ Jogo de ação 2.5D para Android, feito em **Godot 4.6 (GDScript)**. A jogabilid
 16. **Layout do botão do explosivo:** ancorado em (0,745, 0,62), acima do SALTO e longe do ESPECIAL. O anterior, em (0,93, 0,50), sobrepunha-se ao ESPECIAL (visível no print do ecrã). A área de toque é 1,3x o desenho.
 
 17. **Mira manual do especial (pacote 11):** o ESPECIAL continua "segurar = bullet time, soltar = disparo". Sem arrastar, o tiro usa a auto-mira. Segurar e arrastar (a partir de onde o dedo tocou o botao) define a direcao do tiro (nao e fisga), com preview tracejado dos ressaltos e dos inimigos atravessados e magnetismo (10 graus) em inimigos e barris. Voltar a zona morta cancela: nao dispara nem gasta a barra. O tiro normal continua com auto-mira. Implementado em `scripts/ui/special_aim_hud.gd` (criado por codigo pelo Player; reivindica o dedo que apertou o ESPECIAL via `touch_special_held`, por isso nao depende da posicao do botao) e em `player.gd` (`special_aim_dir`, `special_aim_cancel`, `special_aim_holding`, `set_special_aim()`, `clear_special_aim()`; `_spawn_bullet` aceita direcao manual). Sem teste em Godot nem em dispositivo.
-17. **Mira manual do tiro (pacote 11):** o tiro normal usa a auto-mira por omissao. Segurar o TIRO e arrastar (a partir de onde o dedo tocou) define a direcao do tiro (nao e fisga) e a rajada continua enquanto o dedo estiver em cima, com preview tracejado ate a primeira parede (atravessando o que a arma atravessa) e magnetismo (10 graus) em inimigos e barris. Voltar a zona morta volta a auto-mira. Sem bullet time; o especial continua com auto-mira. Implementado em `scripts/ui/fire_aim_hud.gd` (criado por codigo pelo Player; reivindica o dedo que apertou o TIRO via `touch_fire_held`, por isso nao depende da posicao do botao) e em `player.gd` (`fire_aim_dir`, `fire_aim_holding`, `set_fire_aim()`, `clear_fire_aim()`; `_spawn_bullet` aceita direcao manual). Sem teste em Godot nem em dispositivo.
-18. **Mira que fica e primeiro tiro (pacote 12):** a ultima direcao arrastada no TIRO continua a valer para os toques seguintes durante `fire_aim_memory_time` (1,5 s; cada tiro renova o tempo), com uma linha curta a mostrar a direcao memorizada. Expira com o tempo, ao trocar de arma, ao usar o especial (sem preview) ou ao voltar o dedo a zona morta (auto-mira). Para o arrasto ter tempo de definir a direcao, o primeiro tiro de um toque novo espera `fire_first_shot_delay` (0,08 s); um toque mais curto dispara uma vez ao soltar. Ambos os valores sao `@export` no Player (grupo "Mira manual do tiro"). Sem teste em Godot nem em dispositivo.
-19. **Sniper com o mesmo gesto do tiro (sem gesto novo):** arma com `manual_aim = true` (`resources/weapons/sniper.tres`: 5 balas, cooldown 1,0 s, dano 4, pierces 2, `aim_range` 25 m). Reutiliza o arrasto do TIRO (`fire_aim_hud.gd`): fica em mira enquanto segura (câmara com look-ahead, **sem slow-motion** de propósito — jogo de ação, ritmo sempre rápido) e dispara **só ao soltar**, só se o arrasto passou a zona morta (toque sem arrasto não faz nada; voltar à zona morta cancela sem gastar). Sem arrasto não há auto-mira: o fallback é horizontal. O disparo é **hitscan** (raycast do `Muzzle` na direção da mira, atravessa inimigos/barris até `pierces`, com traçador visual) em vez de projétil, para balas rápidas não saltarem inimigos finos entre ticks. A linha de mira é um `MeshInstance3D` fino sem sombreamento até ao primeiro obstáculo (tom fraco depois do primeiro inimigo; apagada no cooldown) e usa o mesmo raycast do tiro. A câmara avança `scope_look_ahead` (4 m) na direção da mira com `scope_zoom` (1,3x) via `look_ahead`/`distance_offset` no `camera_follow.gd` (suavizados, limitados para o player não sair do ecrã). No teclado, soltar J dispara na horizontal. Sem teste em Godot nem em dispositivo.
+17. **Mira manual do tiro (pacote 11; desde então 100 % manual, sem auto-mira):** segurar o TIRO e arrastar (a partir de onde o dedo tocou) define a direcao do tiro (nao e fisga) e a rajada continua enquanto o dedo estiver em cima, com preview tracejado ate a primeira parede (atravessando o que a arma atravessa) e magnetismo (10 graus) em inimigos e barris. Sem arrasto sai na horizontal ou na direção memorizada; voltar a zona morta volta a horizontal/memória. Sem bullet time. Implementado em `scripts/ui/fire_aim_hud.gd` (criado por codigo pelo Player; reivindica o dedo que apertou o TIRO via `touch_fire_held`, por isso nao depende da posicao do botao) e em `player.gd` (`fire_aim_dir`, `fire_aim_holding`, `set_fire_aim()`, `clear_fire_aim()`; `_spawn_bullet` aceita direcao manual). Sem teste em Godot nem em dispositivo.
+18. **Mira que fica e primeiro tiro (pacote 12):** a ultima direcao arrastada no TIRO continua a valer para os toques seguintes durante `fire_aim_memory_time` (1,5 s; cada tiro renova o tempo), com uma linha curta a mostrar a direcao memorizada. Expira com o tempo, ao trocar de arma, ao usar o especial (sem preview) ou ao voltar o dedo a zona morta (horizontal). Para o arrasto ter tempo de definir a direcao, o primeiro tiro de um toque novo espera `fire_first_shot_delay` (0,08 s); um toque mais curto dispara uma vez ao soltar. Ambos os valores sao `@export` no Player (grupo "Mira manual do tiro"). Sem teste em Godot nem em dispositivo.
+19. **Sniper com o mesmo gesto do tiro (sem gesto novo):** arma com `manual_aim = true` (`resources/weapons/sniper.tres`: 5 balas, cooldown 1,0 s, dano 4, pierces 2, `aim_range` 25 m). Reutiliza o arrasto do TIRO (`fire_aim_hud.gd`): fica em mira enquanto segura (câmara com look-ahead, **sem slow-motion** de propósito — jogo de ação, ritmo sempre rápido) e dispara **só ao soltar**, só se o arrasto passou a zona morta (toque sem arrasto não faz nada; voltar à zona morta cancela sem gastar). Sem arrasto não há auto-mira: o fallback é horizontal. O disparo é **hitscan** (raycast do `Muzzle` na direção da mira, atravessa inimigos/barris até `pierces`, com traçador visual) em vez de projétil, para balas rápidas não saltarem inimigos finos entre ticks. O alcance útil é o `aim_range` **cortado no limite do ecrã** (`AutoAim.scope_end`, com margem): o tiro e a linha usam o mesmo corte, por isso a mira nunca sai do ecrã nem mente. A linha de mira é um `MeshInstance3D` fino sem sombreamento até ao primeiro obstáculo (tom fraco depois do primeiro inimigo; apagada no cooldown) e usa o mesmo raycast do tiro. A câmara avança `scope_look_ahead` (4 m) na direção da mira com `scope_zoom` (2x: distância 7 → 14, campo de visão 2x mais amplo) via `look_ahead`/`distance_offset` no `camera_follow.gd` (suavizados, limitados para o player não sair do ecrã). No teclado, soltar J dispara na horizontal. Sem teste em Godot nem em dispositivo.
 ---
 
 ## Estrutura de pastas
@@ -99,7 +99,8 @@ bean-trigger/
 │   │   ├── enemy.gd                 # IA por estados
 │   │   └── enemy_bullet.gd
 │   ├── bullet/
-│   │   └── bullet.gd
+│   │   ├── bullet.gd                # tiro normal (projétil com ricochete)
+│   │   └── homing_bullet.gd         # míssil do ESPECIAL (persegue com curva limitada)
 │   ├── weapons/
 │   │   ├── weapon_data.gd           # class_name WeaponData (Resource)
 │   │   ├── weapon_pickup.gd
@@ -138,7 +139,7 @@ bean-trigger/
 └── audio/           # VAZIO (os sons atuais sao gerados por codigo em fx.gd)
 ```
 
-Na cena `main.tscn` a árvore é: Main → WorldEnvironment, DirectionalLight3D, Floor, Player, CameraRig (Camera3D), Enemy, TouchControls, GameManager, HUD e **WeaponHUD**. Depois do pacote 8 também há um nó **Barrel** (barril de teste, entre o Player e o Enemy) e, se o pacote 10 for rodado com `-AddTestPickup`, um **DynamitePickup** ao lado do Player. Os demais pickups, barris e variantes de inimigo **ainda não foram colocados**: arrastar as cenas para lá para testar.
+Na cena `main.tscn` a árvore é: Main → WorldEnvironment, DirectionalLight3D, Floor, Player, CameraRig (Camera3D), Enemy, TouchControls, GameManager, HUD e **WeaponHUD**, mais um **Barrel** de teste e o nível **`TestArena`** (`scenes/levels/test_arena.tscn`, instanciado). O TestArena é o nível de teste do core: 3 plataformas em alturas diferentes (topos a 1,2 / 2,6 / 4,0 m: salto simples, duplo e mira vertical), paredes laterais, muro de cobertura, teto (granadas e cobertura vertical), 6 inimigos das 5 variantes (gunner na P2, grenadier na P3, rusher, sentinel, gunner atrás do muro e **sniper num ninho alto** em x=-11, inalcançável a salto: só se resolve à distância), 2 barris (um na P1, um atrás do muro), pickups de vida/munição/dinamite e pickups de magnum, metralhadora e **sniper** (a sniper fica na P3, como prémio pela escalada) e 1 **refém** no fogo cruzado (x=13).
 
 ---
 
@@ -168,6 +169,7 @@ Na cena `main.tscn` a árvore é: Main → WorldEnvironment, DirectionalLight3D,
 - `"enemy"` — adicionado ao Enemy em `_ready()`
 - `"explosive"` — adicionado aos barris em `_ready()`; balas e explosões os tratam como alvo
 - `"camera_rig"` — adicionado ao `camera_follow.gd`; o `Fx.shake` procura a câmara por aqui
+- `"hostage"` — reféns (`hostage.gd`); balas, sniper, mísseis e explosões matam-nos (fogo amigo = derrota)
 
 Balas identificam alvo por `is_in_group(...)`. Pickups checam `is_in_group("player")`.
 
@@ -200,12 +202,12 @@ Balas identificam alvo por `is_in_group(...)`. Pickups checam `is_in_group("play
 Controla: movimento horizontal (teclado + `touch_direction`), **salto duplo** (`max_jumps = 2`; cair de uma borda sem pular gasta o primeiro salto), gravidade, eixo Z travado (`locked_z`), vida, arsenal de armas, tiro, especial e explosivos.
 
 **Exports no Inspector (nó `Player`):**
-- grupo **Auto-mira**: `auto_aim_enabled` (true), `auto_aim_range` (12), `auto_aim_angle` (35)
+- grupo **Mira manual do tiro**: `fire_first_shot_delay` (0,08), `fire_aim_memory_time` (1,5)
 - grupo **Explosivos**: `default_explosive` (vazio carrega `granada.tres`), `starting_extra_explosives` (**só para testes**: tipos que o player já começa a ter, com a quantidade máxima), `explosive_aim_time_scale` (0,3: bullet time leve ao mirar). Os valores de cada tipo (quantidade, cooldown, velocidades, pavio, raio, dano, fogo amigo) vivem no `ExplosiveData`, não no Player.
 - grupo **Armas**: `default_weapon` (vazio carrega `pistol.tres`), `starting_extra_weapons` (**só para testes**: armas que o jogador já começa a ter, com munição cheia)
-- grupo **Especial (Bullet Time)**: `bullet_time_scale`, `special_max`, `special_cost`, `special_regen_per_second` (1,0), `special_bounces` (2), `special_pierces` (2)
+- grupo **Especial (Bullet Time)**: `bullet_time_scale`, `special_max`, `special_cost`, `special_regen_per_second` (1,0), `special_missiles` (5), `special_missile_damage` (2), `special_missile_speed` (20), `special_homing_turn` (6), `special_salvo_interval` (0,09)
 
-**Tiro básico:** segurar dispara em rajada respeitando o `fire_cooldown` da arma atual; bloqueado durante o especial. A direção vem de `AutoAim.get_direction(...)` a partir do `Muzzle`. A bala é configurada **antes** do `add_child` (velocidade, dano, ricochetes, atravessar) e recebe `set_aim_direction(Vector3)` depois.
+**Tiro básico:** segurar dispara em rajada respeitando o `fire_cooldown` da arma atual; bloqueado durante o especial. A direção vem de `_current_fire_dir()` (arrasto atual, memória de 1,5 s ou horizontal) a partir do `Muzzle`; sem auto-mira. A bala é configurada **antes** do `add_child` (velocidade, dano, ricochetes, atravessar) e recebe `set_aim_direction(Vector3)` depois.
 
 **Arsenal:** `arsenal: Array[WeaponData]` e `ammo: Dictionary`. O índice 0 é sempre a pistola.
 - `add_weapon(weapon, equip = true)`: adiciona e equipa; se já tem a arma, reabastece. Armas ilimitadas são ignoradas.
@@ -213,7 +215,7 @@ Controla: movimento horizontal (teclado + `touch_direction`), **salto duplo** (`
 - Ao chegar a 0 de munição, `_remove_weapon()` tira a arma e volta para a pistola.
 - `add_ammo_fraction(fraction) -> bool`: reabastece uma fração da munição máxima de cada arma limitada; devolve `false` se nada mudou (o item não é gasto).
 
-**Especial (Bullet Time):** segurar ativa via `Engine.time_scale` (interpolado em `_process()`, com `physics_ticks_per_second` compensado). Só ativa na transição "não pressionado → pressionado" e com barra suficiente. Soltar dispara o tiro especial (ricochete + atravessar, também com auto-mira) e gasta a barra. `add_special(amount)` é chamado pelo inimigo ao morrer. Morrer cancela o bullet time.
+**Especial (Bullet Time):** segurar ativa via `Engine.time_scale` (interpolado em `_process()`, com `physics_ticks_per_second` compensado). Só ativa na transição "não pressionado → pressionado" e com barra suficiente. Soltar monta a salva (`_start_salvo`: até `special_missiles` inimigos vivos mais próximos em qualquer direção, repetindo os mais próximos se houver menos; sem inimigos, leque para a frente) e dispara um míssil de cada vez (`_fire_homing`, com `lock_on`). Não gasta munição. `add_special(amount)` é chamado pelo inimigo ao morrer. Morrer cancela o bullet time.
 
 **Explosivos (arremessáveis):** estado em `explosive_arsenal: Array[ExplosiveData]`, `explosive_counts: Dictionary` e `explosive_index`; o índice 0 é sempre o explosivo padrão (nunca sai). No `_ready` o Player monta o arsenal (padrão com `start_count` + `starting_extra_explosives` cheios) e só depois cria `explosive_hud.gd` como filho.
 - `current_explosive()`, `explosive_count(data)`, `get_explosive_origin()` (muzzle + 0,3 m; usado também pelo preview da mira).
@@ -230,8 +232,8 @@ Controla: movimento horizontal (teclado + `touch_direction`), **salto duplo** (`
 **Ponto de atenção:** `Engine.time_scale` é global — afeta UI, inimigos, animações e timers. É intencional, mas qualquer sistema que não deva desacelerar precisa de tratamento (`process_mode = PROCESS_MODE_ALWAYS`, delta real como o `weapon_ring.gd` e o `camera_follow.gd`, ou timers com `ignore_time_scale` como o `Fx`). O hit-stop usa `time_scale = 0.05` por ~50 ms reais e **não** recalcula `physics_ticks_per_second` nesse intervalo. A mira manual do explosivo também reduz o tempo: em `_process`, `target_scale = explosive_aim_time_scale` quando `explosive_aiming` (sem especial ativo e com o player vivo). O HUD só chama `set_explosive_aiming()`; **não escreve** no `Engine.time_scale`, porque o `_process` do Player o sobrescreveria.
 
 ### `scripts/player/auto_aim.gd` (`class_name AutoAim`)
-- `get_direction(tree, origin, facing, max_range, max_angle_deg) -> Vector3`: escolhe o inimigo vivo mais próximo à frente, dentro do alcance e do cone; sem alvo devolve `(facing, 0, 0)`.
-- `aim_point(body) -> Vector3`: centro do `CollisionShape3D` filho (ou 1 m acima da origem). Usado também pelo inimigo para mirar no player. **Só escolhe inimigos: ignora barris** (grupo `explosive`); a mira manual do explosivo, essa, também agarra barris.
+Helpers de mira (o tiro do player já não usa auto-mira).
+- `aim_point(body) -> Vector3`: centro do `CollisionShape3D` filho (ou 1 m acima da origem). Usado pelos inimigos, pelos mísseis teleguiados e pelo magnetismo da mira manual (esse agarra inimigos **e** barris).
 
 ### `scripts/player/camera_follow.gd`
 `extends Node3D` (serve para Camera3D ou rig). Exports: `target` (**setar no Inspector**; sem ele procura o grupo `player`), `camera_height` (1,8), `camera_distance` (**7**, antes 10; menor = mais perto), `follow_speed` (6), `shake_max_offset` (0,4), `shake_decay` (3), `look_ahead_limit` (4; 2), `look_smooth` (5). O Player escreve `look_ahead` (XY, metros) e `distance_offset` (recuo, da sniper via `scope_look_ahead`/`scope_zoom`); ambos suavizados com delta real e com o `look_ahead` limitado para o player não sair do ecrã. `add_shake(strength)` acumula "trauma" que decai; o seguimento usa delta real (não pesa no bullet time).
@@ -241,9 +243,9 @@ Controla: movimento horizontal (teclado + `touch_direction`), **salto duplo** (`
 
 | Arma | Munição | Cooldown | Dano | Vel. bala | Atravessa | Mira |
 |---|---|---|---|---|---|---|
-| Pistola | ilimitada | 0.28 s | 1 | 26 | 0 | rajada + auto-mira |
-| Metralhadora | 60 | 0.07 s | 1 | 30 | 0 | rajada + auto-mira |
-| Magnum | 12 | 0.45 s | 3 | 36 | 1 | rajada + auto-mira |
+| Pistola | ilimitada | 0.28 s | 1 | 26 | 0 | rajada manual |
+| Metralhadora | 60 | 0.07 s | 1 | 30 | 0 | rajada manual |
+| Magnum | 12 | 0.45 s | 3 | 36 | 1 | rajada manual |
 | Sniper | 5 | 1.0 s | 4 | 60 (hitscan, não usa) | 2 | manual ao soltar, hitscan |
 
 ### `scripts/weapons/weapon_pickup.gd` e `scenes/weapons/weapon_pickup.tscn`
@@ -260,14 +262,17 @@ Controla: movimento horizontal (teclado + `touch_direction`), **salto duplo** (`
 
 | Explosivo | Máx. | Cooldown | Arremesso auto | Pavio | Raio | Dano | Impacto |
 |---|---|---|---|---|---|---|---|
-| Granada | 3 | 0,6 s | 9 / 6 | 1,5 s | 3 | 3 | sim |
-| Dinamite | 2 | 1,0 s | 7 / 4,5 | 2,5 s | 4,5 | 5 | não |
+| Granada | 3 | 0,6 s | 12 / 8 | 1,5 s | 3 | 3 | sim |
+| Dinamite | 2 | 1,0 s | 9 / 6 | 2,5 s | 4,5 | 5 | não |
 
 ### `scripts/explosives/explosive_pickup.gd` e `scenes/pickups/explosive_pickup.tscn`
 `Area3D` (cilindro, flutua e gira) com `@export var explosive: ExplosiveData` (a cena vem com a dinamite) e `amount` (-1 = usa `pickup_amount`). Checa os corpos dentro todo frame e **só é consumido se `add_explosive` devolver `true`** (tipo cheio deixa o item no chão). Colorido pelo `explosive.color`.
 
 ### `scripts/combat/explosion.gd` (`class_name Explosion`)
-`Explosion.detonate(tree, pos, radius, damage, source)`: efeito visual/sonoro (`Fx.explosion`) e dano a todos os alvos dentro do raio, com queda de 100 % (centro) a 50 % (borda). `source`: `PLAYER` (0), `ENEMY` (1), `NEUTRAL` (2). Alvos precisam de `take_damage(int)`.
+`Explosion.detonate(tree, pos, radius, damage, source)`: efeito visual/sonoro (`Fx.explosion`) e dano a todos os alvos dentro do raio, com queda de 100 % (centro) a 50 % (borda). `source`: `PLAYER` (0), `ENEMY` (1), `NEUTRAL` (2). **Reféns entram sempre**, qualquer que seja a fonte. Alvos precisam de `take_damage(int)`.
+
+### Reféns (`scripts/hostage/hostage.gd`, `scenes/hostage/hostage.tscn`)
+Core v1 do "fogo amigo = derrota" (Johnny Trigger): `StaticBody3D` branco, parado, grupo `"hostage"`. Qualquer dano (bala, sniper, míssil, explosão) mata-o → `died` → derrota imediata ("Refém atingido!"). Balas param nele (sem atravessar/quicar); a sniper e os previews param a linha nele como aviso. Ganhar com reféns dá "Vitória! Refém salvo!". Limites v1: reféns não se mexem nem seguem o player; o fogo inimigo ignora-os. O TestArena tem 1 no fogo cruzado (x=13, entre o muro e o gunner).
 
 ### `scripts/props/explosive_barrel.gd` e `scenes/props/barrel.tscn`
 `StaticBody3D` no grupo `explosive`. Exports: `health` (1), `blast_radius` (3,5), `blast_damage` (4), `chain_delay` (0,12 s, faz a reação em cadeia ser visível). Explode com bala, granada ou outra explosão (`NEUTRAL`: fere também o player). **Ainda tem valores próprios e não usa `ExplosiveData`.** O pacote 8 instancia um barril de teste no `main.tscn`.
@@ -278,6 +283,9 @@ Controla: movimento horizontal (teclado + `touch_direction`), **salto duplo** (`
 ### `scripts/bullet/bullet.gd`
 Usa `Vector3` para direção e um `RayCast3D` filho para detectar superfícies antes de mover (ricochete via `direction.bounce(normal)`). Configurada pelo Player **antes do `add_child`**: `bullet_speed`, `damage`, `max_bounces`, `max_pierces` (contadores independentes). `set_initial_direction(float)` continua a existir; a auto-mira usa `set_aim_direction(Vector3)`. **Barris (`explosive`) são alvos**, não parede. Ao acertar: faísca e som.
 
+### `scripts/bullet/homing_bullet.gd` e `scenes/bullet/homing_bullet.tscn`
+Míssil laranja do ESPECIAL (`Area3D`, esfera 0.12): persegue o alvo com curva limitada (`turn_rate`), configurado **antes** do `add_child` (`speed`, `damage`, `turn_rate`, `shooter_rid`) e alvo via `lock_on()` depois. Sem alvo válido voa reto. Raycast à frente anti-tunelamento + `body_entered` de reserva; 1 acerto e some (inimigos, barris e paredes; ignora o player). Está no pré-aquecimento (`warmup.gd`).
+
 ### `scripts/enemy/enemy.gd`
 `extends CharacterBody3D`, IA por estados (a raiz do `enemy.tscn` precisa ser `CharacterBody3D`):
 - **IDLE:** parado, ou patrulha se `patrol_distance > 0`. Vê o player (distância + raycast de linha de visão) → ALERT.
@@ -285,9 +293,10 @@ Usa `Vector3` para direção e um `RayCast3D` filho para detectar superfícies a
 - **COMBAT:** mantém distância (`preferred_range` ± `range_tolerance`), atira em rajadas, mira no player com altura (`aim_at_player`, `aim_max_angle`) e, se `grenade_cooldown > 0`, lança granadas entre `grenade_min_range` e `grenade_max_range` (arco calculado até o player; primeira granada com meio cooldown de atraso).
 - **SEARCH:** perdeu o player de vista por `lose_sight_time`; vai à última posição conhecida e volta a IDLE.
 - Levar tiro alerta o inimigo mesmo fora da visão. Tem gravidade e Z travado. A referência ao player é obtida de forma preguiçosa (resolve o problema de o player nascer depois).
+- **Hitscan (`hitscan = true`, só a sniper):** em vez de projétil, raycast instantâneo do muzzle na direção da mira (dano `bullet_damage`, atravessa barris até `hitscan_pierces`, para em paredes, sem fogo amigo entre inimigos), com **linha de mira vermelha só na janela de perigo** (últimos `aim_warn_time` 0,8 s antes do tiro; invisível o resto do tempo). Exports de dano/velocidade da bala (`bullet_damage` 1, `bullet_speed` 14) valem para as variantes de projétil.
 - Valores base: `max_health` 3, `vision_range` 10, `attack_range` 9, `preferred_range` 6, `move_speed` 2,5, `reaction_time` 0,45, `fire_cooldown` 1,5, `burst_count` 1, `lose_sight_time` 2.
 - `tint` (cor da variante), `special_reward` (**25**), `drop_chance` (0,35) e `drop_scenes` (vazio = vida e munição padrão). Ao morrer: explosão de partículas, som, tremor, hit-stop, recompensa de especial e possível drop (adicionado de forma diferida, pois a morte ocorre dentro de callback de física).
-- Flash vermelho ao tomar dano (0,15 s). Morre com `queue_free()`. O código da bala assume `take_damage(int)`.
+- Flash vermelho ao tomar dano (0,15 s) e **barra de vida sobre a cabeça** (dois quads opacos com billboard, verde → amarelo → vermelho; só aparece depois do primeiro dano). **Marca de alerta** (`Label3D` de tamanho fixo): **"!"** amarelo em ALERT (desconfiado, viu o player ou levou tiro) e **"?"** azul em SEARCH. Morre com `queue_free()`. O código da bala assume `take_damage(int)`.
 
 **Variantes** (cenas herdadas em `scenes/enemy/variants/`, só mudam valores):
 
@@ -297,9 +306,10 @@ Usa `Vector3` para direção e um `RayCast3D` filho para detectar superfícies a
 | `enemy_rusher` (Perseguidor) | rápido, aproxima-se até ~2,5 m, reação rápida | 2 | azul escuro |
 | `enemy_sentinel` (Sentinela) | patrulha 4 m, rajada de 2 | 4 | verde escuro |
 | `enemy_grenadier` (Granadeiro) | lança granada a cada 4 s (4–10 m) | 3 | laranja escuro |
+| `enemy_sniper` (Sniper) | parado no ninho, **hitscan igual ao do player** (dano 4, pierces 2, para em paredes) a cada 3 s, alcance 18, linha de mira vermelha | 2 | roxo escuro |
 
 ### `scripts/enemy/enemy_bullet.gd`
-Bala simples (`direction: float` por compatibilidade, ou `set_aim_direction(Vector3)` com altura). Só atinge o player; some após `lifetime` (3 s). **Não colide com cenário** (atravessa paredes e chão).
+Bala simples (`direction: float` por compatibilidade, ou `set_aim_direction(Vector3)` com altura). Só atinge o player (`damage` 1 por omissão, definido pelo inimigo via `bullet_damage`); some após `lifetime` (3 s). **Não colide com cenário** (atravessa paredes e chão).
 
 ### `scripts/fx/fx.gd` (`class_name Fx`)
 Efeitos estáticos, sem assets: `shake(tree, strength)`, `sfx(tree, kind, volume_db, pitch)`, `muzzle_flash`, `spark`, `death_burst`, `burst`, `explosion(tree, pos, radius)`, `center(node)` e `warm_up()` (gera os sons no arranque do player). Sons sintéticos provisórios: `shot`, `heavy`, `special`, `hit`, `death`, `hurt`, `pickup`, `boom`. Partículas via `CPUParticles3D`; os timers de limpeza ignoram o `time_scale`.
@@ -391,16 +401,16 @@ Todos os `.gd`/`.tscn` são gerados/atualizados por scripts PowerShell com `[Sys
 - **Pickup de tipo novo equipa-o** automaticamente; apanhá-lo durante uma mira manual muda o tipo no meio do gesto.
 - **Explosivos sem ícone:** o campo `icon` existe mas a HUD desenha só texto e cor.
 - **Equilíbrio provisório:** recarga do especial (+25 por kill, custo 50; 1,0/s passivo), drops (35 %), valores das variantes e granadas.
-- **Sons sintéticos** (provisórios) e efeitos criados como nós a cada tiro/kill: se houver queda de FPS em telemóveis fracos, o flash e as partículas são o primeiro a cortar.
+- **Performance em telemóveis fracos (medido: 30 fps num Samsung A10, Android 11, 2 GB RAM):** 30 cravados = GPU a falhar os 16,6 ms e o vsync a cair para metade. Há modo de qualidade automático no Android (`GameManager._apply_mobile_quality`: 3D a 70 % via `scaling_3d`, sombras direcionais off, `Fx.low_quality` com metade das partículas) e teto de 120 ticks/s na física em slow-motion. Se mesmo assim cair, o próximo a cortar é o flash de cano. Contador de FPS só em debug (`GameManager`: `OS.has_feature("debug")`).
 
 ---
 
 ## O que NÃO existe ainda (próximos passos em aberto)
 
-- **Level design real** com 2–3 alturas, paredes para ricochete e inimigos acima/abaixo (hoje só existe `main.tscn`, um chão reto de teste). É o que faz salto duplo, auto-mira e ricochete importarem.
-- **Reféns e "fogo amigo = derrota"** (Johnny Trigger). A base de "equipas" nas explosões já existe, e o fogo amigo contra o player também (`friendly_fire`).
+- **Level design real** com progressão entre zonas (o TestArena já tem 2–3 alturas, paredes e inimigos acima/abaixo, mas é pista de teste, não nível de jogo).
+- **Reféns v2:** seguirem o player quando libertos, vários reféns por nível, inimigos a usá-los como escudo.
 - **Mais explosivos e itens especiais:** o sistema já aceita tipos novos como `.tres` (hoje granada e dinamite). Fumaça, flash, minas e incendiárias dependem de mecânicas novas (efeitos de estado, projéteis que ficam no chão); escudos também. Idem para **armas que dependem de mecânicas novas** (foguetes, balas explosivas, lasers). Possível arma barata: caçadeira (vários projéteis com dispersão).
-- **Pickups, barris e variantes colocados no nível:** hoje só há o barril de teste (e opcionalmente o `DynamitePickup`) no `main.tscn`; os demais existem só como cenas, e só os drops de inimigos os fazem aparecer.
+- **Level design real** (o TestArena cobre o teste do core, mas não é um nível de jogo: sem progressão, sem portas, sem ritmo de encontros).
 - **Barril lendo `ExplosiveData`**, telégrafo visual antes de explodir (piscar durante o `chain_delay`) e linha de visão na explosão.
 - **Comportamentos de inimigo adicionais:** esconder-se atrás de cobertura, saltar/recuar quando o player se aproxima, chefes.
 - **Salto triplo** como item e props destrutíveis/empurráveis (presentes no Killer Bean Unleashed).

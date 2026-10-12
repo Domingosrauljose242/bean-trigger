@@ -26,6 +26,16 @@ enum State { IDLE, ALERT, COMBAT, SEARCH }
 # barra de especial dada ao player ao morrer (0 = desligado)
 @export var special_reward: float = 25.0
 @export var bullet_scene: PackedScene
+# dano e velocidade da bala desta variante (a sniper bate mais e mais rapido)
+@export var bullet_damage: int = 1
+@export var bullet_speed: float = 14.0
+# sniper: tiro hitscan igual ao do player (raycast instantaneo em vez de projetil;
+# para na primeira parede, atravessa barris ate hitscan_pierces para chegar ao player).
+# Mostra linha de mira vermelha para dar chance de fuga.
+@export var hitscan: bool = false
+@export var hitscan_pierces: int = 0
+# quanto tempo antes do tiro a linha de mira vermelha aparece (aviso de perigo)
+@export var aim_warn_time: float = 0.8
 # granadas: 0 = nao lanca. Lanca quando o player esta entre min e max (m)
 @export var grenade_cooldown: float = 0.0
 @export var grenade_min_range: float = 4.0
@@ -59,8 +69,21 @@ var dead: bool = false
 var mesh: MeshInstance3D
 var original_override: Material
 var flash_mat: StandardMaterial3D
+# Barra de vida sobre a cabeca: dois quads opacos com billboard (sempre de frente
+# para a camara lateral). So aparece depois do primeiro dano; inimigos nao curam.
+var bar_root: Node3D
+var bar_fg: MeshInstance3D
+var bar_fg_mat: StandardMaterial3D
+const BAR_W := 1.0
+const BAR_H := 0.12
+const BAR_Y := 1.6
 var muzzle: Node3D
 var muzzle_x: float = 0.6
+var sees_player: bool = false
+var telegraph: MeshInstance3D
+# Marca de alerta sobre a cabeca: "!" em ALERT (desconfiado), "?" em SEARCH.
+# Label3D com tamanho fixo no ecra: legivel a qualquer distancia (sniper).
+var alert_mark: Label3D
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 
@@ -90,6 +113,10 @@ func _ready() -> void:
 		for path in ["res://scenes/pickups/health_pickup.tscn", "res://scenes/pickups/ammo_pickup.tscn"]:
 			if ResourceLoader.exists(path):
 				drop_scenes.append(load(path) as PackedScene)
+	_build_health_bar()
+	if hitscan:
+		_build_telegraph()
+	_build_alert_mark()
 
 
 func _find_mesh(node: Node) -> MeshInstance3D:
@@ -114,6 +141,9 @@ func _physics_process(delta: float) -> void:
 	_update_flash(delta)
 
 	var sees := _can_see_player()
+	sees_player = sees
+	_update_telegraph()
+	_update_alert_mark()
 	match state:
 		State.IDLE:
 			_state_idle(sees)
@@ -239,21 +269,112 @@ func _can_see_player() -> bool:
 	return hit.is_empty()
 
 
+func _muzzle_spawn() -> Vector3:
+	var y_off := 1.0
+	if muzzle:
+		y_off = muzzle.position.y
+	return global_position + Vector3(facing * muzzle_x, y_off, 0.0)
+
+
 func _shoot() -> void:
+	var spawn := _muzzle_spawn()
+	if hitscan:
+		_shoot_hitscan(spawn)
+		return
 	if bullet_scene == null:
 		return
 	var bullet := bullet_scene.instantiate()
 	if "direction" in bullet:
 		bullet.direction = facing
+	if "damage" in bullet:
+		bullet.damage = bullet_damage
+	if "bullet_speed" in bullet:
+		bullet.bullet_speed = bullet_speed
 	get_tree().current_scene.add_child(bullet)
 	Fx.sfx(get_tree(), "shot", -14.0, 0.7)
-	var y_off := 1.0
-	if muzzle:
-		y_off = muzzle.position.y
-	var spawn := global_position + Vector3(facing * muzzle_x, y_off, 0.0)
 	bullet.global_position = spawn
 	if bullet.has_method("set_aim_direction"):
 		bullet.set_aim_direction(_aim_direction(spawn))
+
+
+# Tiro hitscan igual ao da sniper do player: raycast instantaneo do muzzle na
+# direcao da mira, atravessa barris ate hitscan_pierces, para na primeira parede.
+# Atinge o player e barris (sem fogo amigo entre inimigos).
+func _shoot_hitscan(spawn: Vector3) -> void:
+	var dir := _aim_direction(spawn)
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var excl: Array[RID] = [get_rid()]
+	var left := hitscan_pierces
+	var p := spawn
+	var guard := 8
+	while guard > 0:
+		guard -= 1
+		var q := PhysicsRayQueryParameters3D.create(p, spawn + dir * vision_range)
+		q.exclude = excl
+		var r := space.intersect_ray(q)
+		if r.is_empty():
+			break
+		var col = r.collider
+		if col != null and col.is_in_group("player"):
+			if col.has_method("take_damage"):
+				col.take_damage(bullet_damage)
+			Fx.spark(get_tree(), r.position)
+			break
+		if col != null and col.is_in_group("explosive"):
+			if col.has_method("take_damage"):
+				col.take_damage(bullet_damage)
+			if left > 0:
+				left -= 1
+				excl.append(r.rid)
+				p = (r.position as Vector3) + dir * 0.05
+				continue
+			break
+		break
+	Fx.sfx(get_tree(), "heavy", -10.0, 0.8)
+
+
+func _build_telegraph() -> void:
+	telegraph = MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(1.0, 0.05, 0.05)
+	telegraph.mesh = box
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	# sem billboard: a camara e lateral fixa, a rotacao em Z alinha a linha a mira
+	mat.albedo_color = Color(0.95, 0.15, 0.1)
+	telegraph.material_override = mat
+	telegraph.visible = false
+	# filho do inimigo mas posicionado em global: acompanha sem herdar rotacao do modelo
+	telegraph.top_level = true
+	add_child(telegraph)
+
+
+func _update_telegraph() -> void:
+	if telegraph == null or dead:
+		return
+	# linha SO na janela de perigo: em COMBAT, a ver o player e a menos de
+	# aim_warn_time do proximo tiro (ou com rajada em curso). Fora disso, invisivel.
+	if not hitscan or not sees_player or state != State.COMBAT:
+		telegraph.visible = false
+		return
+	if shots_left <= 0 and cooldown > aim_warn_time:
+		telegraph.visible = false
+		return
+	var spawn := _muzzle_spawn()
+	var dir := _aim_direction(spawn)
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(spawn, spawn + dir * vision_range)
+	q.exclude = [get_rid()]
+	var r := space.intersect_ray(q)
+	var end: Vector3 = r.position if not r.is_empty() else spawn + dir * vision_range
+	var length := spawn.distance_to(end)
+	if length < 0.05:
+		telegraph.visible = false
+		return
+	telegraph.visible = true
+	telegraph.global_position = (spawn + end) * 0.5
+	telegraph.global_rotation = Vector3(0.0, 0.0, atan2(end.y - spawn.y, end.x - spawn.x))
+	telegraph.scale = Vector3(length, 1.0, 1.0)
 
 
 func _aim_direction(spawn: Vector3) -> Vector3:
@@ -287,6 +408,81 @@ func _try_throw_grenade(dist: float, sees: bool) -> void:
 	var t: float = clampf(absf(dx) / 10.0 + 0.5, 0.6, 1.4)
 	g.linear_velocity = Vector3(dx / t, dy / t + 0.5 * gravity * t, 0.0)
 
+func _build_health_bar() -> void:
+	bar_root = Node3D.new()
+	bar_root.position = Vector3(0.0, BAR_Y, 0.0)
+	bar_root.visible = false
+	add_child(bar_root)
+	var bg := MeshInstance3D.new()
+	var bg_mesh := QuadMesh.new()
+	bg_mesh.size = Vector2(BAR_W, BAR_H)
+	bg.mesh = bg_mesh
+	var bg_mat := StandardMaterial3D.new()
+	bg_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bg_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	bg_mat.albedo_color = Color(0.05, 0.05, 0.05)
+	bg.material_override = bg_mat
+	bar_root.add_child(bg)
+	bar_fg = MeshInstance3D.new()
+	var fg_mesh := QuadMesh.new()
+	fg_mesh.size = Vector2(BAR_W, BAR_H)
+	bar_fg.mesh = fg_mesh
+	bar_fg.position = Vector3(0.0, 0.0, 0.01)
+	bar_fg_mat = StandardMaterial3D.new()
+	bar_fg_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bar_fg_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	bar_fg_mat.albedo_color = Color(0.2, 0.9, 0.2)
+	bar_fg.material_override = bar_fg_mat
+	bar_root.add_child(bar_fg)
+
+
+func _build_alert_mark() -> void:
+	alert_mark = Label3D.new()
+	alert_mark.text = "!"
+	alert_mark.font_size = 96
+	alert_mark.fixed_size = false
+	alert_mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	alert_mark.modulate = Color(1.0, 0.85, 0.2)
+	alert_mark.outline_size = 12
+	alert_mark.outline_modulate = Color(0.0, 0.0, 0.0)
+	# cabeca da capsula no topo (0,9) + metade da altura do texto: assenta na cabeca
+	alert_mark.position = Vector3(0.0, 1.15, 0.0)
+	alert_mark.visible = false
+	add_child(alert_mark)
+
+
+func _update_alert_mark() -> void:
+	if alert_mark == null or dead:
+		return
+	if state == State.ALERT:
+		alert_mark.text = "!"
+		alert_mark.modulate = Color(1.0, 0.85, 0.2)
+		alert_mark.visible = true
+	elif state == State.SEARCH:
+		alert_mark.text = "?"
+		alert_mark.modulate = Color(0.5, 0.8, 1.0)
+		alert_mark.visible = true
+	else:
+		alert_mark.visible = false
+
+
+func _update_health_bar() -> void:
+	if bar_root == null or bar_fg == null:
+		return
+	if health >= max_health:
+		bar_root.visible = false
+		return
+	bar_root.visible = true
+	var frac := clampf(float(health) / float(maxi(max_health, 1)), 0.0, 1.0)
+	bar_fg.scale.x = maxf(frac, 0.001)
+	if frac > 0.5:
+		bar_fg_mat.albedo_color = Color(0.2, 0.9, 0.2)
+	elif frac > 0.25:
+		bar_fg_mat.albedo_color = Color(0.95, 0.85, 0.2)
+	else:
+		bar_fg_mat.albedo_color = Color(0.9, 0.2, 0.15)
+
+
 func take_damage(amount: int) -> void:
 	if dead:
 		return
@@ -294,6 +490,7 @@ func take_damage(amount: int) -> void:
 	flash_timer = 0.15
 	if mesh:
 		mesh.material_override = flash_mat
+	_update_health_bar()
 	# tomar tiro alerta o inimigo mesmo fora da visao
 	if state == State.IDLE or state == State.SEARCH:
 		if is_instance_valid(player):

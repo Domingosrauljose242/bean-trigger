@@ -16,4 +16,4 @@ manual_aim = true
 aim_range = 25.0
 aim_snap_deg = 8.0
 scope_look_ahead = 4.0
-scope_zoom = 1.3
+scope_zoom = 2.0

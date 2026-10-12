@@ -15,12 +15,6 @@ signal explosives_changed(data: ExplosiveData, count: int, max_count: int, types
 @export var locked_z: float = 0.0
 @export var max_health: int = 5
 
-@export_group("Auto-mira")
-@export var auto_aim_enabled: bool = true
-# alcance maximo (m) e abertura do cone (graus) para escolher alvo
-@export var auto_aim_range: float = 12.0
-@export var auto_aim_angle: float = 35.0
-
 @export_group("Explosivos")
 # Se ficar vazio, carrega res://resources/explosives/granada.tres.
 @export var default_explosive: ExplosiveData
@@ -42,19 +36,26 @@ signal explosives_changed(data: ExplosiveData, count: int, max_count: int, types
 @export var special_cost: int = 50
 # Provisorio: recarga com o tempo. Depois trocar por add_special() ao matar inimigos.
 @export var special_regen_per_second: float = 1.0
-@export var special_bounces: int = 2
-@export var special_pierces: int = 2
+# Chuva teleguiada: ao soltar, dispara N misseis com alvo proprio, em salva
+# (um de cada vez para dar ritmo). Sem ricochete, sem atravessar: 1 acerto e some.
+@export var special_missiles: int = 5
+@export var special_missile_damage: int = 2
+@export var special_missile_speed: float = 20.0
+@export var special_homing_turn: float = 6.0
+@export var special_salvo_interval: float = 0.09
 
 @export_group("Mira manual do tiro")
 # atraso (s) do primeiro tiro de um toque novo: da tempo ao arrasto de definir a direcao
 @export var fire_first_shot_delay: float = 0.08
 # tempo (s) que a ultima direcao arrastada continua a valer para os toques seguintes
-@export var fire_aim_memory_time: float = 0.0
+# (sem auto-mira, e isto que mantem a mira vertical entre toques: 0 = sempre horizontal)
+@export var fire_aim_memory_time: float = 1.5
 
 @onready var muzzle: Marker3D = $Muzzle
 @onready var model: Node3D = $Model
 
 var bullet_scene: PackedScene = preload("res://scenes/bullet/bullet.tscn")
+var homing_scene: PackedScene = preload("res://scenes/bullet/homing_bullet.tscn")
 
 # Entradas vindas do touch_controls.gd
 var touch_direction: float = 0.0
@@ -90,6 +91,9 @@ var special_current: float = 0.0
 var special_active: bool = false
 var special_fire_requested: bool = false
 var special_input_prev: bool = false
+# Salva teleguiada em curso: alvos por disparar + temporizador entre misseis.
+var salvo_targets: Array = []
+var salvo_timer: float = 0.0
 # Mira manual do tiro (fire_aim_hud.gd). Vector3.ZERO = auto-mira.
 var fire_aim_dir: Vector3 = Vector3.ZERO
 var fire_aim_holding: bool = false
@@ -203,7 +207,11 @@ func _process(delta: float) -> void:
 	Engine.time_scale = current_time_scale
 
 	# physics_ticks_per_second compensado para a fisica nao parecer "travada" no slow motion.
-	Engine.physics_ticks_per_second = int(60.0 / max(current_time_scale, 0.05)) if current_time_scale < 1.0 else 60
+	# Tetos nos 120 Hz: em slow motion total (0,3x) daria 200 ticks/s e derretia telemoveis fracos.
+	if current_time_scale < 1.0:
+		Engine.physics_ticks_per_second = mini(int(60.0 / max(current_time_scale, 0.05)), 120)
+	else:
+		Engine.physics_ticks_per_second = 60
 
 
 func _physics_process(delta: float) -> void:
@@ -302,9 +310,16 @@ func _physics_process(delta: float) -> void:
 		special_fire_requested = false
 		special_current -= special_cost
 		_emit_special_if_changed()
-		_spawn_bullet(current_weapon(), special_bounces, special_pierces)
+		_start_salvo()
 		Fx.sfx(get_tree(), "special", -2.0)
 		Fx.shake(get_tree(), 0.4)
+
+	# Salva teleguiada: um missil de cada vez, com intervalo para dar ritmo.
+	if not salvo_targets.is_empty():
+		salvo_timer -= delta
+		if salvo_timer <= 0.0:
+			salvo_timer = special_salvo_interval
+			_fire_homing(salvo_targets.pop_front())
 
 	velocity.x = move_direction * speed
 	velocity.z = (locked_z - position.z) * 10.0
@@ -513,19 +528,78 @@ func _spawn_bullet(weapon: WeaponData, bounces: int, pierces: int, manual_dir: V
 	Fx.muzzle_flash(get_tree(), muzzle.global_position)
 	Fx.sfx(get_tree(), "heavy" if weapon.damage >= 3 else "shot", -8.0)
 	Fx.shake(get_tree(), 0.03 + 0.02 * weapon.damage)
+	# Mira 100 % manual: direcao arrastada (ou memorizada) ou horizontal.
+	# Sem auto-mira no tiro do player desde a decisao de mira manual total.
 	var facing: float = 1.0 if facing_right else -1.0
 	var aim_dir: Vector3 = Vector3(facing, 0.0, 0.0)
-	if weapon.manual_aim and bounces == 0:
-		# Tiro normal da sniper: NUNCA usa auto-mira. Sem arrasto o fallback e horizontal.
-		# (O especial, com bounces > 0, mantem a auto-mira de sempre.)
-		if manual_dir != Vector3.ZERO:
-			aim_dir = manual_dir.normalized()
-	else:
-		if auto_aim_enabled:
-			aim_dir = AutoAim.get_direction(get_tree(), muzzle.global_position, facing, auto_aim_range, auto_aim_angle)
-		if manual_dir != Vector3.ZERO:
-			aim_dir = manual_dir
+	if manual_dir != Vector3.ZERO:
+		aim_dir = manual_dir.normalized()
 	bullet.set_aim_direction(aim_dir)
+
+
+# ---------- Chuva teleguiada (ESPECIAL) ----------
+
+func _start_salvo() -> void:
+	salvo_targets.clear()
+	var foes := _nearest_foes(special_missiles)
+	if foes.is_empty():
+		# sem inimigos vivos: leque para a frente para nao gastar a piada
+		var base := 1.0 if facing_right else -1.0
+		for i in special_missiles:
+			var ang := lerpf(-0.35, 0.35, float(i) / float(maxi(special_missiles - 1, 1)))
+			salvo_targets.append(Vector3(base * cos(ang), sin(ang), 0.0))
+	else:
+		for f in foes:
+			salvo_targets.append(f)
+		# menos inimigos que misseis: repete os mais proximos
+		var k := 0
+		while salvo_targets.size() < special_missiles:
+			salvo_targets.append(foes[k % foes.size()])
+			k += 1
+	salvo_timer = 0.0
+
+
+func _nearest_foes(n: int) -> Array:
+	var scored: Array = []
+	var idx := 0
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if not (e is Node3D) or not is_instance_valid(e):
+			continue
+		if e.get("dead") == true:
+			continue
+		# [distancia, indice, inimigo]: o indice evita comparar Node3D em empates
+		scored.append([global_position.distance_to((e as Node3D).global_position), idx, e])
+		idx += 1
+	scored.sort()
+	var out: Array = []
+	for i in mini(n, scored.size()):
+		out.append(scored[i][2])
+	return out
+
+
+func _fire_homing(entry) -> void:
+	if is_dead:
+		return
+	var m = homing_scene.instantiate()
+	# Configurar ANTES do add_child, como as balas normais.
+	m.speed = special_missile_speed
+	m.damage = special_missile_damage
+	m.turn_rate = special_homing_turn
+	m.shooter_rid = get_rid()
+	get_parent().add_child(m)
+	m.global_position = muzzle.global_position
+	if entry is Node3D and is_instance_valid(entry):
+		var d: Vector3 = AutoAim.aim_point(entry) - muzzle.global_position
+		d.z = 0.0
+		m.direction = d.normalized() if d.length() > 0.05 else Vector3(1.0 if facing_right else -1.0, 0.0, 0.0)
+		m.lock_on(entry)
+		if m.direction.x != 0.0:
+			facing_right = m.direction.x > 0.0
+			model.rotation.y = PI / 2 if facing_right else -PI / 2
+	else:
+		m.direction = (entry as Vector3).normalized()
+	Fx.muzzle_flash(get_tree(), muzzle.global_position)
+	Fx.sfx(get_tree(), "shot", -10.0)
 
 
 func _emit_weapon() -> void:
@@ -548,7 +622,7 @@ func set_fire_aim(dir: Vector3) -> void:
 
 
 func clear_fire_aim() -> void:
-	# volta a auto-mira
+	# volta a horizontal (sem auto-mira)
 	fire_aim_dir = Vector3.ZERO
 
 
@@ -609,14 +683,14 @@ func _fire_manual_weapon(weapon: WeaponData, dir: Vector3) -> void:
 	# por isso a sniper resolve tudo num raycast do Muzzle na direcao da mira.
 	var d := Vector3(dir.x, dir.y, 0.0)
 	if d == Vector3.ZERO:
-		# Fallback horizontal: a arma "manual" nunca mira sozinha via AutoAim.
+		# Fallback horizontal: sem direcao, a sniper dispara para a frente, nunca sozinha.
 		d = Vector3(1.0 if facing_right else -1.0, 0.0, 0.0)
 	d = d.normalized()
 	if d.x != 0.0:
 		facing_right = d.x > 0.0
 		model.rotation.y = PI / 2 if facing_right else -PI / 2
 	var origin: Vector3 = muzzle.global_position
-	var scan := _hitscan_scope(origin, d, weapon.aim_range, weapon.pierces)
+	var scan := _hitscan_scope(origin, d, weapon.aim_range, weapon.pierces, weapon.damage)
 	for target in scan["targets"]:
 		if is_instance_valid(target) and target.has_method("take_damage"):
 			target.take_damage(weapon.damage)
@@ -641,24 +715,32 @@ func _fire_manual_weapon(weapon: WeaponData, dir: Vector3) -> void:
 # Mesma logica da linha de mira (fire_aim_hud): raycast iterativo do Muzzle,
 # atravessa inimigos/barris ate ao limite de pierces, para na primeira parede.
 # Devolve {"end": Vector3, "targets": Array, "targets_pos": Array, "first_pos": Vector3, "points": Array}.
-func _hitscan_scope(origin: Vector3, dir: Vector3, max_range: float, pierces: int) -> Dictionary:
+func _hitscan_scope(origin: Vector3, dir: Vector3, max_range: float, pierces: int, damage: int) -> Dictionary:
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var excl: Array[RID] = [get_rid()]
 	var targets: Array = []
 	var targets_pos: Array = []
 	var first_pos := Vector3.ZERO
+	# Alcance cortado no limite do ecra (mesmo helper da linha de mira).
+	var far := AutoAim.scope_end(get_tree(), origin, dir, max_range)
 	var p := origin
-	var end := origin + dir * max_range
+	var end := far
 	var guard := 8
 	var left := pierces
 	while guard > 0:
 		guard -= 1
-		var q := PhysicsRayQueryParameters3D.create(p, origin + dir * max_range)
+		var q := PhysicsRayQueryParameters3D.create(p, far)
 		q.exclude = excl
 		var r := space.intersect_ray(q)
 		if r.is_empty():
 			break
 		var col = r.collider
+		# refem: o tiro para aqui (fogo amigo = derrota); nunca atravessa
+		if col != null and col.is_in_group("hostage"):
+			if col.has_method("take_damage"):
+				col.take_damage(damage)
+			end = r.position
+			break
 		if col != null and (col.is_in_group("enemy") or col.is_in_group("explosive")):
 			if targets.is_empty():
 				first_pos = r.position

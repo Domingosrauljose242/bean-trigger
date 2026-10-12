@@ -41,12 +41,12 @@ func _on_enemy_count_changed(remaining: int) -> void:
 
 
 func _on_game_over() -> void:
-	end_label.text = "Voce morreu"
+	end_label.text = game_manager.end_message if game_manager.end_message != "" else "Voce morreu"
 	end_panel.visible = true
 
 
 func _on_game_won() -> void:
-	end_label.text = "Vitoria!"
+	end_label.text = game_manager.end_message if game_manager.end_message != "" else "Vitoria!"
 	end_panel.visible = true
 
 
@@ -58,7 +58,10 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch and event.pressed:
 		if restart_button.get_global_rect().grow(16.0).has_point(event.position):
 			_on_restart_pressed()
-			get_viewport().set_input_as_handled()
+			# null durante o reload da cena: o evento chega ja com o no fora da arvore
+			var vp := get_viewport()
+			if vp != null:
+				vp.set_input_as_handled()
 
 
 func _on_restart_pressed() -> void:

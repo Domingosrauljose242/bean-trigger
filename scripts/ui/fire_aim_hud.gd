@@ -1,11 +1,11 @@
 extends CanvasLayer
-# Mira manual do TIRO por arrasto (auto-mira por omissao). Reutilizado pela sniper.
+# Mira manual do TIRO por arrasto (mira 100 % manual, sem auto-mira). Reutilizado pela sniper.
 # Arma normal:
-# - Segurar TIRO sem arrastar: rajada com a auto-mira de sempre.
+# - Segurar TIRO sem arrastar: rajada na horizontal (ou na ultima direcao memorizada).
 # - Segurar e arrastar (a partir de onde o dedo tocou): a direcao do arrasto e a direcao do
 #   tiro (nao e fisga). A rajada continua enquanto o dedo estiver em cima, e a mira acompanha
 #   o dedo. Preview tracejado ate onde a bala vai (atravessando os inimigos que a arma atravessa).
-# - Voltar o dedo ao ponto de toque (zona morta, 14 px; arma aos 20 px): volta a auto-mira.
+# - Voltar o dedo ao ponto de toque (zona morta, 14 px; arma aos 20 px): volta a horizontal/memo.
 # - Mira que fica: a ultima direcao arrastada continua a valer para os toques seguintes durante
 #   o tempo player.fire_aim_memory_time; uma linha curta mostra a direcao memorizada.
 # Sniper (arma com manual_aim = true): SEM gesto novo, mesmo arrasto.
@@ -259,14 +259,15 @@ func _process(_delta: float) -> void:
 		else:
 			_hide_line()
 			if _armed and _in_dead_zone:
-				player.clear_fire_memory() # voltou a zona morta: auto-mira de novo
+				player.clear_fire_memory() # voltou a zona morta: horizontal de novo
 	# durante o especial o tiro esta bloqueado: sem preview
 	# durante o cooldown a linha da sniper fica apagada
-	var show: bool = live and not player.special_active
+	# "preview_on" e nao "show": CanvasLayer ja tem um metodo show()
+	var preview_on: bool = live and not player.special_active
 	if manual and player.fire_timer > 0.0:
-		show = false
+		preview_on = false
 		_hide_line()
-	_update_preview_visibility(show)
+	_update_preview_visibility(preview_on)
 	_canvas.queue_redraw()
 
 
@@ -315,6 +316,10 @@ func _simulate(origin: Vector3, pierces_left: int) -> void:
 			break
 		var hit: Vector3 = r.position
 		var col = r.collider
+		# refem: a linha para aqui (aviso visual; o preview nunca da dano)
+		if col != null and col.is_in_group("hostage"):
+			end = hit
+			break
 		if col != null and (col.is_in_group("enemy") or col.is_in_group("explosive")):
 			if pierces_left > 0:
 				pierces_left -= 1
@@ -349,18 +354,24 @@ func _simulate_line(origin: Vector3, dir: Vector3) -> void:
 	var pierces_left: int = int(w.pierces)
 	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
 	var excl: Array[RID] = [player.get_rid()]
+	# Mesmo corte do hitscan: a mira nunca ultrapassa o ecra.
+	var far := AutoAim.scope_end(get_tree(), origin, dir, max_range)
 	var p := origin
-	var end := origin + dir * max_range
+	var end := far
 	var first := Vector3.ZERO
 	var guard := 8
 	while guard > 0:
 		guard -= 1
-		var q := PhysicsRayQueryParameters3D.create(p, origin + dir * max_range)
+		var q := PhysicsRayQueryParameters3D.create(p, far)
 		q.exclude = excl
 		var r := space.intersect_ray(q)
 		if r.is_empty():
 			break
 		var col = r.collider
+		# refem: a linha para aqui (aviso visual; o preview nunca da dano)
+		if col != null and col.is_in_group("hostage"):
+			end = r.position
+			break
 		if col != null and (col.is_in_group("enemy") or col.is_in_group("explosive")):
 			if first == Vector3.ZERO:
 				first = r.position
@@ -437,7 +448,7 @@ func _draw_pad() -> void:
 	var tip := _drag.limit_length(max_drag)
 	_canvas.draw_arc(_origin, max_drag, 0.0, TAU, 64, Color(1, 1, 1, 0.2), 2.0)
 	if _in_dead_zone:
-		# perto do ponto de toque: volta a auto-mira
+		# perto do ponto de toque: volta a horizontal/memo (sem auto-mira)
 		_canvas.draw_circle(_origin, 10.0, Color(1, 1, 1, 0.25))
 	else:
 		_canvas.draw_line(_origin, _origin + tip, Color(1, 1, 1, 0.55), 3.0)
