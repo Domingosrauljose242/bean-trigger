@@ -9,6 +9,7 @@ extends CanvasLayer
 
 @onready var game_manager: Node = get_node("../GameManager")
 @onready var player: CharacterBody3D = get_node("../Player")
+var _restarting: bool = false
 
 func _ready() -> void:
 	end_panel.visible = false
@@ -18,6 +19,12 @@ func _ready() -> void:
 	game_manager.game_over.connect(_on_game_over)
 	game_manager.game_won.connect(_on_game_won)
 	restart_button.pressed.connect(_on_restart_pressed)
+	# area de toque maior para o dedo
+	restart_button.offset_left = -100.0
+	restart_button.offset_right = 100.0
+	restart_button.offset_top = -32.0
+	restart_button.offset_bottom = 32.0
+	restart_button.add_theme_font_size_override("font_size", 24)
 
 	_on_health_changed(player.current_health, player.max_health)
 	_on_enemy_count_changed(game_manager.enemies_remaining)
@@ -43,5 +50,22 @@ func _on_game_won() -> void:
 	end_panel.visible = true
 
 
+func _input(event: InputEvent) -> void:
+	# O project.godot tem emulate_mouse_from_touch = false (para o toque num botao nao disparar
+	# o tiro), e assim o Button nao recebe toque no Android. O toque e tratado aqui.
+	if not end_panel.visible:
+		return
+	if event is InputEventScreenTouch and event.pressed:
+		if restart_button.get_global_rect().grow(16.0).has_point(event.position):
+			_on_restart_pressed()
+			get_viewport().set_input_as_handled()
+
+
 func _on_restart_pressed() -> void:
+	if _restarting:
+		return # no editor, o clique gera o pressed do botao e tambem o toque emulado
+	_restarting = true
+	# o time_scale e global e sobrevive ao reload (ex: morrer durante o bullet time)
+	Engine.time_scale = 1.0
+	Engine.physics_ticks_per_second = 60
 	game_manager.restart_level()
