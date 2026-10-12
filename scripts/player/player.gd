@@ -16,7 +16,7 @@ signal explosives_changed(data: ExplosiveData, count: int, max_count: int, types
 @export var max_health: int = 5
 
 @export_group("Explosivos")
-# Se ficar vazio, carrega res://resources/explosives/granada.tres.
+# Se ficar vazio, carrega res://resources/explosives/grenade.tres.
 @export var default_explosive: ExplosiveData
 # So para testes: explosivos que o player ja comeca a ter, com a quantidade maxima.
 @export var starting_extra_explosives: Array[ExplosiveData] = []
@@ -126,7 +126,7 @@ func _ready() -> void:
 		add_weapon(extra, false)
 
 	if default_explosive == null:
-		default_explosive = load("res://resources/explosives/granada.tres")
+		default_explosive = load("res://resources/explosives/grenade.tres")
 	explosive_arsenal.append(default_explosive)
 	explosive_counts[default_explosive] = mini(default_explosive.start_count, default_explosive.max_count)
 	for extra in starting_extra_explosives:
@@ -517,24 +517,32 @@ func _remove_weapon(weapon: WeaponData) -> void:
 
 
 func _spawn_bullet(weapon: WeaponData, bounces: int, pierces: int, manual_dir: Vector3 = Vector3.ZERO) -> void:
-	var bullet = bullet_scene.instantiate()
-	# Configurar ANTES do add_child: o _ready da bala le estes valores.
-	bullet.bullet_speed = weapon.bullet_speed
-	bullet.damage = weapon.damage
-	bullet.max_bounces = bounces
-	bullet.max_pierces = pierces
-	get_parent().add_child(bullet)
-	bullet.global_position = muzzle.global_position
-	Fx.muzzle_flash(get_tree(), muzzle.global_position)
-	Fx.sfx(get_tree(), "heavy" if weapon.damage >= 3 else "shot", -8.0)
-	Fx.shake(get_tree(), 0.03 + 0.02 * weapon.damage)
 	# Mira 100 % manual: direcao arrastada (ou memorizada) ou horizontal.
 	# Sem auto-mira no tiro do player desde a decisao de mira manual total.
 	var facing: float = 1.0 if facing_right else -1.0
 	var aim_dir: Vector3 = Vector3(facing, 0.0, 0.0)
 	if manual_dir != Vector3.ZERO:
 		aim_dir = manual_dir.normalized()
-	bullet.set_aim_direction(aim_dir)
+	Fx.muzzle_flash(get_tree(), muzzle.global_position)
+	Fx.sfx(get_tree(), "heavy" if weapon.damage >= 3 else "shot", -8.0)
+	Fx.shake(get_tree(), 0.03 + 0.02 * weapon.damage)
+	# Shotgun: N projeteis em leque (1 municao por disparo, nao por projetil).
+	var n := maxi(weapon.pellets, 1)
+	for i in n:
+		var d := aim_dir
+		if n > 1:
+			var off := deg_to_rad(lerpf(-weapon.spread_deg * 0.5, weapon.spread_deg * 0.5, float(i) / float(n - 1)))
+			d = aim_dir.rotated(Vector3.FORWARD, off)
+		var bullet = bullet_scene.instantiate()
+		# Configurar ANTES do add_child: o _ready da bala le estes valores.
+		bullet.bullet_speed = weapon.bullet_speed
+		bullet.damage = weapon.damage
+		bullet.knockback = weapon.knockback_force
+		bullet.max_bounces = bounces
+		bullet.max_pierces = pierces
+		get_parent().add_child(bullet)
+		bullet.global_position = muzzle.global_position
+		bullet.set_aim_direction(d)
 
 
 # ---------- Chuva teleguiada (ESPECIAL) ----------
@@ -694,6 +702,8 @@ func _fire_manual_weapon(weapon: WeaponData, dir: Vector3) -> void:
 	for target in scan["targets"]:
 		if is_instance_valid(target) and target.has_method("take_damage"):
 			target.take_damage(weapon.damage)
+		if is_instance_valid(target) and target.has_method("apply_knockback"):
+			target.apply_knockback(d, weapon.knockback_force)
 	if not scan["targets"].is_empty():
 		Fx.sfx(get_tree(), "hit", -10.0)
 		Fx.spark(get_tree(), scan["targets_pos"][0])

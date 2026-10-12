@@ -16,7 +16,17 @@ func set_aim_direction(dir: Vector3) -> void:
 
 func _physics_process(delta: float) -> void:
 	var dir: Vector3 = aim if aim != Vector3.ZERO else Vector3(direction, 0.0, 0.0)
-	position += dir * bullet_speed * delta
+	var motion: Vector3 = dir * bullet_speed * delta
+	# paredes/chao param a bala (antes atravessava tudo: so o player era testado).
+	# Raycast a frente para balas rapidas nao saltarem muros finos entre ticks.
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(global_position, global_position + motion + dir * 0.1)
+	var hit := space.intersect_ray(q)
+	if not hit.is_empty() and hit.collider is StaticBody3D:
+		Fx.spark(get_tree(), hit.position)
+		queue_free()
+		return
+	position += motion
 	lifetime -= delta
 	if lifetime <= 0.0:
 		queue_free()
@@ -24,4 +34,8 @@ func _physics_process(delta: float) -> void:
 func _on_body_entered(body: Node3D) -> void:
 	if body.is_in_group("player"):
 		body.take_damage(damage)
+		queue_free()
+	elif body is StaticBody3D:
+		# reserva: o raycast apanha quase tudo; a sobreposicao cobre esquinas
+		Fx.spark(get_tree(), global_position)
 		queue_free()

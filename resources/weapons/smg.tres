@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3 uid="uid://dgtbmxueshy2u"]
+
+[ext_resource type="Script" uid="uid://c7qg563qf4k82" path="res://scripts/weapons/weapon_data.gd" id="1_wd"]
+[ext_resource type="Texture2D" uid="uid://bd4x77sbfpjm8" path="res://resources/weapons/icons/smg.svg" id="2_ic"]
+
+[resource]
+script = ExtResource("1_wd")
+display_name = "SMG"
+icon = ExtResource("2_ic")
+max_ammo = 60
+fire_cooldown = 0.07
+bullet_speed = 30.0
+knockback_force = 0.5

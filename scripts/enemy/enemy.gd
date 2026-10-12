@@ -65,6 +65,7 @@ var burst_timer: float = 0.0
 var lost_timer: float = 0.0
 var last_seen_x: float = 0.0
 var flash_timer: float = 0.0
+var knock_timer: float = 0.0
 var dead: bool = false
 var mesh: MeshInstance3D
 var original_override: Material
@@ -139,6 +140,13 @@ func _physics_process(delta: float) -> void:
 	cooldown = maxf(cooldown - delta, 0.0)
 	grenade_timer = maxf(grenade_timer - delta, 0.0)
 	_update_flash(delta)
+	# Hit-stun do knockback: desliza e nao age (nao anda, nao atira) por instantes.
+	if knock_timer > 0.0:
+		knock_timer -= delta
+		velocity.x = lerpf(velocity.x, 0.0, clampf(6.0 * delta, 0.0, 1.0))
+		move_and_slide()
+		global_position.z = locked_z
+		return
 
 	var sees := _can_see_player()
 	sees_player = sees
@@ -481,6 +489,16 @@ func _update_health_bar() -> void:
 		bar_fg_mat.albedo_color = Color(0.95, 0.85, 0.2)
 	else:
 		bar_fg_mat.albedo_color = Color(0.9, 0.2, 0.15)
+
+
+# Knockback (Anger of Stick): empurra na direcao do tiro com um pop para cima
+# e atordoa por instantes. Chamado por balas, sniper e misseis do player.
+func apply_knockback(dir: Vector3, force: float) -> void:
+	if dead or force <= 0.0:
+		return
+	velocity.x += dir.x * force
+	velocity.y += maxf(dir.y, 0.0) * force + force * 0.25
+	knock_timer = 0.18
 
 
 func take_damage(amount: int) -> void:

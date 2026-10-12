@@ -3,7 +3,7 @@ extends Resource
 # Dados de um tipo de explosivo arremessavel (como WeaponData, mas para explosivos).
 # Adicionar um explosivo novo = criar um .tres (resources/explosives/).
 
-@export var display_name: String = "Granada"
+@export var display_name: String = "Grenade"
 @export var icon: Texture2D
 # cor do botao na HUD e do pickup
 @export var color: Color = Color(0.3, 0.6, 0.3)

@@ -4,12 +4,13 @@
 [ext_resource type="PackedScene" path="res://scenes/enemy/enemy.tscn" id="2"]
 [ext_resource type="Script" uid="uid://c7qg563qf4k82" path="res://scripts/weapons/weapon_data.gd" id="2_2xkjh"]
 [ext_resource type="PackedScene" path="res://scenes/ui/touch_controls.tscn" id="3"]
-[ext_resource type="Resource" path="res://resources/weapons/sniper.tres" id="3_dj21o"]
+[ext_resource type="Resource" uid="uid://dwisfcxncxrp" path="res://resources/weapons/sniper.tres" id="3_dj21o"]
 [ext_resource type="PackedScene" path="res://scenes/game_manager.tscn" id="4"]
-[ext_resource type="Resource" path="res://resources/weapons/magnum.tres" id="4_6ui35"]
+[ext_resource type="Resource" uid="uid://cc6u1d6arsryg" path="res://resources/weapons/magnum.tres" id="4_6ui35"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="5"]
-[ext_resource type="Resource" path="res://resources/weapons/metralhadora.tres" id="5_y56qp"]
+[ext_resource type="Resource" uid="uid://dgtbmxueshy2u" path="res://resources/weapons/smg.tres" id="5_y56qp"]
 [ext_resource type="Script" uid="uid://dbjwbfnfirusk" path="res://scripts/player/camera_follow.gd" id="6"]
+[ext_resource type="Resource" uid="uid://cm0bg6t3gor76" path="res://resources/weapons/shotgun.tres" id="6_y56qp"]
 [ext_resource type="PackedScene" path="res://scenes/ui/weapon_hud.tscn" id="7_ubwgw"]
 [ext_resource type="PackedScene" path="res://scenes/props/barrel.tscn" id="9_barriltest"]
 [ext_resource type="PackedScene" uid="uid://dj0w8fbt1gdud" path="res://scenes/levels/test_arena.tscn" id="arena_test"]
@@ -49,7 +50,7 @@ mesh = SubResource("BoxMesh_floor")
 
 [node name="Player" parent="." unique_id=1681748290 instance=ExtResource("1")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 1, 0)
-starting_extra_weapons = Array[ExtResource("2_2xkjh")]([ExtResource("3_dj21o"), ExtResource("4_6ui35"), ExtResource("5_y56qp")])
+starting_extra_weapons = Array[ExtResource("2_2xkjh")]([ExtResource("3_dj21o"), ExtResource("4_6ui35"), ExtResource("5_y56qp"), ExtResource("6_y56qp")])
 
 [node name="CameraRig" type="Node3D" parent="." unique_id=988119034 node_paths=PackedStringArray("target")]
 script = ExtResource("6")

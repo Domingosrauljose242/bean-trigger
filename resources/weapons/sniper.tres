@@ -1,19 +1,17 @@
-[gd_resource type="Resource" script_class="WeaponData" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="WeaponData" format=3 uid="uid://dwisfcxncxrp"]
 
-[ext_resource type="Script" path="res://scripts/weapons/weapon_data.gd" id="1_wd"]
-[ext_resource type="Texture2D" path="res://resources/weapons/icons/magnum.svg" id="2_ic"]
+[ext_resource type="Script" uid="uid://c7qg563qf4k82" path="res://scripts/weapons/weapon_data.gd" id="1_wd"]
+[ext_resource type="Texture2D" uid="uid://chjtshl07wiqo" path="res://resources/weapons/icons/sniper.svg" id="2_ic"]
 
 [resource]
 script = ExtResource("1_wd")
-icon = ExtResource("2_ic")
 display_name = "Sniper"
+icon = ExtResource("2_ic")
 max_ammo = 5
 fire_cooldown = 1.0
 damage = 4
 bullet_speed = 60.0
 pierces = 2
+knockback_force = 8.0
 manual_aim = true
-aim_range = 25.0
-aim_snap_deg = 8.0
-scope_look_ahead = 4.0
 scope_zoom = 2.0

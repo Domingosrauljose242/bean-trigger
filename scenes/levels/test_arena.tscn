@@ -10,8 +10,9 @@
 [ext_resource type="Resource" path="res://resources/weapons/magnum.tres" id="magnum"]
 [ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_rusher.tscn" id="rusher"]
 [ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_sentinel.tscn" id="sentinel"]
-[ext_resource type="Resource" path="res://resources/weapons/metralhadora.tres" id="smg"]
+[ext_resource type="Resource" path="res://resources/weapons/smg.tres" id="smg"]
 [ext_resource type="Resource" path="res://resources/weapons/sniper.tres" id="sniper"]
+[ext_resource type="Resource" path="res://resources/weapons/shotgun.tres" id="shotgun"]
 [ext_resource type="PackedScene" path="res://scenes/weapons/weapon_pickup.tscn" id="wpickup"]
 [ext_resource type="PackedScene" path="res://scenes/hostage/hostage.tscn" id="hostage"]
 
@@ -201,3 +202,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.348756, 7.81847, 0)
 
 [node name="HostageCover" parent="." instance=ExtResource("hostage")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0.9, 0)
+
+[node name="ShotgunPickup" parent="." instance=ExtResource("wpickup")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 1.0, 0)
+weapon = ExtResource("shotgun")
+
+[node name="BarrelChain" parent="." instance=ExtResource("barrel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.8, 2.2, 0)

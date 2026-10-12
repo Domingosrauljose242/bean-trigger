@@ -6,6 +6,7 @@ extends Area3D
 
 @export var speed: float = 20.0
 @export var damage: int = 2
+@export var knockback: float = 2.0
 # curva maxima (rad/s): alto demais faz curvas impossiveis, baixo demais erra alvos moveis
 @export var turn_rate: float = 6.0
 @export var lifetime: float = 3.0
@@ -56,6 +57,8 @@ func _hit_collider(col: Object, at: Vector3) -> bool:
 	if col is Node and ((col as Node).is_in_group("enemy") or (col as Node).is_in_group("explosive") or (col as Node).is_in_group("hostage")):
 		if col.has_method("take_damage"):
 			col.take_damage(damage)
+		if col.has_method("apply_knockback"):
+			col.apply_knockback(direction, knockback)
 		Fx.spark(get_tree(), at)
 		Fx.sfx(get_tree(), "hit", -10.0)
 		queue_free()
@@ -75,6 +78,8 @@ func _on_body_entered(body: Node3D) -> void:
 	if body.is_in_group("enemy") or body.is_in_group("explosive") or body.is_in_group("hostage"):
 		if body.has_method("take_damage"):
 			body.take_damage(damage)
+		if body.has_method("apply_knockback"):
+			body.apply_knockback(direction, knockback)
 		Fx.spark(get_tree(), global_position)
 		Fx.sfx(get_tree(), "hit", -10.0)
 		queue_free()

@@ -2,6 +2,7 @@ extends Area3D
 
 @export var bullet_speed: float = 20.0
 @export var damage: int = 1
+@export var knockback: float = 0.0
 # Ricochetes em paredes/chao.
 @export var max_bounces: int = 0
 # Inimigos extras que a bala atravessa depois do primeiro (tiro em cadeia).
@@ -68,7 +69,10 @@ func _physics_process(delta: float) -> void:
 
 func _on_body_entered(body: Node3D) -> void:
 	if body.is_in_group("enemy") or body.is_in_group("explosive") or body.is_in_group("hostage"):
-		body.take_damage(damage)
+		if body.has_method("take_damage"):
+			body.take_damage(damage)
+		if body.has_method("apply_knockback"):
+			body.apply_knockback(direction, knockback)
 		Fx.spark(get_tree(), global_position)
 		Fx.sfx(get_tree(), "hit", -10.0)
 		# Ricochetes (paredes) e acertos (inimigos) agora tem contadores separados.

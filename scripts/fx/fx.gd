@@ -16,9 +16,10 @@ const SOUND_DEFS: Dictionary = {
 }
 
 static var _sounds: Dictionary = {}
-# Modo de qualidade baixa (telemoveis fracos): corta particulas a metade.
-# Ligado pelo GameManager no Android. No PC fica sempre false.
+# Modos de qualidade (telemoveis fracos, geridos pelo GameManager no Android).
+# low_quality: metade das particulas. tiny: um quarto (ultimo recurso).
 static var low_quality: bool = false
+static var tiny: bool = false
 
 
 # Centro do corpo: usa o CollisionShape3D filho; sem ele, 1 m acima da origem.
@@ -82,7 +83,9 @@ static func death_burst(tree: SceneTree, pos: Vector3) -> void:
 static func burst(tree: SceneTree, pos: Vector3, color: Color, amount: int, speed: float, size: float, life: float) -> void:
 	if tree.current_scene == null:
 		return
-	if low_quality:
+	if tiny:
+		amount = maxi(int(amount / 4.0), 1)
+	elif low_quality:
 		amount = maxi(int(amount / 2.0), 2)
 	var p := CPUParticles3D.new()
 	# nasce parado e em coordenadas locais: so emite depois de posicionado (ver abaixo),

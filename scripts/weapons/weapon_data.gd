@@ -11,6 +11,11 @@ extends Resource
 @export var bullet_speed: float = 20.0
 # Inimigos extras que a bala atravessa antes de desaparecer.
 @export var pierces: int = 0
+# Shotgun: projeteis por disparo e abertura total do leque (graus). 1/0 = bala unica.
+@export var pellets: int = 1
+@export var spread_deg: float = 0.0
+# Knockback (Anger of Stick): impulso no inimigo ao acertar. 0 = sem empurrao.
+@export var knockback_force: float = 0.0
 # Mira manual (sniper): segura para mirar, dispara SÓ ao soltar. Sem rajada,
 # sem auto-mira como fallback (toque sem arrasto nao dispara).
 @export var manual_aim: bool = false

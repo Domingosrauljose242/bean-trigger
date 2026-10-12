@@ -15,6 +15,12 @@ var total_hostages: int = 0
 var end_message: String = ""
 # Contador de FPS so em builds de debug (editor + APK debug). Na export release some.
 var debug_fps_label: Label
+# Qualidade adaptativa (so Android): se a media de FPS em 4 s ficar abaixo de 50,
+# desce um nivel (0 = total, 1 = leve, 2 = minima). So desce, nunca sobe (sem oscilacao).
+var quality_tier: int = 0
+var fps_accum: float = 0.0
+var fps_count: int = 0
+var fps_timer: float = 0.0
 
 func _ready() -> void:
 	# Aguarda um frame para garantir que toda a cena (Player, Enemies) ja existe
@@ -27,25 +33,52 @@ func _ready() -> void:
 
 
 # Telemoveis fracos (ex.: 2 GB RAM) nao aguentam 3D a resolucao cheia + sombras:
-# o vsync cai de 60 para 30. No Android, renderiza o 3D a 70 % (a UI continua
-# nitida), desliga sombras direcionais e corta particulas a metade. No PC nao muda nada.
+# o vsync cai de 60 para 30. No Android, comeca no nivel 1 (3D a 70 %, sem sombras
+# direcionais, metade das particulas); o _adapt_quality desce ao 2 se preciso.
+# No PC nao muda nada.
 func _apply_mobile_quality() -> void:
 	if not OS.has_feature("android"):
 		return
+	_set_quality_tier(1)
+
+
+func _set_quality_tier(tier: int) -> void:
+	quality_tier = tier
 	var vp := get_viewport()
-	if vp != null:
-		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
-		vp.scaling_3d_scale = 0.7
-	Fx.low_quality = true
-	var scene := get_tree().current_scene
-	if scene != null:
-		for light in scene.find_children("*", "DirectionalLight3D", true, false):
-			(light as DirectionalLight3D).shadow_enabled = false
+	if tier >= 1:
+		if vp != null:
+			vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+			vp.scaling_3d_scale = 0.7 if tier == 1 else 0.55
+		Fx.low_quality = true
+		Fx.tiny = tier >= 2
+		var scene := get_tree().current_scene
+		if scene != null:
+			for light in scene.find_children("*", "DirectionalLight3D", true, false):
+				(light as DirectionalLight3D).shadow_enabled = false
 
 
-func _process(_delta: float) -> void:
+func _adapt_quality(delta: float) -> void:
+	if not OS.has_feature("android") or quality_tier >= 2:
+		return
+	fps_accum += Engine.get_frames_per_second()
+	fps_count += 1
+	fps_timer += delta
+	if fps_timer >= 4.0:
+		var avg := fps_accum / float(maxi(fps_count, 1))
+		fps_accum = 0.0
+		fps_count = 0
+		fps_timer = 0.0
+		if avg < 50.0:
+			_set_quality_tier(quality_tier + 1)
+
+
+func _process(delta: float) -> void:
 	if debug_fps_label != null:
-		debug_fps_label.text = "%d fps" % Engine.get_frames_per_second()
+		if quality_tier > 0:
+			debug_fps_label.text = "%d fps q%d" % [Engine.get_frames_per_second(), quality_tier]
+		else:
+			debug_fps_label.text = "%d fps" % Engine.get_frames_per_second()
+	_adapt_quality(delta)
 
 
 func _build_debug_fps() -> void:

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3 uid="uid://cm0bg6t3gor76"]
+
+[ext_resource type="Script" uid="uid://c7qg563qf4k82" path="res://scripts/weapons/weapon_data.gd" id="1_wd"]
+[ext_resource type="Texture2D" uid="uid://deqaht8uf3mkb" path="res://resources/weapons/icons/shotgun.svg" id="2_ic"]
+
+[resource]
+script = ExtResource("1_wd")
+display_name = "Shotgun"
+icon = ExtResource("2_ic")
+max_ammo = 10
+fire_cooldown = 0.9
+bullet_speed = 22.0
+pellets = 6
+spread_deg = 24.0
+knockback_force = 7.0

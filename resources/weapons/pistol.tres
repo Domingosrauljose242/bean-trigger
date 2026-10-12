@@ -6,9 +6,10 @@
 [resource]
 script = ExtResource("1_wd")
 icon = ExtResource("2_ic")
-display_name = "Pistola"
+display_name = "Pistol"
 max_ammo = -1
 fire_cooldown = 0.28
 damage = 1
 bullet_speed = 26.0
 pierces = 0
+knockback_force = 1.0
