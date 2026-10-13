@@ -383,7 +383,9 @@ func _physics_process(delta: float) -> void:
 			sniper_aiming = true
 			_update_scope_camera(pc_aim_dir if pc_aiming else Vector3(1.0 if facing_right else -1.0, 0.0, 0.0))
 		if pc_released and not touch_held:
-			if pc_aim_dir != Vector3.ZERO:
+			if fire_aim_dir != Vector3.ZERO:
+				manual_shot_dir = fire_aim_dir.normalized()
+			elif pc_aim_dir != Vector3.ZERO:
 				manual_shot_dir = pc_aim_dir.normalized()
 			else:
 				manual_shot_dir = Vector3(1.0 if facing_right else -1.0, 0.0, 0.0)
@@ -831,6 +833,8 @@ func _emit_weapon() -> void:
 
 func set_fire_aim(dir: Vector3) -> void:
 	# Chamado pelo fire_aim_hud durante o arrasto. Vira o personagem para o lado da mira.
+	# Sem oscilacao na mira: o tiro sai exatamente para onde aponta (o tremor da
+	# sniper e so visual, depois do disparo, e estabiliza sozinho).
 	var d := Vector3(dir.x, dir.y, 0.0)
 	if d == Vector3.ZERO:
 		return

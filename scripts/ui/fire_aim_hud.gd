@@ -12,7 +12,8 @@ extends CanvasLayer
 # - Fica em mira enquanto segura (camera com look_ahead, SEM slow-mo); dispara ao
 #   soltar (sem arrasto vai na horizontal) ou sozinha ao puxar ate ao limite.
 # - Preview e linha solida (MeshInstance3D fino, sem sombreamento) do Muzzle ao primeiro
-#   obstaculo, com tom mais fraco depois do primeiro inimigo; apagada durante o cooldown.
+#   obstaculo, com tom mais fraco depois do primeiro inimigo; nunca some (flash no
+#   disparo, esmaecida em cooldown).
 #   Usa o mesmo raycast do hitscan do Player, por isso nunca mente.
 # - Magnetismo em inimigos e barris perto da direcao (arma normal: 10 graus / 20 m;
 #   sniper: weapon.aim_snap_deg / weapon.aim_range).
@@ -52,12 +53,20 @@ var _dot_mat: StandardMaterial3D
 # Linha da sniper (arma com manual_aim): MeshInstance3D fino e sem sombreamento do
 # Muzzle ao primeiro obstaculo; tom mais fraco depois do primeiro inimigo atravessado.
 # Usa exatamente a mesma logica do hitscan do Player, por isso a linha nunca mente.
-# Durante o cooldown fica apagada.
+# Nunca some: flash branco no disparo, esmaecida em cooldown.
 var _line_strong: MeshInstance3D
 var _line_weak: MeshInstance3D
 var _line_mat_strong: StandardMaterial3D
 var _line_mat_weak: StandardMaterial3D
 const LINE_THICK := 0.06
+# Flash de disparo da sniper (novo metodo de mostrar o tiro: a linha nunca some).
+var _line_flash: float = 0.0
+var _was_ready: bool = true
+const FLASH_TIME := 0.12
+# Tremor pos-disparo (como na vida real: treme logo apos o tiro e estabiliza).
+var _tremble: float = 99.0
+const TREMBLE_TIME := 0.45
+const TREMBLE_AMP := 0.12
 
 
 func _ready() -> void:
@@ -196,7 +205,7 @@ func _stop_holding() -> void:
 
 # ---------- por frame ----------
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if player == null or not is_instance_valid(player):
 		return
 
@@ -219,7 +228,7 @@ func _process(_delta: float) -> void:
 	if _finger == -1:
 		# PC: mira de cursor (J + rato) com o mesmo preview do arrasto.
 		if player.get("pc_aiming") == true:
-			_preview_pc()
+			_preview_pc(delta)
 			return
 		if not _is_manual():
 			_show_memory()
@@ -246,6 +255,7 @@ func _process(_delta: float) -> void:
 		if manual:
 			# Sniper: sem "mira que fica" e sem slow-mo, so linha solida.
 			# Mesma logica do hitscan: a linha nunca mente.
+			_dir = player.fire_aim_dir
 			player.set_sniper_aiming(true)
 			_hide_dots()
 			_simulate_line(origin, _dir)
@@ -269,12 +279,11 @@ func _process(_delta: float) -> void:
 			if _armed and _in_dead_zone:
 				player.clear_fire_memory() # voltou a zona morta: horizontal de novo
 	# durante o especial o tiro esta bloqueado: sem preview
-	# durante o cooldown a linha da sniper fica apagada
 	# "preview_on" e nao "show": CanvasLayer ja tem um metodo show()
 	var preview_on: bool = live and not player.special_active
-	if manual and player.fire_timer > 0.0:
-		preview_on = false
-		_hide_line()
+	if manual and live:
+		# sniper: a linha NUNCA some; o estilo (flash/esmaecido) diz o estado
+		_update_line_style(delta)
 	_update_preview_visibility(preview_on)
 	_canvas.queue_redraw()
 
@@ -352,10 +361,11 @@ func _simulate(origin: Vector3, pierces_left: int) -> void:
 
 
 # Preview da mira de cursor no PC: mesma logica do arrasto, sem dedo.
-func _preview_pc() -> void:
+# Le fire_aim_dir (direcao exata do tiro), nao o cursor cru.
+func _preview_pc(delta: float) -> void:
 	var manual := _is_manual()
 	var origin: Vector3 = player.muzzle.global_position
-	var dir2 := Vector2(player.pc_aim_dir.x, player.pc_aim_dir.y)
+	var dir2 := Vector2(player.fire_aim_dir.x, player.fire_aim_dir.y)
 	if dir2.length() < 0.01:
 		_hide_line()
 		_update_preview_visibility(false)
@@ -373,16 +383,15 @@ func _preview_pc() -> void:
 		_hide_line()
 		_simulate(origin, int(player.current_weapon().pierces))
 	var show_pc: bool = not player.special_active
-	if manual and player.fire_timer > 0.0:
-		show_pc = false
-		_hide_line()
+	if manual:
+		_update_line_style(delta)
 	_update_preview_visibility(show_pc)
 	_canvas.queue_redraw()
 
 
 # Linha da sniper: mesmo raycast iterativo do hitscan do Player (atravessa inimigos e
 # barris ate ao limite de pierces, para na primeira parede). Forte ate ao primeiro
-# inimigo, fraca depois. Apagada durante o cooldown (quem chama controla a visibilidade).
+# inimigo, fraca depois. O estilo (flash/esmaecido) e do _update_line_style.
 func _simulate_line(origin: Vector3, dir: Vector3) -> void:
 	if _root3d == null or _line_strong == null:
 		return
@@ -450,6 +459,48 @@ func _hide_line() -> void:
 		_line_strong.visible = false
 	if _line_weak != null:
 		_line_weak.visible = false
+
+
+# Estilo da linha da sniper (novo metodo de mostrar o tiro: a linha nunca some).
+# Disparou agora = flash branco + tremor que estabiliza; em cooldown = esmaecida.
+# Deteta o disparo pela subida do fire_timer (0 -> cooldown).
+func _update_line_style(delta: float) -> void:
+	if player == null or not is_instance_valid(player):
+		return
+	# "can_fire" e nao "ready": Node ja tem um sinal ready().
+	var can_fire: bool = player.fire_timer <= 0.0
+	if not can_fire and _was_ready:
+		_line_flash = 0.0 # disparou agora: comeca o flash e o tremor
+		_tremble = 0.0
+	_was_ready = can_fire
+	if _line_flash < FLASH_TIME:
+		_line_flash = minf(_line_flash + delta, FLASH_TIME)
+		_line_mat_strong.albedo_color = Color(1.0, 1.0, 1.0, 1.0)
+		_line_mat_weak.albedo_color = Color(1.0, 1.0, 1.0, 0.7)
+	elif not can_fire:
+		var c := Color(1.0, 0.9, 0.3) if _snapped else Color(1.0, 1.0, 1.0)
+		_line_mat_strong.albedo_color = Color(c.r, c.g, c.b, 0.25)
+		var w := _line_mat_weak.albedo_color
+		_line_mat_weak.albedo_color = Color(w.r, w.g, w.b, 0.1)
+	_apply_tremble(delta)
+
+
+# Tremor pos-disparo so na linha (visual): oscila perpendicular a mira e morre
+# em TREMBLE_TIME. A mira e o tiro nao mexem (estaveis como na vida real).
+func _apply_tremble(delta: float) -> void:
+	if _tremble >= TREMBLE_TIME:
+		return
+	_tremble = minf(_tremble + delta, TREMBLE_TIME)
+	if _line_strong == null:
+		return
+	var k: float = 1.0 - _tremble / TREMBLE_TIME
+	var off: float = TREMBLE_AMP * sin(_tremble * 45.0) * k
+	var perp := Vector2(-_dir.y, _dir.x)
+	var shift := Vector3(perp.x, perp.y, 0.0) * off
+	if _line_strong.visible:
+		_line_strong.global_position += shift
+	if _line_weak != null and _line_weak.visible:
+		_line_weak.global_position += shift
 
 
 # Linha curta com a direcao memorizada (so quando nao ha dedo a mirar; so arma normal).

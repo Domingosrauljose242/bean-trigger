@@ -130,21 +130,29 @@ func _clamp_center(b: TouchScreenButton, center: Vector2, screen: Vector2) -> Ve
 	return Vector2(clampf(center.x, r, maxf(screen.x - r, r)), clampf(center.y, r, maxf(screen.y - r, r)))
 
 
+const EDIT_RECT := Rect2(8, 104, 76, 40)
+const RST_RECT := Rect2(92, 104, 64, 40)
+
+
 func _build_edit_buttons() -> void:
+	# Botoes so visuais: com emulate_mouse_from_touch = false o Button nao recebe
+	# toque no Android, por isso o toque e tratado a mao no _input (igual no PC).
 	edit_toggle = Button.new()
 	edit_toggle.text = "EDIT"
-	edit_toggle.position = Vector2(8, 104)
-	edit_toggle.size = Vector2(76, 40)
+	edit_toggle.position = EDIT_RECT.position
+	edit_toggle.size = EDIT_RECT.size
 	edit_toggle.modulate = Color(1, 1, 1, 0.6)
-	edit_toggle.pressed.connect(_toggle_edit_mode)
+	edit_toggle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	edit_toggle.focus_mode = Control.FOCUS_NONE
 	add_child(edit_toggle)
 	edit_reset = Button.new()
 	edit_reset.text = "RST"
-	edit_reset.position = Vector2(92, 104)
-	edit_reset.size = Vector2(64, 40)
+	edit_reset.position = RST_RECT.position
+	edit_reset.size = RST_RECT.size
 	edit_reset.modulate = Color(1, 0.5, 0.5, 0.8)
+	edit_reset.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	edit_reset.focus_mode = Control.FOCUS_NONE
 	edit_reset.visible = false
-	edit_reset.pressed.connect(_reset_layout)
 	add_child(edit_reset)
 
 
@@ -186,17 +194,22 @@ func _save_layout() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch and event.pressed:
+		# EDIT/RST tratados a mao (Button nao recebe toque no Android).
+		if EDIT_RECT.has_point(event.position):
+			_toggle_edit_mode()
+			_mark_handled()
+			return
+		if edit_mode and RST_RECT.has_point(event.position):
+			_reset_layout()
+			_mark_handled()
+			return
 	if not edit_mode:
 		if event is InputEventScreenTouch and not event.pressed:
 			drag_button = null
 		return
 	if event is InputEventScreenTouch:
 		if event.pressed:
-			# toque no EDIT/RST trata-se sozinho (sao Controls); aqui nao se arrasta nada
-			if edit_toggle != null and edit_toggle.get_global_rect().has_point(event.position):
-				return
-			if edit_reset != null and edit_reset.visible and edit_reset.get_global_rect().has_point(event.position):
-				return
 			drag_button = _button_at(event.position)
 			if drag_button != null:
 				drag_offset = _button_center(drag_button) - event.position
@@ -234,6 +247,11 @@ func _button_at(p: Vector2) -> TouchScreenButton:
 # nao disparar junto quando o jogador clica na UI). Caixas generosas: cobrem o
 # centro quer a origem seja o canto ou o centro do botao.
 func claims_point(p: Vector2) -> bool:
+	# EDIT/RST tambem sao UI (senao o clique que os alterna disparava junto no PC).
+	if EDIT_RECT.has_point(p):
+		return true
+	if edit_mode and RST_RECT.has_point(p):
+		return true
 	for b in [left_button, right_button, jump_button, shoot_button, special_button, reload_button, melee_button]:
 		if b == null or not is_instance_valid(b):
 			continue

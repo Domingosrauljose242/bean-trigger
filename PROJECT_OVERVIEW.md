@@ -71,7 +71,8 @@ Explosivos (`default_explosive` vazio = `grenade.tres`, `starting_extra_explosiv
   vai na horizontal) ou automática ao puxar até ao limite do arrasto (1× por dedo, só com
   cooldown pronto). Raycast do `Muzzle` até `aim_range` cortado no ecrã
   (`AutoAim.scope_end`); atravessa inimigos/barris até `pierces`; para em paredes e no
-  refém; traçador 0,09 s (forte até ao 1.º alvo, fraco depois).
+  refém; traçador 0,09 s (forte até ao 1.º alvo, fraco depois). A linha nunca some: mira
+estável, **flash branco + tremor que estabiliza (0,45 s) no disparo**, esmaecida em cooldown.
 - **Shotgun:** `pellets` projéteis em leque `spread_deg`; gasta 1 do pente por disparo.
 - **Pente/reserva:** `mag` (o que dispara) + `ammo` (reserva, teto `max_ammo`); pistola
   ilimitada (`-1`, sem recarga). Pente a zero com reserva = recarga automática
@@ -214,7 +215,8 @@ tiro nem usa bullet time. Barra 100, regen 1,0/s + kills.
   `claims_point()` diz se um clique PC começou na UI (para o LMB não disparar junto).
   **Modo de edição no telemóvel:** botão `EDIT` (canto superior esquerdo) liga o arrasto
   dos 7 botões com o dedo; `RST` ao lado repõe as omissas. Grava em
-  `user://touch_layout.cfg` (por aparelho). Círculo da arma e botão do explosivo fixos.
+  `user://touch_layout.cfg` (por aparelho). Os botões são visuais com toque tratado à mão
+  (`Button` não recebe toque no Android). Círculo da arma e botão do explosivo fixos.
 - `weapon_hud.tscn`: círculo toável (troca de arma) com anel do pente + barra do especial.
 - `fire_aim_hud.gd` (criado por código): reivindica o dedo do TIRO; direção do arrasto
   (zona morta 14 px, arma aos 20 px); preview tracejado (60 pontos) ou linha sólida da
