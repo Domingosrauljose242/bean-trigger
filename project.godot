@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="bean-trigger"
-run/main_scene="res://scenes/levels/level_1.tscn"
+run/main_scene="res://scenes/levels/level_brutal_complex.tscn"
 config/features=PackedStringArray("4.6", "Mobile")
 config/icon="res://icon.svg"
 

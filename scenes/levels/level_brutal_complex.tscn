@@ -1,0 +1,576 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="player"]
+[ext_resource type="PackedScene" path="res://scenes/ui/touch_controls.tscn" id="touch"]
+[ext_resource type="PackedScene" path="res://scenes/game_manager.tscn" id="game"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/weapon_hud.tscn" id="weapon_hud"]
+[ext_resource type="Script" path="res://scripts/player/camera_follow.gd" id="camera_follow"]
+[ext_resource type="Script" path="res://scripts/fx/warmup.gd" id="warmup"]
+[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_gunner.tscn" id="gunner"]
+[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_rusher.tscn" id="rusher"]
+[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_sentinel.tscn" id="sentinel"]
+[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_grenadier.tscn" id="grenadier"]
+[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_sniper.tscn" id="sniper_enemy"]
+[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_tactician.tscn" id="tactician"]
+[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_bomber.tscn" id="bomber"]
+[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_detonator.tscn" id="detonator"]
+[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_ramrunner.tscn" id="ramrunner"]
+[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_showman.tscn" id="showman"]
+[ext_resource type="PackedScene" path="res://scenes/props/barrel.tscn" id="barrel"]
+[ext_resource type="PackedScene" path="res://scenes/hostage/hostage.tscn" id="hostage"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/health_pickup.tscn" id="health"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/ammo_pickup.tscn" id="ammo"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/explosive_pickup.tscn" id="dynamite"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/grenade_pickup.tscn" id="grenade_pickup"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/shotgun_pickup.tscn" id="shotgun_pickup"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/smg_pickup.tscn" id="smg_pickup"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/magnum_pickup.tscn" id="magnum_pickup"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/sniper_pickup.tscn" id="sniper_pickup"]
+
+[sub_resource type="Environment" id="Environment_brutal"]
+background_mode = 1
+background_color = Color(0.12, 0.07, 0.09, 1)
+ambient_light_source = 2
+ambient_light_color = Color(1, 0.86, 0.72, 1)
+ambient_light_energy = 0.52
+
+[sub_resource type="StandardMaterial3D" id="Mat_floor"]
+albedo_color = Color(0.09, 0.095, 0.11, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_wall"]
+albedo_color = Color(0.34, 0.13, 0.18, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_platform"]
+albedo_color = Color(0.08, 0.16, 0.15, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_roof"]
+albedo_color = Color(0.17, 0.24, 0.18, 1)
+
+[sub_resource type="BoxShape3D" id="Shape_floor_8"]
+size = Vector3(8, 1, 6)
+
+[sub_resource type="BoxMesh" id="Mesh_floor_8"]
+material = SubResource("Mat_floor")
+size = Vector3(8, 1, 6)
+
+[sub_resource type="BoxShape3D" id="Shape_floor_14"]
+size = Vector3(14, 1, 6)
+
+[sub_resource type="BoxMesh" id="Mesh_floor_14"]
+material = SubResource("Mat_floor")
+size = Vector3(14, 1, 6)
+
+[sub_resource type="BoxShape3D" id="Shape_floor_16"]
+size = Vector3(16, 1, 6)
+
+[sub_resource type="BoxMesh" id="Mesh_floor_16"]
+material = SubResource("Mat_floor")
+size = Vector3(16, 1, 6)
+
+[sub_resource type="BoxShape3D" id="Shape_floor_28"]
+size = Vector3(28, 1, 6)
+
+[sub_resource type="BoxMesh" id="Mesh_floor_28"]
+material = SubResource("Mat_floor")
+size = Vector3(28, 1, 6)
+
+[sub_resource type="BoxShape3D" id="Shape_platform_4"]
+size = Vector3(4, 0.4, 6)
+
+[sub_resource type="BoxMesh" id="Mesh_platform_4"]
+material = SubResource("Mat_platform")
+size = Vector3(4, 0.4, 6)
+
+[sub_resource type="BoxShape3D" id="Shape_platform_6"]
+size = Vector3(6, 0.4, 6)
+
+[sub_resource type="BoxMesh" id="Mesh_platform_6"]
+material = SubResource("Mat_platform")
+size = Vector3(6, 0.4, 6)
+
+[sub_resource type="BoxShape3D" id="Shape_platform_8"]
+size = Vector3(8, 0.4, 6)
+
+[sub_resource type="BoxMesh" id="Mesh_platform_8"]
+material = SubResource("Mat_platform")
+size = Vector3(8, 0.4, 6)
+
+[sub_resource type="BoxShape3D" id="Shape_cover"]
+size = Vector3(0.55, 3.5, 6)
+
+[sub_resource type="BoxMesh" id="Mesh_cover"]
+material = SubResource("Mat_wall")
+size = Vector3(0.55, 3.5, 6)
+
+[sub_resource type="BoxShape3D" id="Shape_wall"]
+size = Vector3(0.6, 8, 6)
+
+[sub_resource type="BoxMesh" id="Mesh_wall"]
+material = SubResource("Mat_wall")
+size = Vector3(0.6, 8, 6)
+
+[sub_resource type="BoxShape3D" id="Shape_nest"]
+size = Vector3(1.4, 5.5, 6)
+
+[sub_resource type="BoxMesh" id="Mesh_nest"]
+material = SubResource("Mat_platform")
+size = Vector3(1.4, 5.5, 6)
+
+[sub_resource type="BoxShape3D" id="Shape_roof_12"]
+size = Vector3(12, 0.4, 6)
+
+[sub_resource type="BoxMesh" id="Mesh_roof_12"]
+material = SubResource("Mat_roof")
+size = Vector3(12, 0.4, 6)
+
+[node name="LevelBrutalComplex" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_brutal")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.8, -0.5, 0.33, 0, 0.55, 0.83, -0.6, -0.66, 0.44, 0, 5, 0)
+shadow_enabled = true
+
+[node name="StartFloor" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, -0.5, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="StartFloor"]
+shape = SubResource("Shape_floor_14")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="StartFloor"]
+mesh = SubResource("Mesh_floor_14")
+
+[node name="BridgeFloor" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, -0.5, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="BridgeFloor"]
+shape = SubResource("Shape_floor_8")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="BridgeFloor"]
+mesh = SubResource("Mesh_floor_8")
+
+[node name="GauntletFloor" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, -0.5, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="GauntletFloor"]
+shape = SubResource("Shape_floor_16")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="GauntletFloor"]
+mesh = SubResource("Mesh_floor_16")
+
+[node name="PrisonFloor" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, -0.5, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PrisonFloor"]
+shape = SubResource("Shape_floor_14")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="PrisonFloor"]
+mesh = SubResource("Mesh_floor_14")
+
+[node name="VerticalFloor" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44, -0.5, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="VerticalFloor"]
+shape = SubResource("Shape_floor_14")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="VerticalFloor"]
+mesh = SubResource("Mesh_floor_14")
+
+[node name="FinalFloor" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68, -0.5, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="FinalFloor"]
+shape = SubResource("Shape_floor_28")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="FinalFloor"]
+mesh = SubResource("Mesh_floor_28")
+
+[node name="WallLeft" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23, 4, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallLeft"]
+shape = SubResource("Shape_wall")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="WallLeft"]
+mesh = SubResource("Mesh_wall")
+
+[node name="WallRight" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 84, 4, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallRight"]
+shape = SubResource("Shape_wall")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="WallRight"]
+mesh = SubResource("Mesh_wall")
+
+[node name="IntroPlatform" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 2.4, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="IntroPlatform"]
+shape = SubResource("Shape_platform_4")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="IntroPlatform"]
+mesh = SubResource("Mesh_platform_4")
+
+[node name="ChokePlatform" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 3.4, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ChokePlatform"]
+shape = SubResource("Shape_platform_6")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="ChokePlatform"]
+mesh = SubResource("Mesh_platform_6")
+
+[node name="GauntletHigh" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 4.8, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="GauntletHigh"]
+shape = SubResource("Shape_platform_6")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="GauntletHigh"]
+mesh = SubResource("Mesh_platform_6")
+
+[node name="PrisonRoof" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 5.8, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PrisonRoof"]
+shape = SubResource("Shape_platform_8")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="PrisonRoof"]
+mesh = SubResource("Mesh_platform_8")
+
+[node name="VerticalStepA" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 2.4, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="VerticalStepA"]
+shape = SubResource("Shape_platform_4")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="VerticalStepA"]
+mesh = SubResource("Mesh_platform_4")
+
+[node name="VerticalStepB" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 4.2, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="VerticalStepB"]
+shape = SubResource("Shape_platform_4")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="VerticalStepB"]
+mesh = SubResource("Mesh_platform_4")
+
+[node name="VerticalStepC" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 6, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="VerticalStepC"]
+shape = SubResource("Shape_platform_4")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="VerticalStepC"]
+mesh = SubResource("Mesh_platform_4")
+
+[node name="FinalLeftHigh" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 3.5, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="FinalLeftHigh"]
+shape = SubResource("Shape_platform_6")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="FinalLeftHigh"]
+mesh = SubResource("Mesh_platform_6")
+
+[node name="FinalCenterHigh" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68, 5.3, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="FinalCenterHigh"]
+shape = SubResource("Shape_platform_8")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="FinalCenterHigh"]
+mesh = SubResource("Mesh_platform_8")
+
+[node name="FinalRightHigh" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 76, 3.5, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="FinalRightHigh"]
+shape = SubResource("Shape_platform_6")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="FinalRightHigh"]
+mesh = SubResource("Mesh_platform_6")
+
+[node name="CoverGauntletA" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 1.75, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="CoverGauntletA"]
+shape = SubResource("Shape_cover")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="CoverGauntletA"]
+mesh = SubResource("Mesh_cover")
+
+[node name="CoverGauntletB" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 1.75, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="CoverGauntletB"]
+shape = SubResource("Shape_cover")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="CoverGauntletB"]
+mesh = SubResource("Mesh_cover")
+
+[node name="CoverPrisonLeft" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.5, 1.75, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="CoverPrisonLeft"]
+shape = SubResource("Shape_cover")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="CoverPrisonLeft"]
+mesh = SubResource("Mesh_cover")
+
+[node name="CoverPrisonRight" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.5, 1.75, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="CoverPrisonRight"]
+shape = SubResource("Shape_cover")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="CoverPrisonRight"]
+mesh = SubResource("Mesh_cover")
+
+[node name="CoverFinalLeft" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58, 1.75, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="CoverFinalLeft"]
+shape = SubResource("Shape_cover")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="CoverFinalLeft"]
+mesh = SubResource("Mesh_cover")
+
+[node name="CoverFinalRight" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72, 1.75, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="CoverFinalRight"]
+shape = SubResource("Shape_cover")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="CoverFinalRight"]
+mesh = SubResource("Mesh_cover")
+
+[node name="FinalRoof" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68, 8.3, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="FinalRoof"]
+shape = SubResource("Shape_roof_12")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="FinalRoof"]
+mesh = SubResource("Mesh_roof_12")
+
+[node name="SniperNestLeft" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56, 2.75, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SniperNestLeft"]
+shape = SubResource("Shape_nest")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="SniperNestLeft"]
+mesh = SubResource("Mesh_nest")
+
+[node name="SniperNestRight" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80, 2.75, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SniperNestRight"]
+shape = SubResource("Shape_nest")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="SniperNestRight"]
+mesh = SubResource("Mesh_nest")
+
+[node name="Player" parent="." instance=ExtResource("player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 1, 0)
+
+[node name="CameraRig" type="Node3D" parent="." node_paths=PackedStringArray("target")]
+script = ExtResource("camera_follow")
+target = NodePath("../Player")
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+transform = Transform3D(1, 0, 0, 0, 0.9962, 0.0872, 0, -0.0872, 0.9962, 0, 2, 10)
+current = true
+
+[node name="TouchControls" parent="." instance=ExtResource("touch")]
+
+[node name="GameManager" parent="." instance=ExtResource("game")]
+
+[node name="HUD" parent="." instance=ExtResource("hud")]
+
+[node name="WeaponHUD" parent="." instance=ExtResource("weapon_hud")]
+
+[node name="Warmup" type="Node" parent="."]
+script = ExtResource("warmup")
+
+[node name="ShotgunPickupStart" parent="." instance=ExtResource("shotgun_pickup")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.5, 1, 0)
+
+[node name="AmmoStart" parent="." instance=ExtResource("ammo")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 1, 0)
+
+[node name="SmgPickupIntro" parent="." instance=ExtResource("smg_pickup")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.5, 3.3, 0)
+
+[node name="MagnumPickupPrison" parent="." instance=ExtResource("magnum_pickup")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 1, 0)
+
+[node name="SniperPickupVertical" parent="." instance=ExtResource("sniper_pickup")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 5.1, 0)
+
+[node name="HealthGauntlet" parent="." instance=ExtResource("health")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 1, 0)
+
+[node name="HealthVertical" parent="." instance=ExtResource("health")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 3.3, 0)
+
+[node name="HealthFinalHigh" parent="." instance=ExtResource("health")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 66, 6.2, 0)
+
+[node name="AmmoPrison" parent="." instance=ExtResource("ammo")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 1, 0)
+
+[node name="AmmoVertical" parent="." instance=ExtResource("ammo")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49, 1, 0)
+
+[node name="AmmoFinal" parent="." instance=ExtResource("ammo")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 55, 1, 0)
+
+[node name="DynamiteChoke" parent="." instance=ExtResource("dynamite")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 1, 0)
+
+[node name="GrenadePrison" parent="." instance=ExtResource("grenade_pickup")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.8, 1, 0)
+
+[node name="DynamiteFinal" parent="." instance=ExtResource("dynamite")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 70, 1, 0)
+
+[node name="HostagePrison" parent="." instance=ExtResource("hostage")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0.9, 0)
+
+[node name="BarrelIntroA" parent="." instance=ExtResource("barrel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.4, 0.5, 0)
+
+[node name="BarrelIntroB" parent="." instance=ExtResource("barrel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.9, 0.5, 0)
+
+[node name="BarrelBridge" parent="." instance=ExtResource("barrel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0.5, 0)
+
+[node name="BarrelPrisonLeft" parent="." instance=ExtResource("barrel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.5, 0.5, 0)
+
+[node name="BarrelPrisonRight" parent="." instance=ExtResource("barrel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.5, 0.5, 0)
+
+[node name="BarrelVerticalA" parent="." instance=ExtResource("barrel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.3, 0.5, 0)
+
+[node name="BarrelVerticalB" parent="." instance=ExtResource("barrel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.4, 4.9, 0)
+
+[node name="BarrelFinalA" parent="." instance=ExtResource("barrel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 62, 0.5, 0)
+
+[node name="BarrelFinalB" parent="." instance=ExtResource("barrel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65, 0.5, 0)
+
+[node name="BarrelFinalC" parent="." instance=ExtResource("barrel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 71, 0.5, 0)
+
+[node name="BarrelFinalD" parent="." instance=ExtResource("barrel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 0.5, 0)
+
+[node name="IntroRusher" parent="." instance=ExtResource("rusher")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 1, 0)
+
+[node name="IntroGunner" parent="." instance=ExtResource("gunner")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.2, 1, 0)
+
+[node name="IntroBomber" parent="." instance=ExtResource("bomber")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.5, 1, 0)
+
+[node name="BridgeGrenadier" parent="." instance=ExtResource("grenadier")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 4.6, 0)
+
+[node name="GauntletSentinel" parent="." instance=ExtResource("sentinel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 1, 0)
+patrol_distance = 5.0
+
+[node name="GauntletRamrunner" parent="." instance=ExtResource("ramrunner")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 1, 0)
+
+[node name="GauntletCoverGunner" parent="." instance=ExtResource("gunner")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.5, 1, 0)
+
+[node name="GauntletHighSniper" parent="." instance=ExtResource("sniper_enemy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 5.8, 0)
+
+[node name="PrisonLeftGunner" parent="." instance=ExtResource("gunner")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 1, 0)
+
+[node name="PrisonRightGunner" parent="." instance=ExtResource("gunner")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33, 1, 0)
+
+[node name="PrisonRoofShowman" parent="." instance=ExtResource("showman")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 6.8, 0)
+
+[node name="PrisonGrenadier" parent="." instance=ExtResource("grenadier")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.5, 1, 0)
+
+[node name="PrisonExitSniper" parent="." instance=ExtResource("sniper_enemy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37, 1, 0)
+
+[node name="VerticalDetonator" parent="." instance=ExtResource("detonator")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 1, 0)
+
+[node name="VerticalRamrunner" parent="." instance=ExtResource("ramrunner")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 5.1, 0)
+
+[node name="VerticalBomber" parent="." instance=ExtResource("bomber")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 7, 0)
+
+[node name="VerticalSniper" parent="." instance=ExtResource("sniper_enemy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51, 7, 0)
+
+[node name="FinalDetonatorLeft" parent="." instance=ExtResource("detonator")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 55.5, 1, 0)
+
+[node name="FinalNestSniperLeft" parent="." instance=ExtResource("sniper_enemy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56, 6.4, 0)
+
+[node name="FinalRamrunnerLeft" parent="." instance=ExtResource("ramrunner")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59, 1, 0)
+
+[node name="FinalTacticianLeft" parent="." instance=ExtResource("tactician")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61, 1, 0)
+call_radius = 12.0
+dodge_chance = 0.85
+rage_cooldown_mul = 0.55
+
+[node name="FinalGrenadierLeft" parent="." instance=ExtResource("grenadier")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64, 1, 0)
+
+[node name="FinalShowman" parent="." instance=ExtResource("showman")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68, 1, 0)
+volley_bullets = 7
+volley_spread_degrees = 64.0
+
+[node name="FinalTacticianHigh" parent="." instance=ExtResource("tactician")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 69, 6.2, 0)
+call_radius = 12.0
+dodge_chance = 0.9
+rage_cooldown_mul = 0.5
+
+[node name="FinalGrenadierRight" parent="." instance=ExtResource("grenadier")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 1, 0)
+
+[node name="FinalRamrunnerRight" parent="." instance=ExtResource("ramrunner")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 76, 1, 0)
+
+[node name="FinalTacticianRight" parent="." instance=ExtResource("tactician")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 78, 1, 0)
+call_radius = 12.0
+dodge_chance = 0.85
+rage_cooldown_mul = 0.55
+
+[node name="FinalNestSniperRight" parent="." instance=ExtResource("sniper_enemy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80, 6.4, 0)
+
+[node name="FinalDetonatorRight" parent="." instance=ExtResource("detonator")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 81.2, 1, 0)
