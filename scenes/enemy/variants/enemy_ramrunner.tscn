@@ -1,0 +1,36 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/enemy/enemy.tscn" id="1_base"]
+[ext_resource type="Script" path="res://scripts/enemy/enemy_ramrunner.gd" id="2_scr"]
+
+[node name="EnemyRamrunner" instance=ExtResource("1_base")]
+script = ExtResource("2_scr")
+max_health = 4
+vision_range = 13.0
+attack_range = 8.5
+preferred_range = 4.0
+range_tolerance = 1.2
+move_speed = 3.4
+reaction_time = 0.32
+fire_cooldown = 1.15
+burst_count = 1
+burst_interval = 0.16
+lose_sight_time = 2.8
+special_reward = 35.0
+bullet_damage = 1
+bullet_speed = 18.0
+drop_chance = 0.45
+aim_max_angle = 38.0
+tint = Color(0.72, 0.2, 0.025, 1)
+ram_trigger_range = 6.3
+ram_min_range = 1.2
+ram_distance = 6.8
+ram_windup_time = 0.72
+ram_speed = 12.0
+ram_recovery_time = 1.05
+ram_cooldown_time = 3.2
+ram_damage = 1
+ram_hit_distance = 0.95
+ram_level_tolerance = 1.35
+ram_knockback = 8.0
+ram_pop = 2.6

@@ -1,0 +1,27 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/enemy/enemy.tscn" id="1_base"]
+[ext_resource type="Script" path="res://scripts/enemy/enemy_showman.gd" id="2_scr"]
+
+[node name="EnemyShowman" instance=ExtResource("1_base")]
+script = ExtResource("2_scr")
+max_health = 3
+vision_range = 11.0
+attack_range = 10.0
+preferred_range = 7.0
+range_tolerance = 1.5
+move_speed = 2.2
+reaction_time = 0.4
+fire_cooldown = 2.0
+burst_count = 1
+burst_interval = 0.18
+special_reward = 30.0
+bullet_damage = 1
+bullet_speed = 13.0
+aim_max_angle = 45.0
+tint = Color(0.9, 0.36, 0.08, 1)
+volley_charge_time = 0.75
+volley_gap = 0.13
+volley_bullets = 5
+volley_spread_degrees = 54.0
+tell_distance = 9.0
