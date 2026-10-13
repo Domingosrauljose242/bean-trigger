@@ -17,6 +17,7 @@ var data: ExplosiveData = null
 
 
 func _ready() -> void:
+	add_to_group("grenade")
 	if data != null:
 		fuse_time = data.fuse_time
 		blast_radius = data.blast_radius

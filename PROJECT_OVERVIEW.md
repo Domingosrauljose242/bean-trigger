@@ -27,9 +27,8 @@ pente+recarga, golpe corpo a corpo, abismo = morte.
   ~45 fps → qualidade adaptativa (níveis q1/q2, ver "Performance").
 - Deploy direto no telemóvel via `adb` + remote deploy do editor (sem export manual).
 - Ponte MCP com o editor funcional (`godot_mcp_call.py`, ver "Workflow dev").
-- Por testar no dispositivo: magazines/recarga, combo/fúria, controlos de PC, catálogo KIT,
-  botão ATK + anel, pulso vs explosões. `kit_catalog.tscn` já deu parse error no editor
-  (comentários com `#`; corrigido para `;`, a confirmar abrindo a cena).
+- Lote novo aprovado no A10 pelo autor (magazines/recarga, combo/fúria, controlos de PC,
+  catálogo KIT, botão ATK + anel, pulso vs explosões): tudo OK.
 - Se algo não se comportar como descrito, conferir o painel Output do Godot.
 
 ## Controlos
@@ -68,8 +67,9 @@ Explosivos (`default_explosive` vazio = `grenade.tres`, `starting_extra_explosiv
 
 - **Tiro normal:** segurar dispara em rajada (`fire_cooldown`); toque novo espera 0,08 s;
   toque curto dispara 1× ao soltar. Direção: arrasto > memória (renova 1,5 s) > horizontal.
-- **Sniper (`manual_aim`):** segura = mira (câmara + linha), soltar = hitscan; sem arrasto
-  dispara na horizontal. Raycast do `Muzzle` até `aim_range` cortado no ecrã
+- **Sniper (`manual_aim`):** segura = mira (câmara + linha), soltar = hitscan (sem arrasto
+  vai na horizontal) ou automática ao puxar até ao limite do arrasto (1× por dedo, só com
+  cooldown pronto). Raycast do `Muzzle` até `aim_range` cortado no ecrã
   (`AutoAim.scope_end`); atravessa inimigos/barris até `pierces`; para em paredes e no
   refém; traçador 0,09 s (forte até ao 1.º alvo, fraco depois).
 - **Shotgun:** `pellets` projéteis em leque `spread_deg`; gasta 1 do pente por disparo.
@@ -153,7 +153,7 @@ de perigo (`cooldown <= aim_warn_time` ou rajada em curso).
 | rusher (Perseguidor) | rápido (4.5), cola a 2,5 m, reação 0.25 | 2 | azul escuro |
 | sentinel (Sentinela) | patrulha 4 m, rajada de 2 | 4 | verde escuro |
 | grenadier (Granadeiro) | granada a cada 4 s (4–10 m) + tiro fraco | 3 | laranja escuro |
-| sniper | ninho, hitscan dano 4 pierce 2 a cada 3 s, alcance 18 | 2 | roxo escuro |
+| sniper | ninho, hitscan dano 4 pierce 2 a cada 3 s, alcance 27 | 2 | roxo escuro |
 | tactician (Tático, elite, `enemy_tactician.gd`) | strafe com saltos, cobertura com espreita, desvia de balas, foge de granadas, mira com antecipação, fúria a meia-vida, chama o esquadrão; rajada de 4 + granadas | 5 | teal escuro |
 
 `enemy_bullet.gd` (`Area3D`, grupo `enemy_bullet`): `bullet_speed = 17`, `damage = 1`
@@ -198,9 +198,10 @@ inimigo ignora-o.
 ## Especial: pulso elétrico (`scripts/player/electric_pulse.gd`)
 
 Um toque com barra ≥ 50 abre um **domo** à volta do player: expande em 0,4 s, bloqueia
-2,5 s, desvanece em 0,35 s (tempo real). Apaga balas inimigas no raio, trava o hitscan
-da sniper no domo, atordoa 1 s quem o anel alcança (com empurrão para fora) e imuniza
-contra explosões. Não trava o tiro nem usa bullet time. Barra 100, regen 1,0/s + kills.
+2,5 s, desvanece em 0,35 s (tempo real). Apaga balas inimigas no raio, desarma granadas
+inimigas que entram (as tuas saem à vontade), trava o hitscan da sniper no domo, atordoa
+1 s quem o anel alcança (com empurrão para fora) e imuniza contra explosões. Não trava o
+tiro nem usa bullet time. Barra 100, regen 1,0/s + kills.
 
 ## HUD e touch
 
@@ -211,6 +212,9 @@ contra explosões. Não trava o tiro nem usa bullet time. Barra 100, regen 1,0/s
   editor não fixa nada): setas, SALTO, TIRO (1.25×), ESPECIAL, R (0.7×, recarga),
   ATK (0.7×, melee + `CooldownRing` com anel + botão cinzento a recarregar).
   `claims_point()` diz se um clique PC começou na UI (para o LMB não disparar junto).
+  **Modo de edição no telemóvel:** botão `EDIT` (canto superior esquerdo) liga o arrasto
+  dos 7 botões com o dedo; `RST` ao lado repõe as omissas. Grava em
+  `user://touch_layout.cfg` (por aparelho). Círculo da arma e botão do explosivo fixos.
 - `weapon_hud.tscn`: círculo toável (troca de arma) com anel do pente + barra do especial.
 - `fire_aim_hud.gd` (criado por código): reivindica o dedo do TIRO; direção do arrasto
   (zona morta 14 px, arma aos 20 px); preview tracejado (60 pontos) ou linha sólida da
@@ -262,6 +266,15 @@ topo 2.6), P3 (4, topo 4.0); muros laterais; muro de cobertura; teto(s); ninho a
 **11 inimigos** (gunner P2, grenadier P3, rusher, sentinel, gunner atrás do muro,
 2 snipers, **4 tacticians**); 3 barris; 7 pickups (vida, munição, dynamite, magnum,
 SMG, sniper na P3, shotgun); 1 refém no fogo cruzado.
+
+`level_1.tscn` (**cena principal**, montada com KITs, validada headless 15 s sem erros):
+FloorA (-16..2) + fosso 2..5 + FloorB (5..39.5), muros nas pontas.
+- **Zona 1** (x -14..0): spawn (-13,1,0, só pistola), shotgun (-11), rusher (-8), gunner (-2).
+- **Zona 2** (x 5..22): vida (6), plataforma (10, topo 2.6) com magnum, dynamite (12.5),
+  muro (16) + refém (17) + gunner (18.5) — combo B por cima; barris (20.5, 21.7) — combo A.
+- **Zona 3** (x 23..38): munição (24), plataforma alta (26, topo 4.0) com sniper,
+  tactician elite (29), ninho (34, topo 5.5) com sniper inimiga — combo C.
+Mata tudo = vitória. `main.tscn` fica como pista de teste (abrir à mão).
 
 ## KITs (etapa 3 do plano, só editor)
 

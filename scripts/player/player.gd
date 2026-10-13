@@ -357,8 +357,8 @@ func _physics_process(delta: float) -> void:
 
 	# Tiro da arma atual. Fica bloqueado durante o especial.
 	# Arma normal: segurar dispara em rajada. Arma manual (sniper): fica em mira
-	# enquanto segura e dispara SO ao soltar, e so se o arrasto passou a zona morta
-	# (toque sem arrasto nao faz nada; a HUD so enfileira nesse caso).
+	# enquanto segura e dispara ao soltar (sem arrasto vai na horizontal) ou
+	# sozinha ao puxar o arrasto ate ao limite.
 	fire_timer -= delta
 	var touch_held: bool = touch_fire_held or fire_aim_holding or mouse_held
 	var now_ms: int = Time.get_ticks_msec()
@@ -445,6 +445,21 @@ func _physics_process(delta: float) -> void:
 		model.rotation.y = -PI / 2
 
 	move_and_slide()
+	_separate_from_enemies()
+
+
+# Inimigos nunca prendem o player: empurra-OS (nao o contrario), inclusive de
+# cima da cabeca. Efeito colateral honesto: encostar alguem ao abismo conta.
+func _separate_from_enemies() -> void:
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if not (e is Node3D) or not is_instance_valid(e):
+			continue
+		if e.get("dead") == true:
+			continue
+		var d: Vector3 = (e as Node3D).global_position - global_position
+		if absf(d.x) < 0.9 and absf(d.y) < 1.6:
+			var s: float = signf(d.x) if d.x != 0.0 else (1.0 if facing_right else -1.0)
+			(e as Node3D).global_position.x += s * maxf(0.9 - absf(d.x), 0.05)
 
 
 # ---------- Armas ----------

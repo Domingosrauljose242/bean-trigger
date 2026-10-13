@@ -5,8 +5,8 @@
 [node name="EnemySniper" instance=ExtResource("1_enemy")]
 max_health = 2
 move_speed = 0.0
-vision_range = 18.0
-attack_range = 18.0
+vision_range = 27.0
+attack_range = 27.0
 preferred_range = 12.0
 burst_count = 1
 fire_cooldown = 3.0

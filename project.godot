@@ -11,13 +11,9 @@ config_version=5
 [application]
 
 config/name="bean-trigger"
-run/main_scene="res://scenes/levels/main.tscn"
+run/main_scene="res://scenes/levels/level_1.tscn"
 config/features=PackedStringArray("4.6", "Mobile")
 config/icon="res://icon.svg"
-
-[autoload]
-
-McpRuntimeAutoload="*res://addons/godot_mcp/mcp_runtime_autoload.gd"
 
 [display]
 

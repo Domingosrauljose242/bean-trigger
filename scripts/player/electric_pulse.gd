@@ -110,6 +110,7 @@ func _physics_process(delta: float) -> void:
 
 	if is_blocking():
 		_block_bullets()
+		_block_grenades()
 		_stun_enemies()
 	_update_visual(real_dt)
 
@@ -129,6 +130,25 @@ func _block_bullets() -> void:
 		if Vector2(bp.x - c.x, bp.y - c.y).length() <= current_radius:
 			Fx.spark(get_tree(), bp)
 			b.queue_free()
+			blocked = true
+	if blocked:
+		Fx.sfx(get_tree(), "hit", -12.0, 1.6)
+
+
+# Granadas inimigas que entram no domo sao desarmadas (sem explosao).
+# As tuas passam a vontade (atacar de dentro para fora continua a valer).
+func _block_grenades() -> void:
+	var c: Vector3 = global_position
+	var blocked: bool = false
+	for g in get_tree().get_nodes_in_group("grenade"):
+		if not is_instance_valid(g) or (g as Node).is_queued_for_deletion():
+			continue
+		if int(g.get("source")) != Explosion.ENEMY:
+			continue
+		var gp: Vector3 = (g as Node3D).global_position
+		if Vector2(gp.x - c.x, gp.y - c.y).length() <= current_radius:
+			Fx.spark(get_tree(), gp)
+			g.queue_free()
 			blocked = true
 	if blocked:
 		Fx.sfx(get_tree(), "hit", -12.0, 1.6)

@@ -20,8 +20,8 @@ extends Resource
 # (pistola ilimitada, nunca recarrega). max_ammo passa a ser o limite da RESERVA.
 @export var mag_size: int = -1
 @export var reload_time: float = 1.2
-# Mira manual (sniper): segura para mirar, dispara SÓ ao soltar. Sem rajada,
-# sem auto-mira como fallback (toque sem arrasto nao dispara).
+# Mira manual (sniper): segura para mirar, dispara ao soltar ou ao puxar ate
+# ao limite. Sem rajada, sem auto-mira (sem arrasto vai na horizontal).
 @export var manual_aim: bool = false
 # Alcance da mira manual / do hitscan (m). So usado quando manual_aim = true.
 @export var aim_range: float = 25.0

@@ -5,7 +5,7 @@
 
 [node name="EnemyTactician" instance=ExtResource("1_base")]
 script = ExtResource("2_scr")
-max_health = 5
+max_health = 7
 vision_range = 13.0
 attack_range = 11.0
 preferred_range = 6.0

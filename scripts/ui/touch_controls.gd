@@ -19,6 +19,17 @@ const GAP: float = 24.0
 const MELEE_READY := Color(1, 1, 1)
 const MELEE_COOLING := Color(0.45, 0.45, 0.45)
 
+# Modo de edicao da HUD (no proprio telemovel): com edit_mode ligado, arrastar
+# um botao muda o sitio dele e grava em user://touch_layout.cfg. Vale para os
+# 7 botoes touch (circulo da arma e botao do explosivo ficam fixos, por agora).
+const LAYOUT_PATH := "user://touch_layout.cfg"
+var edit_mode: bool = false
+var edit_toggle: Button
+var edit_reset: Button
+var layout_overrides: Dictionary = {}
+var drag_button: TouchScreenButton
+var drag_offset: Vector2 = Vector2.ZERO
+
 
 func _process(_delta: float) -> void:
 	# ATK: enquanto recarrega fica inativo e cinzento (o request_melee ja bloqueia
@@ -63,6 +74,9 @@ func _ready() -> void:
 
 	# A troca de arma e feita tocando no circulo da arma (weapon_hud), nao aqui.
 
+	_load_layout()
+	_build_edit_buttons()
+
 	# TouchScreenButton e um Node2D (sem ancoras), entao reposicionamos os botoes
 	# pelo tamanho real do ecra: assim ficam nos cantos em qualquer proporcao de telemovel.
 	get_viewport().size_changed.connect(_layout)
@@ -94,10 +108,126 @@ func _layout() -> void:
 		var jump_cx: float = shoot_c.x - shoot_r - BTN_RADIUS - GAP
 		_place(melee_button, Vector2(jump_cx - BTN_RADIUS - GAP - melee_r, floor_y))
 
+	# Posicoes gravadas no telemovel vencem as omissas (limitadas ao ecra).
+	for b in [left_button, right_button, jump_button, shoot_button, special_button, reload_button, melee_button]:
+		if b == null or not is_instance_valid(b):
+			continue
+		if layout_overrides.has(b.name):
+			_place(b, _clamp_center(b, layout_overrides[b.name], screen))
+
 
 func _place(button: TouchScreenButton, center: Vector2) -> void:
 	# A textura do TouchScreenButton e desenhada a partir do canto superior esquerdo.
 	button.position = center - Vector2(BTN_RADIUS, BTN_RADIUS) * button.scale
+
+
+func _button_center(b: TouchScreenButton) -> Vector2:
+	return b.position + Vector2(BTN_RADIUS, BTN_RADIUS) * b.scale
+
+
+func _clamp_center(b: TouchScreenButton, center: Vector2, screen: Vector2) -> Vector2:
+	var r: float = BTN_RADIUS * maxf(b.scale.x, b.scale.y)
+	return Vector2(clampf(center.x, r, maxf(screen.x - r, r)), clampf(center.y, r, maxf(screen.y - r, r)))
+
+
+func _build_edit_buttons() -> void:
+	edit_toggle = Button.new()
+	edit_toggle.text = "EDIT"
+	edit_toggle.position = Vector2(8, 104)
+	edit_toggle.size = Vector2(76, 40)
+	edit_toggle.modulate = Color(1, 1, 1, 0.6)
+	edit_toggle.pressed.connect(_toggle_edit_mode)
+	add_child(edit_toggle)
+	edit_reset = Button.new()
+	edit_reset.text = "RST"
+	edit_reset.position = Vector2(92, 104)
+	edit_reset.size = Vector2(64, 40)
+	edit_reset.modulate = Color(1, 0.5, 0.5, 0.8)
+	edit_reset.visible = false
+	edit_reset.pressed.connect(_reset_layout)
+	add_child(edit_reset)
+
+
+func _toggle_edit_mode() -> void:
+	edit_mode = not edit_mode
+	drag_button = null
+	edit_toggle.text = "OK" if edit_mode else "EDIT"
+	edit_reset.visible = edit_mode
+
+
+func _reset_layout() -> void:
+	layout_overrides.clear()
+	_save_layout()
+	_layout()
+
+
+func _load_layout() -> void:
+	layout_overrides.clear()
+	var cfg := ConfigFile.new()
+	# get_value queixa-se no Output quando a chave nao existe, mesmo com omissao;
+	# por isso verifica-se primeiro (primeira corrida ainda nao tem ficheiro).
+	if cfg.load(LAYOUT_PATH) != OK or not cfg.has_section("pos"):
+		return
+	for b in [left_button, right_button, jump_button, shoot_button, special_button, reload_button, melee_button]:
+		if b == null or not is_instance_valid(b):
+			continue
+		if not cfg.has_section_key("pos", b.name):
+			continue
+		var v = cfg.get_value("pos", b.name, null)
+		if v is Vector2:
+			layout_overrides[b.name] = v
+
+
+func _save_layout() -> void:
+	var cfg := ConfigFile.new()
+	for k in layout_overrides.keys():
+		cfg.set_value("pos", k, layout_overrides[k])
+	cfg.save(LAYOUT_PATH)
+
+
+func _input(event: InputEvent) -> void:
+	if not edit_mode:
+		if event is InputEventScreenTouch and not event.pressed:
+			drag_button = null
+		return
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			# toque no EDIT/RST trata-se sozinho (sao Controls); aqui nao se arrasta nada
+			if edit_toggle != null and edit_toggle.get_global_rect().has_point(event.position):
+				return
+			if edit_reset != null and edit_reset.visible and edit_reset.get_global_rect().has_point(event.position):
+				return
+			drag_button = _button_at(event.position)
+			if drag_button != null:
+				drag_offset = _button_center(drag_button) - event.position
+				_mark_handled()
+		else:
+			if drag_button != null:
+				layout_overrides[drag_button.name] = _button_center(drag_button)
+				_save_layout()
+			drag_button = null
+	elif event is InputEventScreenDrag:
+		if drag_button != null and is_instance_valid(drag_button):
+			_place(drag_button, _clamp_center(drag_button, event.position + drag_offset, get_viewport().get_visible_rect().size))
+			_mark_handled()
+
+
+func _mark_handled() -> void:
+	# null durante o reload da cena (evento atrasado com o no fora da arvore)
+	var vp := get_viewport()
+	if vp != null:
+		vp.set_input_as_handled()
+
+
+func _button_at(p: Vector2) -> TouchScreenButton:
+	# botoes pequenos primeiro (areas sobrepostas: o especifico ganha ao generico)
+	for b in [melee_button, reload_button, special_button, shoot_button, jump_button, right_button, left_button]:
+		if b == null or not is_instance_valid(b):
+			continue
+		var size: Vector2 = Vector2(128.0, 128.0) * b.scale
+		if Rect2(b.position, size).grow(14.0).has_point(p):
+			return b
+	return null
 
 
 # PC: diz se um clique do rato comeca em cima de algum botao touch (para o LMB

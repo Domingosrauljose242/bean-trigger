@@ -9,8 +9,8 @@ extends CanvasLayer
 # - Mira que fica: a ultima direcao arrastada continua a valer para os toques seguintes durante
 #   o tempo player.fire_aim_memory_time; uma linha curta mostra a direcao memorizada.
 # Sniper (arma com manual_aim = true): SEM gesto novo, mesmo arrasto.
-# - Fica em mira enquanto segura (camera com look_ahead, SEM slow-mo); dispara SO ao soltar.
-# - Toque sem arrasto nao dispara; voltar a zona morta cancela (sem tiro, sem gasto).
+# - Fica em mira enquanto segura (camera com look_ahead, SEM slow-mo); dispara ao
+#   soltar (sem arrasto vai na horizontal) ou sozinha ao puxar ate ao limite.
 # - Preview e linha solida (MeshInstance3D fino, sem sombreamento) do Muzzle ao primeiro
 #   obstaculo, com tom mais fraco depois do primeiro inimigo; apagada durante o cooldown.
 #   Usa o mesmo raycast do hitscan do Player, por isso nunca mente.
@@ -249,6 +249,10 @@ func _process(_delta: float) -> void:
 			player.set_sniper_aiming(true)
 			_hide_dots()
 			_simulate_line(origin, _dir)
+			# Puxar ate ao limite dispara em continuo (cada cooldown pronto = 1 tiro
+			# enquanto segurar); largar tambem dispara sempre.
+			if _drag.length() >= max_drag and player.fire_timer <= 0.0:
+				player.request_manual_shot(_dir)
 		else:
 			player.remember_fire_aim(_dir)
 			_hide_line()

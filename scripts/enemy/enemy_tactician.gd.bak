@@ -1,34 +1,36 @@
 extends "res://scripts/enemy/enemy.gd"
-# TATICO: variante com IA mais esperta, herda tudo do enemy.gd.
-#  - Cobertura: procura um ponto alcancavel e escondido do player; ao ser ferido,
-#    ou depois de algumas rajadas, corre para la, espera e espreita para atirar.
-#  - Mira com antecipacao (lead) da velocidade horizontal do player.
-#  - Desvia: salta quando uma bala do player passa perto.
-#  - Nao dispara contra o domo do pulso eletrico: recolhe a cobertura.
-#  - Esquadrao: ao detetar o player alerta inimigos proximos (IDLE/SEARCH).
-#  - Nunca anda para fora da plataforma (raycast de borda).
-#  - Salta para tras quando o player chega muito perto.
-# Custo: 1 raycast por tick a andar + ~50 raycasts de vez em quando (procura de cobertura).
+# TATICO v2: herda tudo do enemy.gd.
+#  - Nunca fica parado: faz strafe imprevisivel e saltinhos enquanto atira.
+#  - Cobertura/emboscada: esconde-se (muro, teto, plataforma), espreita e dispara.
+#  - Mira com antecipacao; se o player esta num angulo fora do cone de tiro, reposiciona-se.
+#  - Desvia de balas do player (saltando) e foge de granadas do player.
+#  - Nao gasta tiros no domo do pulso eletrico.
+#  - Fica mais rapido e agressivo com pouca vida (furia).
+#  - Esquadrao: alerta aliados proximos; mantem distancia dos aliados.
+#  - Nunca sai do bordo das plataformas.
 
 enum Tac { OPEN, TO_COVER, HOLD, PEEK }
 
 @export var lead_aim: bool = true
-# alerta inimigos IDLE/SEARCH a esta distancia (m) quando detecta o player
 @export var call_radius: float = 9.0
-@export var dodge_chance: float = 0.6
-@export var dodge_cooldown: float = 1.4
-@export var jump_speed: float = 6.5
-# raio (m) em que procura cobertura
+@export var dodge_chance: float = 0.75
+@export var dodge_cooldown: float = 1.1
+@export var jump_speed: float = 7.5
 @export var cover_radius: float = 6.0
-# abaixo desta fracao de vida procura cobertura sempre que leva tiro
 @export var cover_health_frac: float = 0.67
-# chance de recolher a cobertura depois de cada rajada
-@export var cover_after_burst: float = 0.5
-@export var hold_time_min: float = 0.9
-@export var hold_time_max: float = 1.8
+@export var cover_after_burst: float = 0.35
+@export var hold_time_min: float = 0.7
+@export var hold_time_max: float = 1.4
 @export var peek_time: float = 1.6
-# se o player chegar mais perto que isto (m), salta para tras
-@export var panic_range: float = 2.2
+@export var panic_range: float = 2.4
+@export var strafe_speed_mul: float = 0.75
+# furia: abaixo desta fracao de vida fica mais rapido e dispara mais depressa
+@export var rage_health_frac: float = 0.5
+@export var rage_cooldown_mul: float = 0.65
+@export var rage_speed_mul: float = 1.3
+@export var grenade_flee_radius: float = 6.0
+@export var ally_spacing: float = 1.3
+@export var scan_interval: float = 0.05
 
 var tac: int = Tac.OPEN
 var tac_timer: float = 0.0
@@ -37,19 +39,37 @@ var think_timer: float = 0.0
 var dodge_timer: float = 0.0
 var hop_timer: float = 0.0
 var want_cover: bool = false
-var sense: Area3D
+var strafe_dir: float = 1.0
+var strafe_timer: float = 0.0
+var scan_timer: float = 0.0
+var flee_timer: float = 0.0
+var flee_dir: float = 1.0
 
 
 func _ready() -> void:
 	super._ready()
-	_build_sense()
+	strafe_dir = 1.0 if randf() < 0.5 else -1.0
 
 
 func _physics_process(delta: float) -> void:
 	dodge_timer = maxf(dodge_timer - delta, 0.0)
 	hop_timer = maxf(hop_timer - delta, 0.0)
 	think_timer = maxf(think_timer - delta, 0.0)
+	flee_timer = maxf(flee_timer - delta, 0.0)
+	_scan_threats(delta)
 	super._physics_process(delta)
+
+
+func _raging() -> bool:
+	return float(health) / float(maxi(max_health, 1)) <= rage_health_frac
+
+
+func _spd() -> float:
+	return move_speed * (rage_speed_mul if _raging() else 1.0)
+
+
+func _next_cooldown() -> float:
+	return fire_cooldown * randf_range(0.75, 1.3) * (rage_cooldown_mul if _raging() else 1.0)
 
 
 # ---------------------------------------------------------------- estados
@@ -76,7 +96,7 @@ func _state_search(sees: bool) -> void:
 		state = State.IDLE
 		return
 	facing = signf(dx)
-	_move(facing, move_speed)
+	_move(facing, _spd())
 
 
 func _state_combat(delta: float, sees: bool) -> void:
@@ -92,6 +112,12 @@ func _state_combat(delta: float, sees: bool) -> void:
 	else:
 		lost_timer += delta
 	_face_player()
+	# granada do player a caminho: foge (tem prioridade sobre tudo, mas continua a atirar)
+	if flee_timer > 0.0:
+		_move(flee_dir, _spd() * 1.6)
+		if sees and dist <= attack_range and not _player_shielded():
+			_handle_fire(delta)
+		return
 	if want_cover and (tac == Tac.OPEN or tac == Tac.PEEK):
 		want_cover = false
 		_begin_cover()
@@ -112,31 +138,67 @@ func _tac_open(delta: float, sees: bool, dist: float, dir: float) -> void:
 		if lost_timer >= lose_sight_time:
 			state = State.SEARCH
 			return
-		# sem linha de visao: se o ponto atual ja esconde, emboscada (espera e espreita)
+		# sem linha de visao: se o ponto atual ja esconde, emboscada
 		want_cover = true
-	if dist > preferred_range + range_tolerance:
-		_move(dir, move_speed)
-	elif dist < preferred_range - range_tolerance:
-		_move(-dir, move_speed)
+	var lo := preferred_range - range_tolerance
+	var hi := preferred_range + range_tolerance
+	if dist > hi:
+		_move(dir, _spd())
+	elif dist < lo:
+		_move(-dir, _spd())
 		if dist < panic_range:
 			_evasive_hop(dir)
+	elif sees and _too_steep() and dist < attack_range - 0.5:
+		# player em angulo fora do cone de tiro: afasta-se para o poder acertar
+		_move(-dir, _spd())
 	else:
-		velocity.x = 0.0
+		_strafe(delta)
 	if sees and dist <= attack_range:
 		if _player_shielded():
-			# domo ativo: nao gasta tiros, recolhe
 			shots_left = 0
 			want_cover = true
 		else:
 			var before := shots_left
 			_handle_fire(delta)
 			if before > 0 and shots_left == 0:
-				cooldown = fire_cooldown * randf_range(0.75, 1.3)
+				cooldown = _next_cooldown()
 				if randf() < cover_after_burst:
 					think_timer = 0.0
 					want_cover = true
-	# so lanca granada com o player a vista, ou acabado de o perder (a esconder-se)
 	_try_throw_grenade(dist, sees or lost_timer < 1.5)
+
+
+# anda de um lado para o outro e salta de vez em quando: alvo dificil de acertar
+func _strafe(delta: float) -> void:
+	strafe_timer -= delta
+	if strafe_timer <= 0.0:
+		strafe_timer = randf_range(0.5, 1.4)
+		strafe_dir = 1.0 if randf() < 0.5 else -1.0
+		if randf() < 0.2 and is_on_floor() and hop_timer <= 0.0:
+			hop_timer = 1.0
+			velocity.y = jump_speed * 0.75
+	if is_on_wall() or _ally_near(strafe_dir):
+		strafe_dir = -strafe_dir
+	_move(strafe_dir, _spd() * strafe_speed_mul)
+
+
+func _too_steep() -> bool:
+	if not is_instance_valid(player):
+		return false
+	var to := AutoAim.aim_point(player) - _muzzle_spawn()
+	var ang := rad_to_deg(atan2(absf(to.y), maxf(absf(to.x), 0.01)))
+	return ang > aim_max_angle * 0.85
+
+
+func _ally_near(dirx: float) -> bool:
+	for n in get_tree().get_nodes_in_group("enemy"):
+		if n == self or not (n is Node3D):
+			continue
+		var ox: float = (n as Node3D).global_position.x - global_position.x
+		if absf(ox) < ally_spacing and signf(ox) == signf(dirx) \
+				and absf((n as Node3D).global_position.y - global_position.y) < 1.5:
+			return true
+	return false
 
 
 func _tac_to_cover(delta: float, sees: bool, dist: float, dir: float) -> void:
@@ -151,8 +213,7 @@ func _tac_to_cover(delta: float, sees: bool, dist: float, dir: float) -> void:
 		tac = Tac.HOLD
 		tac_timer = randf_range(hold_time_min, hold_time_max)
 		return
-	_move(signf(dxc), move_speed * 1.35)
-	# fogo de cobertura enquanto recua (so se estiver a afastar-se do player)
+	_move(signf(dxc), _spd() * 1.35)
 	if sees and dist <= attack_range and signf(dxc) != dir and not _player_shielded():
 		_handle_fire(delta)
 
@@ -162,17 +223,14 @@ func _tac_hold(delta: float, sees: bool, dist: float, _dir: float) -> void:
 	shots_left = 0
 	tac_timer -= delta
 	if sees:
-		# o player mudou de posicao e o ponto ja nao esconde: reavalia
 		tac = Tac.OPEN
 		think_timer = 0.0
 		want_cover = true
 		return
-	# granada para tirar o player de tras da cobertura dele
 	_try_throw_grenade(dist, lost_timer < 2.5)
 	if tac_timer <= 0.0:
 		tac = Tac.PEEK
 		tac_timer = peek_time
-		# a espreitar ja pode disparar logo a rajada
 		cooldown = minf(cooldown, 0.15)
 
 
@@ -188,7 +246,7 @@ func _tac_peek(delta: float, sees: bool, dist: float, dir: float) -> void:
 		var before := shots_left
 		_handle_fire(delta)
 		if before > 0 and shots_left == 0:
-			cooldown = fire_cooldown * randf_range(0.75, 1.3)
+			cooldown = _next_cooldown()
 			tac = Tac.OPEN
 			think_timer = 0.0
 			want_cover = true
@@ -196,8 +254,7 @@ func _tac_peek(delta: float, sees: bool, dist: float, dir: float) -> void:
 	if tac_timer <= 0.0:
 		tac = Tac.OPEN
 		return
-	_move(dir, move_speed)
-	# muro baixo no caminho: salta por cima para ganhar linha de tiro
+	_move(dir, _spd())
 	if is_on_wall() and is_on_floor() and hop_timer <= 0.0:
 		hop_timer = 1.0
 		velocity.y = jump_speed
@@ -219,8 +276,7 @@ func _begin_cover() -> void:
 	shots_left = 0
 
 
-# Devolve o x do ponto mais proximo que (1) o player nao ve, (2) tem chao por baixo
-# e (3) se alcanca a pe sem atravessar paredes. NAN se nao houver.
+# x do ponto mais proximo que o player nao ve, com chao por baixo e alcancavel a pe.
 func _find_cover() -> float:
 	var ex := _ray_excludes()
 	var y := global_position.y
@@ -252,7 +308,6 @@ func _ray_excludes() -> Array[RID]:
 	var ex: Array[RID] = [get_rid()]
 	if player is CollisionObject3D:
 		ex.append((player as CollisionObject3D).get_rid())
-	# inimigos, barris e refens nao contam como cobertura
 	for grp in ["enemy", "explosive", "hostage"]:
 		for n in get_tree().get_nodes_in_group(grp):
 			if n != self and n is CollisionObject3D:
@@ -295,7 +350,6 @@ func _evasive_hop(dir: float) -> void:
 
 # ---------------------------------------------------------------- mira
 
-# Igual ao do enemy.gd, mas com antecipacao: aponta onde o player vai estar.
 func _aim_direction(spawn: Vector3) -> Vector3:
 	var fallback := Vector3(facing, 0.0, 0.0)
 	if not aim_at_player or not is_instance_valid(player):
@@ -314,7 +368,6 @@ func _aim_direction(spawn: Vector3) -> Vector3:
 	return to.normalized()
 
 
-# true se o domo do pulso eletrico engoliria o tiro
 func _player_shielded() -> bool:
 	if not is_instance_valid(player) or not player.has_method("shield_block_point"):
 		return false
@@ -330,7 +383,6 @@ func take_damage(amount: int) -> void:
 	if dead:
 		return
 	if state == State.COMBAT and float(health) / float(maxi(max_health, 1)) <= cover_health_frac:
-		# o raycast da procura corre no proximo tick de fisica, nao neste callback
 		want_cover = true
 
 
@@ -350,33 +402,41 @@ func _squad_call() -> void:
 		n._enter_alert(n.reaction_time + randf_range(0.0, 0.3))
 
 
-# Sensor de balas: Area3D a volta do corpo. Salta quando uma bala do player
-# entra no raio vindo do lado do player.
-func _build_sense() -> void:
-	sense = Area3D.new()
-	sense.collision_layer = 0
-	sense.collision_mask = 0xFFFFF
-	sense.monitorable = false
-	var cs := CollisionShape3D.new()
-	var sph := SphereShape3D.new()
-	sph.radius = 2.6
-	cs.shape = sph
-	cs.position = Vector3(0.0, 1.0, 0.0)
-	sense.add_child(cs)
-	add_child(sense)
-	sense.area_entered.connect(_on_sense_area)
+# Sensor por varrimento (sem depender de camadas de colisao): olha os filhos
+# da cena a ~20 Hz, so balas do player e granadas do player perto de mim.
+func _scan_threats(delta: float) -> void:
+	scan_timer -= delta
+	if scan_timer > 0.0 or state != State.COMBAT or dead:
+		return
+	scan_timer = scan_interval
+	var scene := get_tree().current_scene
+	if scene == null:
+		return
+	for n in scene.get_children():
+		if not (n is Node3D) or n == self:
+			continue
+		var p := (n as Node3D).global_position
+		if absf(p.x - global_position.x) > grenade_flee_radius:
+			continue
+		if n is Area3D and _is_player_bullet(n as Area3D):
+			_consider_bullet(n as Area3D)
+		elif n is RigidBody3D and _is_hostile_grenade(n):
+			_consider_grenade(n as Node3D)
 
 
-func _on_sense_area(area: Area3D) -> void:
-	if dead or state != State.COMBAT or tac == Tac.HOLD:
+func _consider_bullet(b: Area3D) -> void:
+	if dodge_timer > 0.0 or stun_timer > 0.0 or knock_timer > 0.0:
 		return
-	if dodge_timer > 0.0 or stun_timer > 0.0 or knock_timer > 0.0 or not is_on_floor():
+	if not is_on_floor() or tac == Tac.HOLD or not is_instance_valid(player):
 		return
-	if not _is_player_bullet(area) or not is_instance_valid(player):
+	var bp := b.global_position
+	var dx := bp.x - global_position.x
+	if absf(dx) > 4.2 or absf(dx) < 0.15:
+		return
+	if bp.y > global_position.y + 2.0 or bp.y < global_position.y - 0.2:
 		return
 	var side := signf(player.global_position.x - global_position.x)
-	var bside := signf(area.global_position.x - global_position.x)
-	if side != 0.0 and bside != side:
+	if side != 0.0 and signf(dx) != side:
 		return
 	if randf() > dodge_chance:
 		dodge_timer = 0.3
@@ -385,8 +445,28 @@ func _on_sense_area(area: Area3D) -> void:
 	velocity.y = jump_speed
 
 
+func _consider_grenade(g: Node3D) -> void:
+	var gx := g.global_position.x - global_position.x
+	if absf(g.global_position.y - global_position.y) > 4.0:
+		return
+	flee_timer = 1.2
+	flee_dir = -signf(gx) if gx != 0.0 else (1.0 if randf() < 0.5 else -1.0)
+	if absf(gx) < 2.5 and is_on_floor() and hop_timer <= 0.0:
+		hop_timer = 1.0
+		velocity.y = jump_speed * 0.8
+
+
 func _is_player_bullet(area: Area3D) -> bool:
 	if area.is_in_group("player_bullet"):
 		return true
 	var s: Script = area.get_script()
 	return s != null and s.resource_path.ends_with("/bullet/bullet.gd")
+
+
+func _is_hostile_grenade(n: Node) -> bool:
+	var s: Script = n.get_script()
+	if s == null or not s.resource_path.ends_with("/grenade.gd"):
+		return false
+	if "source" in n:
+		return n.source != Explosion.ENEMY
+	return true
