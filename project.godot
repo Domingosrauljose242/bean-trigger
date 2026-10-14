@@ -11,9 +11,14 @@ config_version=5
 [application]
 
 config/name="bean-trigger"
-run/main_scene="res://scenes/levels/level_brutal_complex.tscn"
+run/main_scene="res://scenes/ui/main_menu.tscn"
+config/quit_on_go_back=false
 config/features=PackedStringArray("4.6", "Mobile")
 config/icon="res://icon.svg"
+
+[autoload]
+
+GameFlow="*res://scripts/ui/game_flow.gd"
 
 [display]
 

@@ -1,32 +1,38 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dp6nggyh6cuwl"]
 
-[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="player"]
-[ext_resource type="PackedScene" path="res://scenes/ui/touch_controls.tscn" id="touch"]
+[ext_resource type="Script" uid="uid://c7qg563qf4k82" path="res://scripts/weapons/weapon_data.gd" id="2_8nmkg"]
+[ext_resource type="Resource" uid="uid://cc6u1d6arsryg" path="res://resources/weapons/magnum.tres" id="3_fxq0r"]
+[ext_resource type="Resource" path="res://resources/weapons/pistol.tres" id="4_1lge7"]
+[ext_resource type="Resource" uid="uid://cm0bg6t3gor76" path="res://resources/weapons/shotgun.tres" id="5_u6v16"]
+[ext_resource type="Resource" uid="uid://dwisfcxncxrp" path="res://resources/weapons/sniper.tres" id="6_gejm3"]
+[ext_resource type="Resource" uid="uid://dgtbmxueshy2u" path="res://resources/weapons/smg.tres" id="7_tf2wd"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/ammo_pickup.tscn" id="ammo"]
+[ext_resource type="PackedScene" path="res://scenes/props/barrel.tscn" id="barrel"]
+[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_bomber.tscn" id="bomber"]
+[ext_resource type="Script" uid="uid://dbjwbfnfirusk" path="res://scripts/player/camera_follow.gd" id="camera_follow"]
+[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_detonator.tscn" id="detonator"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/explosive_pickup.tscn" id="dynamite"]
 [ext_resource type="PackedScene" path="res://scenes/game_manager.tscn" id="game"]
-[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="hud"]
-[ext_resource type="PackedScene" path="res://scenes/ui/weapon_hud.tscn" id="weapon_hud"]
-[ext_resource type="Script" path="res://scripts/player/camera_follow.gd" id="camera_follow"]
-[ext_resource type="Script" path="res://scripts/fx/warmup.gd" id="warmup"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/grenade_pickup.tscn" id="grenade_pickup"]
+[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_grenadier.tscn" id="grenadier"]
 [ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_gunner.tscn" id="gunner"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/health_pickup.tscn" id="health"]
+[ext_resource type="PackedScene" path="res://scenes/hostage/hostage.tscn" id="hostage"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="hud"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/magnum_pickup.tscn" id="magnum_pickup"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="player"]
+[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_ramrunner.tscn" id="ramrunner"]
 [ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_rusher.tscn" id="rusher"]
 [ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_sentinel.tscn" id="sentinel"]
-[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_grenadier.tscn" id="grenadier"]
-[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_sniper.tscn" id="sniper_enemy"]
-[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_tactician.tscn" id="tactician"]
-[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_bomber.tscn" id="bomber"]
-[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_detonator.tscn" id="detonator"]
-[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_ramrunner.tscn" id="ramrunner"]
-[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_showman.tscn" id="showman"]
-[ext_resource type="PackedScene" path="res://scenes/props/barrel.tscn" id="barrel"]
-[ext_resource type="PackedScene" path="res://scenes/hostage/hostage.tscn" id="hostage"]
-[ext_resource type="PackedScene" path="res://scenes/pickups/health_pickup.tscn" id="health"]
-[ext_resource type="PackedScene" path="res://scenes/pickups/ammo_pickup.tscn" id="ammo"]
-[ext_resource type="PackedScene" path="res://scenes/pickups/explosive_pickup.tscn" id="dynamite"]
-[ext_resource type="PackedScene" path="res://scenes/pickups/grenade_pickup.tscn" id="grenade_pickup"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/shotgun_pickup.tscn" id="shotgun_pickup"]
+[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_showman.tscn" id="showman"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/smg_pickup.tscn" id="smg_pickup"]
-[ext_resource type="PackedScene" path="res://scenes/pickups/magnum_pickup.tscn" id="magnum_pickup"]
+[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_sniper.tscn" id="sniper_enemy"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/sniper_pickup.tscn" id="sniper_pickup"]
+[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_tactician.tscn" id="tactician"]
+[ext_resource type="PackedScene" uid="uid://ce18mydem7ehq" path="res://scenes/ui/touch_controls.tscn" id="touch"]
+[ext_resource type="Script" uid="uid://dmqxspumrd4s2" path="res://scripts/fx/warmup.gd" id="warmup"]
+[ext_resource type="PackedScene" path="res://scenes/ui/weapon_hud.tscn" id="weapon_hud"]
 
 [sub_resource type="Environment" id="Environment_brutal"]
 background_mode = 1
@@ -35,17 +41,15 @@ ambient_light_source = 2
 ambient_light_color = Color(1, 0.86, 0.72, 1)
 ambient_light_energy = 0.52
 
+[sub_resource type="BoxShape3D" id="Shape_floor_14"]
+size = Vector3(14, 1, 6)
+
 [sub_resource type="StandardMaterial3D" id="Mat_floor"]
 albedo_color = Color(0.09, 0.095, 0.11, 1)
 
-[sub_resource type="StandardMaterial3D" id="Mat_wall"]
-albedo_color = Color(0.34, 0.13, 0.18, 1)
-
-[sub_resource type="StandardMaterial3D" id="Mat_platform"]
-albedo_color = Color(0.08, 0.16, 0.15, 1)
-
-[sub_resource type="StandardMaterial3D" id="Mat_roof"]
-albedo_color = Color(0.17, 0.24, 0.18, 1)
+[sub_resource type="BoxMesh" id="Mesh_floor_14"]
+material = SubResource("Mat_floor")
+size = Vector3(14, 1, 6)
 
 [sub_resource type="BoxShape3D" id="Shape_floor_8"]
 size = Vector3(8, 1, 6)
@@ -53,13 +57,6 @@ size = Vector3(8, 1, 6)
 [sub_resource type="BoxMesh" id="Mesh_floor_8"]
 material = SubResource("Mat_floor")
 size = Vector3(8, 1, 6)
-
-[sub_resource type="BoxShape3D" id="Shape_floor_14"]
-size = Vector3(14, 1, 6)
-
-[sub_resource type="BoxMesh" id="Mesh_floor_14"]
-material = SubResource("Mat_floor")
-size = Vector3(14, 1, 6)
 
 [sub_resource type="BoxShape3D" id="Shape_floor_16"]
 size = Vector3(16, 1, 6)
@@ -75,8 +72,21 @@ size = Vector3(28, 1, 6)
 material = SubResource("Mat_floor")
 size = Vector3(28, 1, 6)
 
+[sub_resource type="BoxShape3D" id="Shape_wall"]
+size = Vector3(0.6, 8, 6)
+
+[sub_resource type="StandardMaterial3D" id="Mat_wall"]
+albedo_color = Color(0.34, 0.13, 0.18, 1)
+
+[sub_resource type="BoxMesh" id="Mesh_wall"]
+material = SubResource("Mat_wall")
+size = Vector3(0.6, 8, 6)
+
 [sub_resource type="BoxShape3D" id="Shape_platform_4"]
 size = Vector3(4, 0.4, 6)
+
+[sub_resource type="StandardMaterial3D" id="Mat_platform"]
+albedo_color = Color(0.08, 0.16, 0.15, 1)
 
 [sub_resource type="BoxMesh" id="Mesh_platform_4"]
 material = SubResource("Mat_platform")
@@ -103,12 +113,15 @@ size = Vector3(0.55, 3.5, 6)
 material = SubResource("Mat_wall")
 size = Vector3(0.55, 3.5, 6)
 
-[sub_resource type="BoxShape3D" id="Shape_wall"]
-size = Vector3(0.6, 8, 6)
+[sub_resource type="BoxShape3D" id="Shape_roof_12"]
+size = Vector3(12, 0.4, 6)
 
-[sub_resource type="BoxMesh" id="Mesh_wall"]
-material = SubResource("Mat_wall")
-size = Vector3(0.6, 8, 6)
+[sub_resource type="StandardMaterial3D" id="Mat_roof"]
+albedo_color = Color(0.17, 0.24, 0.18, 1)
+
+[sub_resource type="BoxMesh" id="Mesh_roof_12"]
+material = SubResource("Mat_roof")
+size = Vector3(12, 0.4, 6)
 
 [sub_resource type="BoxShape3D" id="Shape_nest"]
 size = Vector3(1.4, 5.5, 6)
@@ -117,460 +130,568 @@ size = Vector3(1.4, 5.5, 6)
 material = SubResource("Mat_platform")
 size = Vector3(1.4, 5.5, 6)
 
-[sub_resource type="BoxShape3D" id="Shape_roof_12"]
-size = Vector3(12, 0.4, 6)
+[node name="LevelBrutalComplex" type="Node3D" unique_id=1739928672]
 
-[sub_resource type="BoxMesh" id="Mesh_roof_12"]
-material = SubResource("Mat_roof")
-size = Vector3(12, 0.4, 6)
-
-[node name="LevelBrutalComplex" type="Node3D"]
-
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=257636245]
 environment = SubResource("Environment_brutal")
 
-[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1803086474]
 transform = Transform3D(0.8, -0.5, 0.33, 0, 0.55, 0.83, -0.6, -0.66, 0.44, 0, 5, 0)
 shadow_enabled = true
 
-[node name="StartFloor" type="StaticBody3D" parent="."]
+[node name="StartFloor" type="StaticBody3D" parent="." unique_id=1016014215]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, -0.5, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="StartFloor"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="StartFloor" unique_id=1216301070]
 shape = SubResource("Shape_floor_14")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="StartFloor"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="StartFloor" unique_id=1547884740]
 mesh = SubResource("Mesh_floor_14")
 
-[node name="BridgeFloor" type="StaticBody3D" parent="."]
+[node name="BridgeFloor" type="StaticBody3D" parent="." unique_id=887825131]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, -0.5, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="BridgeFloor"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="BridgeFloor" unique_id=1605609139]
 shape = SubResource("Shape_floor_8")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="BridgeFloor"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="BridgeFloor" unique_id=260242194]
 mesh = SubResource("Mesh_floor_8")
 
-[node name="GauntletFloor" type="StaticBody3D" parent="."]
+[node name="GauntletFloor" type="StaticBody3D" parent="." unique_id=2146465969]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, -0.5, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="GauntletFloor"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="GauntletFloor" unique_id=1142735609]
 shape = SubResource("Shape_floor_16")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="GauntletFloor"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="GauntletFloor" unique_id=52803298]
 mesh = SubResource("Mesh_floor_16")
 
-[node name="PrisonFloor" type="StaticBody3D" parent="."]
+[node name="PrisonFloor" type="StaticBody3D" parent="." unique_id=923043985]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, -0.5, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="PrisonFloor"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PrisonFloor" unique_id=1264896835]
 shape = SubResource("Shape_floor_14")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="PrisonFloor"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="PrisonFloor" unique_id=1561243062]
 mesh = SubResource("Mesh_floor_14")
 
-[node name="VerticalFloor" type="StaticBody3D" parent="."]
+[node name="VerticalFloor" type="StaticBody3D" parent="." unique_id=1744186331]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44, -0.5, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="VerticalFloor"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="VerticalFloor" unique_id=2051601796]
 shape = SubResource("Shape_floor_14")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="VerticalFloor"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="VerticalFloor" unique_id=1341746881]
 mesh = SubResource("Mesh_floor_14")
 
-[node name="FinalFloor" type="StaticBody3D" parent="."]
+[node name="FinalFloor" type="StaticBody3D" parent="." unique_id=1983624602]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68, -0.5, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="FinalFloor"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="FinalFloor" unique_id=808800092]
 shape = SubResource("Shape_floor_28")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="FinalFloor"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="FinalFloor" unique_id=42527121]
 mesh = SubResource("Mesh_floor_28")
 
-[node name="WallLeft" type="StaticBody3D" parent="."]
+[node name="WallLeft" type="StaticBody3D" parent="." unique_id=1836449548]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23, 4, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="WallLeft"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallLeft" unique_id=1330950692]
 shape = SubResource("Shape_wall")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="WallLeft"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="WallLeft" unique_id=1228208042]
 mesh = SubResource("Mesh_wall")
 
-[node name="WallRight" type="StaticBody3D" parent="."]
+[node name="WallRight" type="StaticBody3D" parent="." unique_id=1436885408]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 84, 4, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="WallRight"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallRight" unique_id=129574770]
 shape = SubResource("Shape_wall")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="WallRight"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="WallRight" unique_id=1198305022]
 mesh = SubResource("Mesh_wall")
 
-[node name="IntroPlatform" type="StaticBody3D" parent="."]
+[node name="IntroPlatform" type="StaticBody3D" parent="." unique_id=697612463]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 2.4, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="IntroPlatform"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="IntroPlatform" unique_id=1692680280]
 shape = SubResource("Shape_platform_4")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="IntroPlatform"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="IntroPlatform" unique_id=1138900958]
 mesh = SubResource("Mesh_platform_4")
 
-[node name="ChokePlatform" type="StaticBody3D" parent="."]
+[node name="ChokePlatform" type="StaticBody3D" parent="." unique_id=1642532908]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 3.4, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="ChokePlatform"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ChokePlatform" unique_id=713773636]
 shape = SubResource("Shape_platform_6")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="ChokePlatform"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="ChokePlatform" unique_id=611067722]
 mesh = SubResource("Mesh_platform_6")
 
-[node name="GauntletHigh" type="StaticBody3D" parent="."]
+[node name="GauntletHigh" type="StaticBody3D" parent="." unique_id=1393525835]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 4.8, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="GauntletHigh"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="GauntletHigh" unique_id=1824037276]
 shape = SubResource("Shape_platform_6")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="GauntletHigh"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="GauntletHigh" unique_id=103807522]
 mesh = SubResource("Mesh_platform_6")
 
-[node name="PrisonRoof" type="StaticBody3D" parent="."]
+[node name="PrisonRoof" type="StaticBody3D" parent="." unique_id=224612783]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 5.8, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="PrisonRoof"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PrisonRoof" unique_id=608608008]
 shape = SubResource("Shape_platform_8")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="PrisonRoof"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="PrisonRoof" unique_id=1972237052]
 mesh = SubResource("Mesh_platform_8")
 
-[node name="VerticalStepA" type="StaticBody3D" parent="."]
+[node name="VerticalStepA" type="StaticBody3D" parent="." unique_id=1023461155]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 2.4, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="VerticalStepA"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="VerticalStepA" unique_id=112758438]
 shape = SubResource("Shape_platform_4")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="VerticalStepA"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="VerticalStepA" unique_id=185566645]
 mesh = SubResource("Mesh_platform_4")
 
-[node name="VerticalStepB" type="StaticBody3D" parent="."]
+[node name="VerticalStepB" type="StaticBody3D" parent="." unique_id=1914138355]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 4.2, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="VerticalStepB"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="VerticalStepB" unique_id=1249304992]
 shape = SubResource("Shape_platform_4")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="VerticalStepB"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="VerticalStepB" unique_id=1163529124]
 mesh = SubResource("Mesh_platform_4")
 
-[node name="VerticalStepC" type="StaticBody3D" parent="."]
+[node name="VerticalStepC" type="StaticBody3D" parent="." unique_id=454706042]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 6, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="VerticalStepC"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="VerticalStepC" unique_id=1650083544]
 shape = SubResource("Shape_platform_4")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="VerticalStepC"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="VerticalStepC" unique_id=1678129629]
 mesh = SubResource("Mesh_platform_4")
 
-[node name="FinalLeftHigh" type="StaticBody3D" parent="."]
+[node name="FinalLeftHigh" type="StaticBody3D" parent="." unique_id=1456710337]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 3.5, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="FinalLeftHigh"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="FinalLeftHigh" unique_id=1774390522]
 shape = SubResource("Shape_platform_6")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="FinalLeftHigh"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="FinalLeftHigh" unique_id=946099953]
 mesh = SubResource("Mesh_platform_6")
 
-[node name="FinalCenterHigh" type="StaticBody3D" parent="."]
+[node name="FinalCenterHigh" type="StaticBody3D" parent="." unique_id=126762579]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68, 5.3, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="FinalCenterHigh"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="FinalCenterHigh" unique_id=302489588]
 shape = SubResource("Shape_platform_8")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="FinalCenterHigh"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="FinalCenterHigh" unique_id=852675859]
 mesh = SubResource("Mesh_platform_8")
 
-[node name="FinalRightHigh" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 76, 3.5, 0)
+[node name="FinalRightHigh" type="StaticBody3D" parent="." unique_id=1233837257]
+transform = Transform3D(0.7373651, 0, 0, 0, 1, 0, 0, 0, 1, 77.17231, 3.5, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="FinalRightHigh"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="FinalRightHigh" unique_id=1078230883]
 shape = SubResource("Shape_platform_6")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="FinalRightHigh"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="FinalRightHigh" unique_id=164030527]
 mesh = SubResource("Mesh_platform_6")
 
-[node name="CoverGauntletA" type="StaticBody3D" parent="."]
+[node name="CoverGauntletA" type="StaticBody3D" parent="." unique_id=966595109]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 1.75, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="CoverGauntletA"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="CoverGauntletA" unique_id=1465037055]
 shape = SubResource("Shape_cover")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="CoverGauntletA"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="CoverGauntletA" unique_id=87619237]
 mesh = SubResource("Mesh_cover")
 
-[node name="CoverGauntletB" type="StaticBody3D" parent="."]
+[node name="CoverGauntletB" type="StaticBody3D" parent="." unique_id=291952254]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 1.75, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="CoverGauntletB"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="CoverGauntletB" unique_id=1748754929]
 shape = SubResource("Shape_cover")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="CoverGauntletB"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="CoverGauntletB" unique_id=781769306]
 mesh = SubResource("Mesh_cover")
 
-[node name="CoverPrisonLeft" type="StaticBody3D" parent="."]
+[node name="CoverPrisonLeft" type="StaticBody3D" parent="." unique_id=899711579]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.5, 1.75, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="CoverPrisonLeft"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="CoverPrisonLeft" unique_id=1744742030]
 shape = SubResource("Shape_cover")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="CoverPrisonLeft"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="CoverPrisonLeft" unique_id=1309307552]
 mesh = SubResource("Mesh_cover")
 
-[node name="CoverPrisonRight" type="StaticBody3D" parent="."]
+[node name="CoverPrisonRight" type="StaticBody3D" parent="." unique_id=567765734]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.5, 1.75, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="CoverPrisonRight"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="CoverPrisonRight" unique_id=802560914]
 shape = SubResource("Shape_cover")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="CoverPrisonRight"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="CoverPrisonRight" unique_id=1036680246]
 mesh = SubResource("Mesh_cover")
 
-[node name="CoverFinalLeft" type="StaticBody3D" parent="."]
+[node name="CoverFinalLeft" type="StaticBody3D" parent="." unique_id=655111292]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58, 1.75, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="CoverFinalLeft"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="CoverFinalLeft" unique_id=89867506]
 shape = SubResource("Shape_cover")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="CoverFinalLeft"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="CoverFinalLeft" unique_id=1963650975]
 mesh = SubResource("Mesh_cover")
 
-[node name="CoverFinalRight" type="StaticBody3D" parent="."]
+[node name="CoverFinalRight" type="StaticBody3D" parent="." unique_id=1345758640]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72, 1.75, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="CoverFinalRight"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="CoverFinalRight" unique_id=1727490952]
 shape = SubResource("Shape_cover")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="CoverFinalRight"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="CoverFinalRight" unique_id=266333449]
 mesh = SubResource("Mesh_cover")
 
-[node name="FinalRoof" type="StaticBody3D" parent="."]
+[node name="FinalRoof" type="StaticBody3D" parent="." unique_id=2079752447]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68, 8.3, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="FinalRoof"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="FinalRoof" unique_id=1022761561]
 shape = SubResource("Shape_roof_12")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="FinalRoof"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="FinalRoof" unique_id=690673930]
 mesh = SubResource("Mesh_roof_12")
 
-[node name="SniperNestLeft" type="StaticBody3D" parent="."]
+[node name="SniperNestLeft" type="StaticBody3D" parent="." unique_id=1763983962]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56, 2.75, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="SniperNestLeft"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SniperNestLeft" unique_id=1852682878]
 shape = SubResource("Shape_nest")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="SniperNestLeft"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="SniperNestLeft" unique_id=1219510124]
 mesh = SubResource("Mesh_nest")
 
-[node name="SniperNestRight" type="StaticBody3D" parent="."]
+[node name="SniperNestRight" type="StaticBody3D" parent="." unique_id=1030138891]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80, 2.75, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="SniperNestRight"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SniperNestRight" unique_id=688303796]
 shape = SubResource("Shape_nest")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="SniperNestRight"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="SniperNestRight" unique_id=180251931]
 mesh = SubResource("Mesh_nest")
 
-[node name="Player" parent="." instance=ExtResource("player")]
+[node name="Player" parent="." unique_id=852602173 instance=ExtResource("player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 1, 0)
+max_health = 30
+starting_extra_weapons = Array[ExtResource("2_8nmkg")]([ExtResource("3_fxq0r"), ExtResource("4_1lge7"), ExtResource("5_u6v16"), ExtResource("6_gejm3"), ExtResource("7_tf2wd")])
 
-[node name="CameraRig" type="Node3D" parent="." node_paths=PackedStringArray("target")]
+[node name="CameraRig" type="Node3D" parent="." unique_id=2046534623 node_paths=PackedStringArray("target")]
 script = ExtResource("camera_follow")
 target = NodePath("../Player")
 
-[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+[node name="Camera3D" type="Camera3D" parent="CameraRig" unique_id=345768927]
 transform = Transform3D(1, 0, 0, 0, 0.9962, 0.0872, 0, -0.0872, 0.9962, 0, 2, 10)
 current = true
 
-[node name="TouchControls" parent="." instance=ExtResource("touch")]
+[node name="TouchControls" parent="." unique_id=215673512 instance=ExtResource("touch")]
 
-[node name="GameManager" parent="." instance=ExtResource("game")]
+[node name="GameManager" parent="." unique_id=2070309694 instance=ExtResource("game")]
 
-[node name="HUD" parent="." instance=ExtResource("hud")]
+[node name="HUD" parent="." unique_id=449194405 instance=ExtResource("hud")]
 
-[node name="WeaponHUD" parent="." instance=ExtResource("weapon_hud")]
+[node name="WeaponHUD" parent="." unique_id=1645923024 instance=ExtResource("weapon_hud")]
 
-[node name="Warmup" type="Node" parent="."]
+[node name="Warmup" type="Node" parent="." unique_id=1722559555]
 script = ExtResource("warmup")
 
-[node name="ShotgunPickupStart" parent="." instance=ExtResource("shotgun_pickup")]
+[node name="ShotgunPickupStart" parent="." unique_id=1752901268 instance=ExtResource("shotgun_pickup")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.5, 1, 0)
 
-[node name="AmmoStart" parent="." instance=ExtResource("ammo")]
+[node name="AmmoStart" parent="." unique_id=1896056494 instance=ExtResource("ammo")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 1, 0)
 
-[node name="SmgPickupIntro" parent="." instance=ExtResource("smg_pickup")]
+[node name="SmgPickupIntro" parent="." unique_id=1816255448 instance=ExtResource("smg_pickup")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.5, 3.3, 0)
 
-[node name="MagnumPickupPrison" parent="." instance=ExtResource("magnum_pickup")]
+[node name="MagnumPickupPrison" parent="." unique_id=1655730043 instance=ExtResource("magnum_pickup")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 1, 0)
 
-[node name="SniperPickupVertical" parent="." instance=ExtResource("sniper_pickup")]
+[node name="SniperPickupVertical" parent="." unique_id=1576844886 instance=ExtResource("sniper_pickup")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 5.1, 0)
 
-[node name="HealthGauntlet" parent="." instance=ExtResource("health")]
+[node name="HealthGauntlet" parent="." unique_id=263392697 instance=ExtResource("health")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 1, 0)
 
-[node name="HealthVertical" parent="." instance=ExtResource("health")]
+[node name="HealthVertical" parent="." unique_id=1837194821 instance=ExtResource("health")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 3.3, 0)
 
-[node name="HealthFinalHigh" parent="." instance=ExtResource("health")]
+[node name="HealthFinalHigh" parent="." unique_id=651317926 instance=ExtResource("health")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 66, 6.2, 0)
 
-[node name="AmmoPrison" parent="." instance=ExtResource("ammo")]
+[node name="AmmoPrison" parent="." unique_id=1827351727 instance=ExtResource("ammo")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 1, 0)
 
-[node name="AmmoVertical" parent="." instance=ExtResource("ammo")]
+[node name="AmmoVertical" parent="." unique_id=748483320 instance=ExtResource("ammo")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49, 1, 0)
 
-[node name="AmmoFinal" parent="." instance=ExtResource("ammo")]
+[node name="AmmoFinal" parent="." unique_id=1294435588 instance=ExtResource("ammo")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 55, 1, 0)
 
-[node name="DynamiteChoke" parent="." instance=ExtResource("dynamite")]
+[node name="DynamiteChoke" parent="." unique_id=1329705499 instance=ExtResource("dynamite")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 1, 0)
 
-[node name="GrenadePrison" parent="." instance=ExtResource("grenade_pickup")]
+[node name="GrenadePrison" parent="." unique_id=108707969 instance=ExtResource("grenade_pickup")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.8, 1, 0)
 
-[node name="DynamiteFinal" parent="." instance=ExtResource("dynamite")]
+[node name="DynamiteFinal" parent="." unique_id=768837050 instance=ExtResource("dynamite")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 70, 1, 0)
 
-[node name="HostagePrison" parent="." instance=ExtResource("hostage")]
+[node name="HostagePrison" parent="." unique_id=968894091 instance=ExtResource("hostage")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0.9, 0)
 
-[node name="BarrelIntroA" parent="." instance=ExtResource("barrel")]
+[node name="BarrelIntroA" parent="." unique_id=1471572510 instance=ExtResource("barrel")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.4, 0.5, 0)
 
-[node name="BarrelIntroB" parent="." instance=ExtResource("barrel")]
+[node name="BarrelIntroB" parent="." unique_id=31319700 instance=ExtResource("barrel")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.9, 0.5, 0)
 
-[node name="BarrelBridge" parent="." instance=ExtResource("barrel")]
+[node name="BarrelBridge" parent="." unique_id=561549877 instance=ExtResource("barrel")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0.5, 0)
 
-[node name="BarrelPrisonLeft" parent="." instance=ExtResource("barrel")]
+[node name="BarrelPrisonLeft" parent="." unique_id=1018858448 instance=ExtResource("barrel")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.5, 0.5, 0)
 
-[node name="BarrelPrisonRight" parent="." instance=ExtResource("barrel")]
+[node name="BarrelPrisonRight" parent="." unique_id=1662604544 instance=ExtResource("barrel")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.5, 0.5, 0)
 
-[node name="BarrelVerticalA" parent="." instance=ExtResource("barrel")]
+[node name="BarrelVerticalA" parent="." unique_id=421931778 instance=ExtResource("barrel")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.3, 0.5, 0)
 
-[node name="BarrelVerticalB" parent="." instance=ExtResource("barrel")]
+[node name="BarrelVerticalB" parent="." unique_id=1015445284 instance=ExtResource("barrel")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.4, 4.9, 0)
 
-[node name="BarrelFinalA" parent="." instance=ExtResource("barrel")]
+[node name="BarrelFinalA" parent="." unique_id=61609779 instance=ExtResource("barrel")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 62, 0.5, 0)
 
-[node name="BarrelFinalB" parent="." instance=ExtResource("barrel")]
+[node name="BarrelFinalB" parent="." unique_id=65703790 instance=ExtResource("barrel")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65, 0.5, 0)
 
-[node name="BarrelFinalC" parent="." instance=ExtResource("barrel")]
+[node name="BarrelFinalC" parent="." unique_id=365656589 instance=ExtResource("barrel")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 71, 0.5, 0)
 
-[node name="BarrelFinalD" parent="." instance=ExtResource("barrel")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 0.5, 0)
+[node name="BarrelFinalD" parent="." unique_id=999468350 instance=ExtResource("barrel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74.36512, 0.5, 0)
 
-[node name="IntroRusher" parent="." instance=ExtResource("rusher")]
+[node name="IntroRusher" parent="." unique_id=769008929 instance=ExtResource("rusher")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 1, 0)
 
-[node name="IntroGunner" parent="." instance=ExtResource("gunner")]
+[node name="IntroGunner" parent="." unique_id=915030611 instance=ExtResource("gunner")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.2, 1, 0)
 
-[node name="IntroBomber" parent="." instance=ExtResource("bomber")]
+[node name="IntroBomber" parent="." unique_id=1404910679 instance=ExtResource("bomber")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.5, 1, 0)
+charge_speed = 4.6
+trigger_range = 2.6
+fuse_time = 1.1
+fuse_speed_mul = 1.15
+blast_radius = 3.0
+blast_damage = 3
+chain_delay = 0.1
+jump_speed = 7.0
+dynamite_pickup_path = "res://scenes/pickups/explosive_pickup.tscn"
 
-[node name="BridgeGrenadier" parent="." instance=ExtResource("grenadier")]
+[node name="BridgeGrenadier" parent="." unique_id=1205648933 instance=ExtResource("grenadier")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 4.6, 0)
 
-[node name="GauntletSentinel" parent="." instance=ExtResource("sentinel")]
+[node name="GauntletSentinel" parent="." unique_id=161191781 instance=ExtResource("sentinel")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 1, 0)
 patrol_distance = 5.0
 
-[node name="GauntletRamrunner" parent="." instance=ExtResource("ramrunner")]
+[node name="GauntletRamrunner" parent="." unique_id=721408183 instance=ExtResource("ramrunner")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 1, 0)
 
-[node name="GauntletCoverGunner" parent="." instance=ExtResource("gunner")]
+[node name="GauntletCoverGunner" parent="." unique_id=2125082507 instance=ExtResource("gunner")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.5, 1, 0)
 
-[node name="GauntletHighSniper" parent="." instance=ExtResource("sniper_enemy")]
+[node name="GauntletHighSniper" parent="." unique_id=1581216397 instance=ExtResource("sniper_enemy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 5.8, 0)
 
-[node name="PrisonLeftGunner" parent="." instance=ExtResource("gunner")]
+[node name="GauntletHighSniper2" parent="." unique_id=1211768123 instance=ExtResource("sniper_enemy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.592121, 4.4959593, 0)
+
+[node name="PrisonLeftGunner" parent="." unique_id=390076227 instance=ExtResource("gunner")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 1, 0)
 
-[node name="PrisonRightGunner" parent="." instance=ExtResource("gunner")]
+[node name="PrisonRightGunner" parent="." unique_id=1211618316 instance=ExtResource("gunner")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33, 1, 0)
 
-[node name="PrisonRoofShowman" parent="." instance=ExtResource("showman")]
+[node name="PrisonRoofShowman" parent="." unique_id=289454951 instance=ExtResource("showman")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 6.8, 0)
 
-[node name="PrisonGrenadier" parent="." instance=ExtResource("grenadier")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.5, 1, 0)
+[node name="PrisonGrenadier" parent="." unique_id=1028220193 instance=ExtResource("grenadier")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.506348, 2.2426577, 0)
 
-[node name="PrisonExitSniper" parent="." instance=ExtResource("sniper_enemy")]
+[node name="PrisonExitSniper" parent="." unique_id=1209441587 instance=ExtResource("sniper_enemy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37, 1, 0)
 
-[node name="VerticalDetonator" parent="." instance=ExtResource("detonator")]
+[node name="VerticalDetonator" parent="." unique_id=2097802405 instance=ExtResource("detonator")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 1, 0)
 
-[node name="VerticalRamrunner" parent="." instance=ExtResource("ramrunner")]
+[node name="VerticalRamrunner" parent="." unique_id=1088881238 instance=ExtResource("ramrunner")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 5.1, 0)
 
-[node name="VerticalBomber" parent="." instance=ExtResource("bomber")]
+[node name="VerticalBomber" parent="." unique_id=757889277 instance=ExtResource("bomber")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 7, 0)
+charge_speed = 4.6
+trigger_range = 2.6
+fuse_time = 1.1
+fuse_speed_mul = 1.15
+blast_radius = 3.0
+blast_damage = 3
+chain_delay = 0.1
+jump_speed = 7.0
+dynamite_pickup_path = "res://scenes/pickups/explosive_pickup.tscn"
 
-[node name="VerticalSniper" parent="." instance=ExtResource("sniper_enemy")]
+[node name="VerticalSniper" parent="." unique_id=459321601 instance=ExtResource("sniper_enemy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51, 7, 0)
 
-[node name="FinalDetonatorLeft" parent="." instance=ExtResource("detonator")]
+[node name="FinalDetonatorLeft" parent="." unique_id=1568196634 instance=ExtResource("detonator")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 55.5, 1, 0)
 
-[node name="FinalNestSniperLeft" parent="." instance=ExtResource("sniper_enemy")]
+[node name="FinalNestSniperLeft" parent="." unique_id=1359882572 instance=ExtResource("sniper_enemy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56, 6.4, 0)
 
-[node name="FinalRamrunnerLeft" parent="." instance=ExtResource("ramrunner")]
+[node name="FinalRamrunnerLeft" parent="." unique_id=1232227323 instance=ExtResource("ramrunner")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59, 1, 0)
 
-[node name="FinalTacticianLeft" parent="." instance=ExtResource("tactician")]
+[node name="FinalTacticianLeft" parent="." unique_id=689414865 instance=ExtResource("tactician")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61, 1, 0)
+lead_aim = true
 call_radius = 12.0
 dodge_chance = 0.85
+dodge_cooldown = 1.1
+jump_speed = 7.5
+cover_radius = 6.0
+cover_health_frac = 0.67
+cover_after_burst = 0.35
+hold_time_min = 0.7
+hold_time_max = 1.4
+peek_time = 1.6
+panic_range = 2.4
+strafe_speed_mul = 0.75
+rage_health_frac = 0.5
 rage_cooldown_mul = 0.55
+rage_speed_mul = 1.3
+grenade_flee_radius = 6.0
+ally_spacing = 1.3
+scan_interval = 0.05
 
-[node name="FinalGrenadierLeft" parent="." instance=ExtResource("grenadier")]
+[node name="FinalGrenadierLeft" parent="." unique_id=1637494598 instance=ExtResource("grenadier")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64, 1, 0)
 
-[node name="FinalShowman" parent="." instance=ExtResource("showman")]
+[node name="FinalShowman" parent="." unique_id=2025681991 instance=ExtResource("showman")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68, 1, 0)
 volley_bullets = 7
 volley_spread_degrees = 64.0
 
-[node name="FinalTacticianHigh" parent="." instance=ExtResource("tactician")]
+[node name="FinalTacticianHigh" parent="." unique_id=2048371819 instance=ExtResource("tactician")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 69, 6.2, 0)
+lead_aim = true
 call_radius = 12.0
 dodge_chance = 0.9
+dodge_cooldown = 1.1
+jump_speed = 7.5
+cover_radius = 6.0
+cover_health_frac = 0.67
+cover_after_burst = 0.35
+hold_time_min = 0.7
+hold_time_max = 1.4
+peek_time = 1.6
+panic_range = 2.4
+strafe_speed_mul = 0.75
+rage_health_frac = 0.5
 rage_cooldown_mul = 0.5
+rage_speed_mul = 1.3
+grenade_flee_radius = 6.0
+ally_spacing = 1.3
+scan_interval = 0.05
 
-[node name="FinalGrenadierRight" parent="." instance=ExtResource("grenadier")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 1, 0)
+[node name="FinalTacticianHigh2" parent="." unique_id=1203035935 instance=ExtResource("tactician")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40.527943, 3.5182543, 0)
+lead_aim = true
+call_radius = 12.0
+dodge_chance = 0.9
+dodge_cooldown = 1.1
+jump_speed = 7.5
+cover_radius = 6.0
+cover_health_frac = 0.67
+cover_after_burst = 0.35
+hold_time_min = 0.7
+hold_time_max = 1.4
+peek_time = 1.6
+panic_range = 2.4
+strafe_speed_mul = 0.75
+rage_health_frac = 0.5
+rage_cooldown_mul = 0.5
+rage_speed_mul = 1.3
+grenade_flee_radius = 6.0
+ally_spacing = 1.3
+scan_interval = 0.05
 
-[node name="FinalRamrunnerRight" parent="." instance=ExtResource("ramrunner")]
+[node name="FinalTacticianHigh3" parent="." unique_id=41538673 instance=ExtResource("tactician")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.574692, 4.530281, 0)
+lead_aim = true
+call_radius = 12.0
+dodge_chance = 0.9
+dodge_cooldown = 1.1
+jump_speed = 7.5
+cover_radius = 6.0
+cover_health_frac = 0.67
+cover_after_burst = 0.35
+hold_time_min = 0.7
+hold_time_max = 1.4
+peek_time = 1.6
+panic_range = 2.4
+strafe_speed_mul = 0.75
+rage_health_frac = 0.5
+rage_cooldown_mul = 0.5
+rage_speed_mul = 1.3
+grenade_flee_radius = 6.0
+ally_spacing = 1.3
+scan_interval = 0.05
+
+[node name="FinalGrenadierRight" parent="." unique_id=1462802344 instance=ExtResource("grenadier")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72.95364, 1, 0)
+
+[node name="FinalRamrunnerRight" parent="." unique_id=2083894817 instance=ExtResource("ramrunner")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 76, 1, 0)
 
-[node name="FinalTacticianRight" parent="." instance=ExtResource("tactician")]
+[node name="FinalTacticianRight" parent="." unique_id=1319456756 instance=ExtResource("tactician")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 78, 1, 0)
+lead_aim = true
 call_radius = 12.0
 dodge_chance = 0.85
+dodge_cooldown = 1.1
+jump_speed = 7.5
+cover_radius = 6.0
+cover_health_frac = 0.67
+cover_after_burst = 0.35
+hold_time_min = 0.7
+hold_time_max = 1.4
+peek_time = 1.6
+panic_range = 2.4
+strafe_speed_mul = 0.75
+rage_health_frac = 0.5
 rage_cooldown_mul = 0.55
+rage_speed_mul = 1.3
+grenade_flee_radius = 6.0
+ally_spacing = 1.3
+scan_interval = 0.05
 
-[node name="FinalNestSniperRight" parent="." instance=ExtResource("sniper_enemy")]
+[node name="FinalNestSniperRight" parent="." unique_id=102651767 instance=ExtResource("sniper_enemy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80, 6.4, 0)
 
-[node name="FinalDetonatorRight" parent="." instance=ExtResource("detonator")]
+[node name="FinalDetonatorRight" parent="." unique_id=1609046783 instance=ExtResource("detonator")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 81.2, 1, 0)

@@ -30,6 +30,7 @@ extends CanvasLayer
 @export var preview_dots := 60
 @export var claim_frames := 6
 @export var memory_dots := 5
+@export var limit_fire_epsilon := 2.0
 
 var player # untyped de proposito
 
@@ -40,6 +41,7 @@ var _in_dead_zone := false
 var _drag := Vector2.ZERO
 var _dir := Vector3.RIGHT
 var _snapped := false
+var _limit_firing := false
 
 # toque que acabou de comecar e ainda pode ser o do botao TIRO
 var _pending := -1
@@ -190,8 +192,9 @@ func _release() -> void:
 	if manual and player != null and is_instance_valid(player):
 		player.set_sniper_aiming(false)
 		player.clear_fire_memory() # sniper nao tem "mira que fica"
-		if not player.special_active:
+		if not _limit_firing and not player.special_active:
 			player.request_manual_shot(shot_dir)
+	_limit_firing = false
 	_hide_line()
 	_update_preview_visibility(false)
 	_canvas.queue_redraw()
@@ -259,15 +262,19 @@ func _process(delta: float) -> void:
 			player.set_sniper_aiming(true)
 			_hide_dots()
 			_simulate_line(origin, _dir)
-			# Puxar ate ao limite dispara em continuo (cada cooldown pronto = 1 tiro
-			# enquanto segurar); largar tambem dispara sempre.
-			if _drag.length() >= max_drag and player.fire_timer <= 0.0:
+			# Puxar ate ao limite dispara em continuo: o botao visual fica limitado
+			# por max_drag, por isso aceitamos uma pequena margem perto do aro.
+			var at_limit: bool = _drag.length() >= max_drag - limit_fire_epsilon
+			_limit_firing = at_limit
+			if at_limit and player.fire_timer <= 0.0:
 				player.request_manual_shot(_dir)
 		else:
+			_limit_firing = false
 			player.remember_fire_aim(_dir)
 			_hide_line()
 			_simulate(origin, int(player.current_weapon().pierces))
 	else:
+		_limit_firing = false
 		player.clear_fire_aim()
 		if manual:
 			player.set_sniper_aiming(false)

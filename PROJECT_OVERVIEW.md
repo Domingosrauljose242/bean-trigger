@@ -146,7 +146,8 @@ Feedback visual: flash vermelho 0,15 s; barra de vida (só após dano; verde→a
 vermelho); `"!"/"?"` (`Label3D`, na cabeça); telegraph vermelho da sniper só na janela
 de perigo (`cooldown <= aim_warn_time` ou rajada em curso).
 
-**Variantes** (herdam `enemy.tscn`; só a sniper é hitscan, só o tactician tem script):
+**Variantes** (herdam `enemy.tscn`; só a sniper é hitscan; tactician, ramrunner, detonator,
+bomber e showman têm script próprio):
 
 | Variante | Comportamento | Vida | Cor |
 |---|---|---|---|
@@ -156,6 +157,10 @@ de perigo (`cooldown <= aim_warn_time` ou rajada em curso).
 | grenadier (Granadeiro) | granada a cada 4 s (4–10 m) + tiro fraco | 3 | laranja escuro |
 | sniper | ninho, hitscan dano 4 pierce 2 a cada 3 s, alcance 27 | 2 | roxo escuro |
 | tactician (Tático, elite, `enemy_tactician.gd`) | strafe com saltos, cobertura com espreita, desvia de balas, foge de granadas, mira com antecipação, fúria a meia-vida, chama o esquadrão; rajada de 4 + granadas | 5 | teal escuro |
+| ramrunner (Carneiro, `enemy_ramrunner.gd`) | pressão com tiro simples + investida telegrafada (windup 0.72 s, dash 12 m/s × 6.8 m, dano 1 + KB 8); salto/esquiva lateral e pulso interrompem | 4 | vermelho-tijolo |
+| detonator (Detonador, `enemy_detonator.gd`) | **sem arma** (cooldown 99): corre ao player, arma pavio de 0.85 s a 2.2 m e explode NEUTRAL (raio 2.7, dano 3, fere todos); knockback muda ONDE explode; pulso pausa o pavio; abismo não explode | 4 | laranja vivo |
+| bomber (Dinamiteiro, `enemy_bomber.gd`) | corre com dinamite, acende pavio de 1.1 s a 2.6 m (pisca + mostra o raio) e rebenta; morte explode NEUTRAL após 0.1 s; salta muros; dropa dynamite (chance alta) | 2 | laranja queimado |
+| showman (Fanfarrão, `enemy_showman.gd`) | anuncia salva em leque de 5 balas (54°, 1 a cada 0.13 s) com linhas de aviso 0.75 s; cancela se perder a visão | 3 | laranja claro |
 
 `enemy_bullet.gd` (`Area3D`, grupo `enemy_bullet`): `bullet_speed = 17`, `damage = 1`
 (definidos pelo inimigo), `lifetime = 3.0`. **Para em `StaticBody3D`** (raycast +
@@ -269,14 +274,21 @@ topo 2.6), P3 (4, topo 4.0); muros laterais; muro de cobertura; teto(s); ninho a
 2 snipers, **4 tacticians**); 3 barris; 7 pickups (vida, munição, dynamite, magnum,
 SMG, sniper na P3, shotgun); 1 refém no fogo cruzado.
 
-`level_1.tscn` (**cena principal**, montada com KITs, validada headless 15 s sem erros):
+`level_1.tscn` (montada com KITs, validada headless 15 s sem erros):
 FloorA (-16..2) + fosso 2..5 + FloorB (5..39.5), muros nas pontas.
 - **Zona 1** (x -14..0): spawn (-13,1,0, só pistola), shotgun (-11), rusher (-8), gunner (-2).
 - **Zona 2** (x 5..22): vida (6), plataforma (10, topo 2.6) com magnum, dynamite (12.5),
   muro (16) + refém (17) + gunner (18.5) — combo B por cima; barris (20.5, 21.7) — combo A.
 - **Zona 3** (x 23..38): munição (24), plataforma alta (26, topo 4.0) com sniper,
   tactician elite (29), ninho (34, topo 5.5) com sniper inimiga — combo C.
-Mata tudo = vitória. `main.tscn` fica como pista de teste (abrir à mão).
+Mata tudo = vitória.
+
+`level_brutal_complex.tscn` (**cena principal atual**): 6 chãos por zonas (Start, Bridge,
+Gauntlet, Prison com refém, Vertical, Final), spawn em (-20,1,0). **30 inimigos das 10
+variantes** (5 snipers, 4 ramrunners, 4 gunners, 4 grenadiers, 3 tacticians, 3 detonators,
+2 showmen, 2 bombers, 1 sentinel, 1 rusher); 11 barris; 1 refém; pickups (4 munição,
+3 vida, 2 dynamite, 1 grenade, shotgun, SMG, magnum, sniper). `main.tscn` e `test_arena`
+ficam como pistas de teste (abrir à mão).
 
 ## KITs (etapa 3 do plano, só editor)
 
@@ -307,7 +319,7 @@ antes de qualquer nível real.
 
 ## O que NÃO existe (próximos passos)
 
-- **Nível 1 real** com início→fim (a arena é pista, não nível) + **menus/pausa/transição**.
+- **Níveis 3+** (o catálogo já prevê 2 "em breve") + transição com vitória seguida.
 - Reféns v2 (seguir o player, vários por nível, escudos humanos).
 - Superfícies metálicas que devolvem balas (máquina existe em `bullet.gd`, falta a regra).
 - Companheiros (pós-níveis/missões; IA aliada é projeto próprio).
