@@ -503,7 +503,7 @@ jump_speed = 7.0
 dynamite_pickup_path = "res://scenes/pickups/explosive_pickup.tscn"
 
 [node name="BridgeGrenadier" parent="." unique_id=1205648933 instance=ExtResource("grenadier")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 4.6, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 4.396853, 0)
 
 [node name="GauntletSentinel" parent="." unique_id=161191781 instance=ExtResource("sentinel")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 1, 0)

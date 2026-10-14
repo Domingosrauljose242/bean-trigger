@@ -111,6 +111,8 @@ var fire_aim_dir: Vector3 = Vector3.ZERO
 var fire_aim_holding: bool = false
 # Sniper (arma com manual_aim): fica em mira enquanto segura, dispara ao soltar.
 var sniper_aiming: bool = false
+# fogo continuo da sniper (HUD no limite do arrasto): mantem mira e camera entre tiros
+var sniper_rapid: bool = false
 var manual_shot_requested: bool = false
 var manual_shot_dir: Vector3 = Vector3.ZERO
 # Mira de cursor (PC): segurar J e apontar com o rato. Usa o mesmo pipeline da
@@ -401,8 +403,9 @@ func _physics_process(delta: float) -> void:
 				_clear_scope_camera()
 		if manual_shot_requested:
 			manual_shot_requested = false
-			sniper_aiming = false
-			_clear_scope_camera()
+			if not sniper_rapid:
+				sniper_aiming = false
+				_clear_scope_camera()
 			if not special_active and not reloading and fire_timer <= 0.0:
 				if _consume_shot(weapon_now):
 					fire_timer = weapon_now.fire_cooldown
@@ -417,6 +420,7 @@ func _physics_process(delta: float) -> void:
 			_clear_scope_camera()
 		manual_shot_requested = false
 		manual_shot_dir = Vector3.ZERO
+		sniper_rapid = false
 		if touch_held and not fire_touch_held_prev:
 			# toque novo: espera um pouco para o arrasto definir a direcao
 			fire_hold_until_ms = now_ms + int(fire_first_shot_delay * 1000.0)

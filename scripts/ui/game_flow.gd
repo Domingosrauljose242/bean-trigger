@@ -26,16 +26,16 @@ var _levels: Array[Dictionary] = [
 		"zones": 3, "hostage_zone": 1, "enemies": 5, "hostages": 1, "soon": false,
 	},
 	{
-		"id": "level_brutal", "number": 2, "name": "Complexo Brutal",
+		"id": "level_rooftops", "number": 2, "name": "Telhados",
+		"tagline": "Vãos, dinamite e um refém no fogo cruzado.",
+		"path": "res://scenes/levels/level_rooftops.tscn", "accent": Color("6bd6ff"),
+		"zones": 4, "hostage_zone": 2, "enemies": 15, "hostages": 1, "soon": false,
+	},
+	{
+		"id": "level_brutal", "number": 3, "name": "Complexo Brutal",
 		"tagline": "30 inimigos. 1 refém. Sem desculpas.",
 		"path": "res://scenes/levels/level_brutal_complex.tscn", "accent": Color("ff4d5e"),
 		"zones": 6, "hostage_zone": 3, "enemies": 30, "hostages": 1, "soon": false,
-	},
-	{
-		"id": "soon_3", "number": 3, "name": "???",
-		"tagline": "Em desenvolvimento.",
-		"path": "", "accent": Color("6bd6ff"),
-		"zones": 0, "hostage_zone": -1, "enemies": 0, "hostages": 0, "soon": true,
 	},
 	{
 		"id": "soon_4", "number": 4, "name": "???",

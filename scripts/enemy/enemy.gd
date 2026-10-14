@@ -36,6 +36,12 @@ enum State { IDLE, ALERT, COMBAT, SEARCH }
 @export var hitscan_pierces: int = 0
 # quanto tempo antes do tiro a linha de mira vermelha aparece (aviso de perigo)
 @export var aim_warn_time: float = 0.8
+# sniper: a mira VARRE ate ao player (graus/s), TRAVA aim_lock_time antes do tiro e sai com
+# erro aleatorio (+-aim_error_deg). Quem se mexe depois da trava escapa.
+#ajustar intensidade -aviso
+@export var aim_turn_speed: float = 100.0
+@export var aim_lock_time: float = 0.35
+@export var aim_error_deg: float = 0.0
 # granadas: 0 = nao lanca. Lanca quando o player esta entre min e max (m)
 @export var grenade_cooldown: float = 0.0
 @export var grenade_min_range: float = 4.0
@@ -88,6 +94,11 @@ var muzzle: Node3D
 var muzzle_x: float = 0.6
 var sees_player: bool = false
 var telegraph: MeshInstance3D
+var telegraph_mat: StandardMaterial3D
+var scope_dir: Vector3 = Vector3.ZERO
+var scope_ready: bool = false
+var scope_locked: bool = false
+var scope_facing: float = 0.0
 # Marca de alerta sobre a cabeca: "!" em ALERT (desconfiado), "?" em SEARCH.
 # Label3D com tamanho fixo no ecra: legivel a qualquer distancia (sniper).
 var alert_mark: Label3D
@@ -176,6 +187,7 @@ func _physics_process(delta: float) -> void:
 
 	var sees := _can_see_player()
 	sees_player = sees
+	_update_sniper_aim(delta)
 	_update_telegraph()
 	_update_alert_mark()
 	match state:
@@ -338,7 +350,7 @@ func _shoot() -> void:
 # direcao da mira, atravessa barris ate hitscan_pierces, para na primeira parede.
 # Atinge o player e barris (sem fogo amigo entre inimigos).
 func _shoot_hitscan(spawn: Vector3) -> void:
-	var dir := _aim_direction(spawn)
+	var dir := _sniper_dir(spawn)
 	# escudo do player (pulso eletrico): o raio morre no domo, sem dano
 	if is_instance_valid(player) and player.has_method("shield_block_point"):
 		var bp = player.shield_block_point(spawn, spawn + dir * vision_range)
@@ -387,6 +399,7 @@ func _build_telegraph() -> void:
 	# sem billboard: a camara e lateral fixa, a rotacao em Z alinha a linha a mira
 	mat.albedo_color = Color(0.95, 0.15, 0.1)
 	telegraph.material_override = mat
+	telegraph_mat = mat
 	telegraph.visible = false
 	# filho do inimigo mas posicionado em global: acompanha sem herdar rotacao do modelo
 	telegraph.top_level = true
@@ -405,7 +418,10 @@ func _update_telegraph() -> void:
 		telegraph.visible = false
 		return
 	var spawn := _muzzle_spawn()
-	var dir := _aim_direction(spawn)
+	var dir := _sniper_dir(spawn)
+	# laranja = ainda a seguir; vermelho = TRAVADA (hora de sair da linha)
+	if telegraph_mat != null:
+		telegraph_mat.albedo_color = Color(1.0, 0.1, 0.05) if scope_locked else Color(0.95, 0.55, 0.15)
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var q := PhysicsRayQueryParameters3D.create(spawn, spawn + dir * vision_range)
 	q.exclude = [get_rid()]
@@ -419,6 +435,47 @@ func _update_telegraph() -> void:
 	telegraph.global_position = (spawn + end) * 0.5
 	telegraph.global_rotation = Vector3(0.0, 0.0, atan2(end.y - spawn.y, end.x - spawn.x))
 	telegraph.scale = Vector3(length, 1.0, 1.0)
+
+
+# Direcao do tiro da sniper: a mira travada (com erro) e nao a posicao atual do player.
+func _sniper_dir(spawn: Vector3) -> Vector3:
+	if scope_ready:
+		return scope_dir
+	return _aim_direction(spawn)
+
+
+# Mira da sniper: varre ate ao player a aim_turn_speed, trava aim_lock_time antes do
+# tiro (com erro aleatorio) e fica travada ate disparar. Sem ver o player, desliga.
+func _update_sniper_aim(delta: float) -> void:
+	if not hitscan:
+		return
+	if not sees_player or state != State.COMBAT:
+		scope_ready = false
+		scope_locked = false
+		return
+	var spawn := _muzzle_spawn()
+	var want := _aim_direction(spawn)
+	if not scope_ready or not is_equal_approx(scope_facing, facing):
+		# (re)comeca na horizontal e garante um tempo minimo de varrimento antes de travar
+		scope_ready = true
+		scope_locked = false
+		scope_facing = facing
+		scope_dir = Vector3(facing, 0.0, 0.0)
+		if shots_left <= 0:
+			cooldown = maxf(cooldown, aim_lock_time + 0.45)
+	if shots_left > 0 or cooldown <= aim_lock_time:
+		if not scope_locked:
+			scope_locked = true
+			var err := deg_to_rad(randf_range(-aim_error_deg, aim_error_deg))
+			scope_dir = scope_dir.rotated(Vector3.BACK, err).normalized()
+		return
+	scope_locked = false
+	var ang := scope_dir.angle_to(want)
+	var step := deg_to_rad(aim_turn_speed) * delta
+	if ang <= step:
+		scope_dir = want
+	else:
+		scope_dir = scope_dir.slerp(want, step / ang)
 
 
 func _aim_direction(spawn: Vector3) -> Vector3:

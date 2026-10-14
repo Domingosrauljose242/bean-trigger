@@ -31,6 +31,8 @@ extends CanvasLayer
 @export var claim_frames := 6
 @export var memory_dots := 5
 @export var limit_fire_epsilon := 2.0
+# histerese do fogo continuo: depois de entrar no aro, so sai abaixo desta fracao do aro
+@export var limit_release_ratio := 0.85
 
 var player # untyped de proposito
 
@@ -183,6 +185,9 @@ func _release() -> void:
 	# Sniper (manual_aim): dispara SEMPRE ao soltar; com arrasto vai na mira,
 	# sem arrasto vai na horizontal (ZERO = frente). Sem tempo perdido.
 	var was_live := _armed and not _in_dead_zone
+	# Armou e voltou ao centro = CANCELA (igual ao botao do explosivo): sem tiro.
+	var cancelled := _armed and _in_dead_zone
+	var was_limit := _limit_firing
 	var shot_dir := _dir if was_live else Vector3.ZERO
 	var manual := _is_manual()
 	_stop_holding()
@@ -191,8 +196,11 @@ func _release() -> void:
 	_in_dead_zone = false
 	if manual and player != null and is_instance_valid(player):
 		player.set_sniper_aiming(false)
+		player.sniper_rapid = false
 		player.clear_fire_memory() # sniper nao tem "mira que fica"
-		if not _limit_firing and not player.special_active:
+		# toque seco (nunca armou) = horizontal; arrasto valido = na mira;
+		# cancelado ou em fogo continuo = nenhum tiro extra ao soltar
+		if not cancelled and not was_limit and not player.special_active:
 			player.request_manual_shot(shot_dir)
 	_limit_firing = false
 	_hide_line()
@@ -203,6 +211,7 @@ func _release() -> void:
 func _stop_holding() -> void:
 	if player != null and is_instance_valid(player):
 		player.fire_aim_holding = false
+		player.sniper_rapid = false
 		player.clear_fire_aim()
 
 
@@ -262,19 +271,26 @@ func _process(delta: float) -> void:
 			player.set_sniper_aiming(true)
 			_hide_dots()
 			_simulate_line(origin, _dir)
-			# Puxar ate ao limite dispara em continuo: o botao visual fica limitado
-			# por max_drag, por isso aceitamos uma pequena margem perto do aro.
-			var at_limit: bool = _drag.length() >= max_drag - limit_fire_epsilon
-			_limit_firing = at_limit
-			if at_limit and player.fire_timer <= 0.0:
+			# Fogo continuo no limite do arrasto, com histerese: entra ao tocar o aro
+			# (max_drag - epsilon) e so sai ao recuar abaixo de limit_release_ratio do aro,
+			# para o tremor do dedo no Android nao cortar a rajada. Recuar ate ao centro cancela.
+			var dl := _drag.length()
+			if _limit_firing:
+				_limit_firing = dl >= max_drag * limit_release_ratio
+			else:
+				_limit_firing = dl >= max_drag - limit_fire_epsilon
+			player.sniper_rapid = _limit_firing
+			if _limit_firing and player.fire_timer <= 0.0 and not player.reloading:
 				player.request_manual_shot(_dir)
 		else:
 			_limit_firing = false
+			player.sniper_rapid = false
 			player.remember_fire_aim(_dir)
 			_hide_line()
 			_simulate(origin, int(player.current_weapon().pierces))
 	else:
 		_limit_firing = false
+		player.sniper_rapid = false
 		player.clear_fire_aim()
 		if manual:
 			player.set_sniper_aiming(false)
@@ -541,10 +557,14 @@ func _draw_pad() -> void:
 	if _finger == -1 or not _armed:
 		return
 	var tip := _drag.limit_length(max_drag)
-	_canvas.draw_arc(_origin, max_drag, 0.0, TAU, 64, Color(1, 1, 1, 0.2), 2.0)
+	# aro acende em fogo continuo (sniper no limite)
+	var ring_col := Color(1.0, 0.85, 0.3, 0.85) if _limit_firing else Color(1, 1, 1, 0.2)
+	_canvas.draw_arc(_origin, max_drag, 0.0, TAU, 64, ring_col, 4.0 if _limit_firing else 2.0)
 	if _in_dead_zone:
 		# perto do ponto de toque: volta a horizontal/memo (sem auto-mira)
-		_canvas.draw_circle(_origin, 10.0, Color(1, 1, 1, 0.25))
+		# sniper: vermelho = soltar aqui CANCELA o tiro
+		var cc := Color(1.0, 0.4, 0.35, 0.55) if _is_manual() else Color(1, 1, 1, 0.25)
+		_canvas.draw_circle(_origin, 10.0, cc)
 	else:
 		_canvas.draw_line(_origin, _origin + tip, Color(1, 1, 1, 0.55), 3.0)
 		_canvas.draw_circle(_origin + tip, 12.0, Color(1, 0.95, 0.5, 0.55) if _snapped else Color(1, 1, 1, 0.45))
