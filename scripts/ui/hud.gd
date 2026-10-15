@@ -77,11 +77,13 @@ func _on_enemy_count_changed(remaining: int) -> void:
 func _on_game_over() -> void:
 	end_label.text = game_manager.end_message if game_manager.end_message != "" else "Voce morreu"
 	end_panel.visible = true
+	GameFlow.haptic(120)
 
 
 func _on_game_won() -> void:
 	end_label.text = game_manager.end_message if game_manager.end_message != "" else "Vitoria!"
 	end_panel.visible = true
+	GameFlow.haptic(80)
 
 
 func _input(event: InputEvent) -> void:

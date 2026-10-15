@@ -20,6 +20,9 @@ static func detonate(tree: SceneTree, pos: Vector3, radius: float, damage: int, 
 	var pl := tree.get_first_node_in_group("player")
 	if pl != null and pl.has_method("is_shield_blocking"):
 		shielded = bool(pl.call("is_shield_blocking"))
+	# Telemovel: a explosao treme na mao (so se o player estiver por perto).
+	if pl is Node3D and (pl as Node3D).global_position.distance_to(pos) <= radius * 2.0:
+		GameFlow.haptic(80)
 	# refens entram sempre: qualquer explosao os fere (fogo amigo = derrota)
 	var groups: Array[String] = ["explosive", "hostage"]
 	if source != ENEMY:

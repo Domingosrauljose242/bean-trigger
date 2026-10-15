@@ -14,6 +14,7 @@ const GAP: float = 24.0
 @onready var reload_button: TouchScreenButton = get_node_or_null("ReloadButton")
 @onready var melee_button: TouchScreenButton = get_node_or_null("MeleeButton")
 @onready var melee_ring: Node2D = get_node_or_null("MeleeButton/CooldownRing")
+@onready var pause_button: TouchScreenButton = get_node_or_null("PauseButton")
 
 
 const MELEE_READY := Color(1, 1, 1)
@@ -72,6 +73,12 @@ func _ready() -> void:
 	if melee_button:
 		melee_button.pressed.connect(player.request_melee)
 
+	# Pausa: o botao e um TouchScreenButton (como os restantes) porque e o unico
+	# caminho de UI que o Android mostra com fiabilidade. A PauseLayer e anexada
+	# em diferido pelo GameFlow, por isso resolvemos a camada so no toque.
+	if pause_button:
+		pause_button.pressed.connect(_open_pause)
+
 	# A troca de arma e feita tocando no circulo da arma (weapon_hud), nao aqui.
 
 	_load_layout()
@@ -108,6 +115,12 @@ func _layout() -> void:
 		var jump_cx: float = shoot_c.x - shoot_r - BTN_RADIUS - GAP
 		_place(melee_button, Vector2(jump_cx - BTN_RADIUS - GAP - melee_r, floor_y))
 
+	# Pausa: topo-centro. Os cantos tem dono (FPS/vida a esquerda, circulo da arma
+	# e barra do especial a direita) e o topo-centro so e cruzado pelo COMBO xN.
+	if pause_button:
+		var pause_r: float = BTN_RADIUS * pause_button.scale.x
+		_place(pause_button, Vector2(screen.x * 0.5, MARGIN * 0.35 + pause_r))
+
 	# Posicoes gravadas no telemovel vencem as omissas (limitadas ao ecra).
 	for b in [left_button, right_button, jump_button, shoot_button, special_button, reload_button, melee_button]:
 		if b == null or not is_instance_valid(b):
@@ -119,6 +132,22 @@ func _layout() -> void:
 func _place(button: TouchScreenButton, center: Vector2) -> void:
 	# A textura do TouchScreenButton e desenhada a partir do canto superior esquerdo.
 	button.position = center - Vector2(BTN_RADIUS, BTN_RADIUS) * button.scale
+
+
+## Abre a pausa. A camada e criada pelo GameFlow em diferido, por isso se ainda
+## nao existir forcamos a criacao e voltamos a procura-la.
+func _open_pause() -> void:
+	var scene := get_tree().current_scene
+	if scene == null:
+		return
+	var layer := scene.get_node_or_null("PauseLayer") as PauseLayer
+	if layer == null:
+		GameFlow.ensure_pause_layer()
+		layer = scene.get_node_or_null("PauseLayer") as PauseLayer
+	if layer != null:
+		layer.open_pause()
+	else:
+		push_warning("[TouchControls] PauseLayer nao encontrada; a pausa nao abre.")
 
 
 func _button_center(b: TouchScreenButton) -> Vector2:

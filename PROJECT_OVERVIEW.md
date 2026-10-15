@@ -70,7 +70,7 @@ Explosivos (`default_explosive` vazio = `grenade.tres`, `starting_extra_explosiv
 - **Sniper (`manual_aim`):** segura = mira (câmara + linha), soltar = hitscan (sem arrasto
   vai na horizontal) ou automática ao puxar até ao limite do arrasto (1× por dedo, só com
   cooldown pronto). Raycast do `Muzzle` até `aim_range` cortado no ecrã
-  (`AutoAim.scope_end`); atravessa inimigos/barris até `pierces`; para em paredes e no
+   (`AimMath.scope_end`); atravessa inimigos/barris até `pierces`; para em paredes e no
   refém; traçador 0,09 s (forte até ao 1.º alvo, fraco depois). A linha nunca some: mira
 estável, **flash branco + tremor que estabiliza (0,45 s) no disparo**, esmaecida em cooldown.
 - **Shotgun:** `pellets` projéteis em leque `spread_deg`; gasta 1 do pente por disparo.
@@ -117,8 +117,6 @@ em `scenes/pickups/` (`smg/magnum/shotgun/sniper_pickup.tscn`).
   max_bounces/max_pierces`, `lifetime = 3.0`, grupo `player_bullet`. RayCast anti-túnel;
   refém = dano e some; parede = quica (se `bounces_left`) senão some; inimigo/barril =
   dano + knockback + faísca, atravessa até `pierces`.
-- `homing_bullet.gd` (+ `.tscn`): **LEGADO sem uso** (era o especial antigo). Fica no disco
-  e no warmup; nada o instancia em jogo.
 
 ## Inimigos (`scripts/enemy/enemy.gd`, `scenes/enemy/`)
 
@@ -214,9 +212,11 @@ tiro nem usa bullet time. Barra 100, regen 1,0/s + kills.
 - `hud.tscn` (`hud.gd`): barra/número de vida, contador de inimigos, painel de fim
   (derrota/vitória/refém) com reiniciar (repõe `time_scale`/`physics_ticks`), label
   `COMBO xN` (criada por código, fade 1,5 s).
-- `touch_controls.tscn` (7 botões, posicionados por código em `_layout()`; arrastar no
+- `touch_controls.tscn` (8 botões, posicionados por código em `_layout()`; arrastar no
   editor não fixa nada): setas, SALTO, TIRO (1.25×), ESPECIAL, R (0.7×, recarga),
-  ATK (0.7×, melee + `CooldownRing` com anel + botão cinzento a recarregar).
+  ATK (0.7×, melee + `CooldownRing` com anel + botão cinzento a recarregar) e
+  pausa "II" (0.7×, topo-centro, abre `PauseLayer.open_pause()`; fixa, fora do
+  modo de edição).
   `claims_point()` diz se um clique PC começou na UI (para o LMB não disparar junto).
   **Modo de edição no telemóvel:** botão `EDIT` (canto superior esquerdo) liga o arrasto
   dos 7 botões com o dedo; `RST` ao lado repõe as omissas. Grava em
@@ -235,8 +235,9 @@ Segue o player (altura 1,8, distância 7, `follow_speed = 6`, delta real). Snipe
 `look_ahead` (limite 4; 2, suavizado a 5/s) + `distance_offset = distance × (scope_zoom − 1)`
 (sniper: 2× = distância 14). Tremor por trauma (`add_shake`, máx 0,4, decay 3).
 
-`AutoAim` hoje é só helpers (sem auto-mira): `aim_point`, `gameplay_camera`,
-`clamp_to_view`/`scope_end` (corta a mira da sniper na borda do ecrã).
+`AimMath` (`scripts/player/aim_math.gd`): só helpers de geometria de mira, sem
+auto-mira — `aim_point`, `gameplay_camera`, `clamp_to_view`/`scope_end` (corta a
+mira da sniper na borda do ecrã).
 
 ## Sistemas
 
@@ -247,6 +248,16 @@ Segue o player (altura 1,8, distância 7, `follow_speed = 6`, delta real). Snipe
   (conta para limpar, sem recompensa).
 - **Vitória/derrota:** inimigos a zero = vitória; player/refém mortos = derrota;
   `restart_level()` recarrega a cena.
+- **Menu e pausa** (`main_menu.tscn` é a cena principal; `game_flow.gd` autoload com
+  catálogo de níveis, progresso/best times em `user://progress.cfg`, opções e pausa
+  injetada em qualquer cena com grupo `player`): botão de pausa "II" (TouchScreenButton
+  do `TouchControls`, topo-centro); menu com CONTINUAR/REINICIAR/OPÇÕES/SAIR; retomar
+  com contagem 3-2-1; pausa automática ao perder o foco no Android.
+  `TEST_UNLOCK_ALL = true` abre tudo (pôr a `false` antes de publicar).
+- **Vibração** (`GameFlow.haptic(ms)`, só no telemóvel, com interrutor "Vibração" nas
+  Opções; sem vibração no tiro normal): melee a acertar 25 ms, dano 40 ms, pulso
+  50 ms, explosão perto (≤ 2× o raio) 80 ms, vitória 80 ms, morte 100 ms,
+  derrota 120 ms.
 - **Performance:** 3D a 70 % + sem sombras direcionais + metade das partículas no Android
   (nível 1); média de 4 s < 50 fps desce ao nível 2 (3D a 55 %, 1/4 partículas; nunca
   sobe). Física com teto de 120 ticks/s em slow-motion.
@@ -306,7 +317,7 @@ props com tudo configurado — arrastar de lá para montar fases) + peças grey-
   Tráfego local, sem dados móveis.
 - **Scripts `.ps1` na raiz:** histórico de aplicação de pacotes (não reexecutar) + utilitários
   (`ligar_android.ps1`). Encoding: UTF-8 sem BOM, fins de linha LF nos `.gd`.
-- `class_name` globais: `WeaponData`, `ExplosiveData`, `AutoAim`, `Fx`, `Explosion`. Se o
+- `class_name` globais: `WeaponData`, `ExplosiveData`, `AimMath`, `Fx`, `Explosion`. Se o
   editor disser "Identifier not declared": fechar, apagar
   `.godot/global_script_class_cache.cfg`, reabrir.
 

@@ -113,6 +113,8 @@ var fire_aim_holding: bool = false
 var sniper_aiming: bool = false
 # fogo continuo da sniper (HUD no limite do arrasto): mantem mira e camera entre tiros
 var sniper_rapid: bool = false
+# HUD de tiro: dedo de volta ao centro do botao = cancela o toque (sem rajada nem tiro ao soltar)
+var fire_cancel: bool = false
 var manual_shot_requested: bool = false
 var manual_shot_dir: Vector3 = Vector3.ZERO
 # Mira de cursor (PC): segurar J e apontar com o rato. Usa o mesmo pipeline da
@@ -429,7 +431,10 @@ func _physics_process(delta: float) -> void:
 		# toque curto, solto antes do atraso: dispara uma vez ao soltar
 		var tap_release: bool = fire_touch_held_prev and not touch_held and not fire_touch_shot
 		fire_touch_held_prev = touch_held
-		var wants_fire: bool = Input.is_action_pressed("shoot") or touch_ready or tap_release
+		# cancelado (X): ignora o toque; o J/LMB do PC nao e afetado
+		var wants_fire: bool = Input.is_action_pressed("shoot") or ((touch_ready or tap_release) and not fire_cancel)
+		if not touch_held:
+			fire_cancel = false
 		if wants_fire and not special_active and not reloading and fire_timer <= 0.0:
 			if _consume_shot(current_weapon()):
 				fire_timer = current_weapon().fire_cooldown
@@ -578,13 +583,14 @@ func request_melee() -> void:
 		return
 	melee_cd = melee_cooldown
 	var facing: float = 1.0 if facing_right else -1.0
+	var hit_any := false
 	for group in ["enemy", "explosive"]:
 		for t in get_tree().get_nodes_in_group(group):
 			if not (t is Node3D) or not is_instance_valid(t):
 				continue
 			if t.get("dead") == true:
 				continue
-			var to: Vector3 = AutoAim.aim_point(t) - global_position
+			var to: Vector3 = AimMath.aim_point(t) - global_position
 			if to.x * facing <= 0.0:
 				continue
 			if absf(to.x) > melee_range or absf(to.y) > 1.5:
@@ -593,10 +599,13 @@ func request_melee() -> void:
 				t.take_damage(melee_damage)
 			if t.has_method("apply_knockback"):
 				t.apply_knockback(Vector3(facing, 0.35, 0.0).normalized(), melee_knockback)
-			Fx.spark(get_tree(), AutoAim.aim_point(t))
+			Fx.spark(get_tree(), AimMath.aim_point(t))
+			hit_any = true
 	_spawn_melee_arc(facing)
 	Fx.sfx(get_tree(), "swing", -8.0)
 	Fx.shake(get_tree(), 0.12)
+	if hit_any:
+		GameFlow.haptic(25)
 
 
 func _spawn_melee_arc(facing: float) -> void:
@@ -812,6 +821,7 @@ func _trigger_pulse() -> void:
 	add_child(p)
 	Fx.sfx(get_tree(), "special", -2.0)
 	Fx.shake(get_tree(), 0.4)
+	GameFlow.haptic(50)
 
 
 # Usado pelo tiro hitscan da sniper inimiga: ponto onde o raio a->b toca o domo
@@ -883,7 +893,7 @@ func _current_fire_dir() -> Vector3:
 # Direcao do cursor do rato no plano de jogo (z = 0), a partir do Muzzle.
 # ZERO se a camera nao existir ou o raio for paralelo ao plano.
 func _cursor_aim_dir() -> Vector3:
-	var cam := AutoAim.gameplay_camera(get_tree())
+	var cam := AimMath.gameplay_camera(get_tree())
 	if cam == null:
 		return Vector3.ZERO
 	var mp: Vector2 = get_viewport().get_mouse_position()
@@ -968,7 +978,7 @@ func _hitscan_scope(origin: Vector3, dir: Vector3, max_range: float, pierces: in
 	var targets_pos: Array = []
 	var first_pos := Vector3.ZERO
 	# Alcance cortado no limite do ecra (mesmo helper da linha de mira).
-	var far := AutoAim.scope_end(get_tree(), origin, dir, max_range)
+	var far := AimMath.scope_end(get_tree(), origin, dir, max_range)
 	var p := origin
 	var end := far
 	var guard := 8
@@ -1073,10 +1083,12 @@ func take_damage(amount: int) -> void:
 	current_health -= amount
 	Fx.sfx(get_tree(), "hurt", -2.0)
 	Fx.shake(get_tree(), 0.6)
+	GameFlow.haptic(40)
 	health_changed.emit(current_health, max_health)
 	if current_health <= 0:
 		is_dead = true
 		reloading = false
+		GameFlow.haptic(100)
 		died.emit()
 
 

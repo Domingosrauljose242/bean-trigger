@@ -324,7 +324,7 @@ func _snap(dir: Vector2, origin: Vector3, angle_deg: float = -1.0, max_dist: flo
 				continue
 			if t.get("dead") == true:
 				continue
-			var tp: Vector3 = AutoAim.aim_point(t)
+			var tp: Vector3 = AimMath.aim_point(t)
 			var to := Vector2(tp.x - origin.x, tp.y - origin.y)
 			var dist := to.length()
 			if dist < 0.5 or dist > use_dist:
@@ -424,7 +424,7 @@ func _simulate_line(origin: Vector3, dir: Vector3) -> void:
 	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
 	var excl: Array[RID] = [player.get_rid()]
 	# Mesmo corte do hitscan: a mira nunca ultrapassa o ecra.
-	var far := AutoAim.scope_end(get_tree(), origin, dir, max_range)
+	var far := AimMath.scope_end(get_tree(), origin, dir, max_range)
 	var p := origin
 	var end := far
 	var first := Vector3.ZERO

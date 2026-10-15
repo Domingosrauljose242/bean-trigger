@@ -38,10 +38,9 @@ enum State { IDLE, ALERT, COMBAT, SEARCH }
 @export var aim_warn_time: float = 0.8
 # sniper: a mira VARRE ate ao player (graus/s), TRAVA aim_lock_time antes do tiro e sai com
 # erro aleatorio (+-aim_error_deg). Quem se mexe depois da trava escapa.
-#ajustar intensidade -aviso
 @export var aim_turn_speed: float = 100.0
 @export var aim_lock_time: float = 0.35
-@export var aim_error_deg: float = 0.0
+@export var aim_error_deg: float = 3.0
 # granadas: 0 = nao lanca. Lanca quando o player esta entre min e max (m)
 @export var grenade_cooldown: float = 0.0
 @export var grenade_min_range: float = 4.0
@@ -482,7 +481,7 @@ func _aim_direction(spawn: Vector3) -> Vector3:
 	var fallback := Vector3(facing, 0.0, 0.0)
 	if not aim_at_player or not is_instance_valid(player):
 		return fallback
-	var to := AutoAim.aim_point(player) - spawn
+	var to := AimMath.aim_point(player) - spawn
 	to.z = 0.0
 	if to.x * facing <= 0.0 or to.length() < 0.01:
 		return fallback

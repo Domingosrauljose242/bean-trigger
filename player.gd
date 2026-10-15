@@ -584,7 +584,7 @@ func request_melee() -> void:
 				continue
 			if t.get("dead") == true:
 				continue
-			var to: Vector3 = AutoAim.aim_point(t) - global_position
+			var to: Vector3 = AimMath.aim_point(t) - global_position
 			if to.x * facing <= 0.0:
 				continue
 			if absf(to.x) > melee_range or absf(to.y) > 1.5:
@@ -593,7 +593,7 @@ func request_melee() -> void:
 				t.take_damage(melee_damage)
 			if t.has_method("apply_knockback"):
 				t.apply_knockback(Vector3(facing, 0.35, 0.0).normalized(), melee_knockback)
-			Fx.spark(get_tree(), AutoAim.aim_point(t))
+			Fx.spark(get_tree(), AimMath.aim_point(t))
 	_spawn_melee_arc(facing)
 	Fx.sfx(get_tree(), "swing", -8.0)
 	Fx.shake(get_tree(), 0.12)
@@ -883,7 +883,7 @@ func _current_fire_dir() -> Vector3:
 # Direcao do cursor do rato no plano de jogo (z = 0), a partir do Muzzle.
 # ZERO se a camera nao existir ou o raio for paralelo ao plano.
 func _cursor_aim_dir() -> Vector3:
-	var cam := AutoAim.gameplay_camera(get_tree())
+	var cam := AimMath.gameplay_camera(get_tree())
 	if cam == null:
 		return Vector3.ZERO
 	var mp: Vector2 = get_viewport().get_mouse_position()
@@ -968,7 +968,7 @@ func _hitscan_scope(origin: Vector3, dir: Vector3, max_range: float, pierces: in
 	var targets_pos: Array = []
 	var first_pos := Vector3.ZERO
 	# Alcance cortado no limite do ecra (mesmo helper da linha de mira).
-	var far := AutoAim.scope_end(get_tree(), origin, dir, max_range)
+	var far := AimMath.scope_end(get_tree(), origin, dir, max_range)
 	var p := origin
 	var end := far
 	var guard := 8

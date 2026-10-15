@@ -481,7 +481,7 @@ func _aim_direction(spawn: Vector3) -> Vector3:
 	var fallback := Vector3(facing, 0.0, 0.0)
 	if not aim_at_player or not is_instance_valid(player):
 		return fallback
-	var to := AutoAim.aim_point(player) - spawn
+	var to := AimMath.aim_point(player) - spawn
 	to.z = 0.0
 	if to.x * facing <= 0.0 or to.length() < 0.01:
 		return fallback

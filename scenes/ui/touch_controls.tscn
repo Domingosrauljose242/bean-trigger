@@ -139,3 +139,20 @@ vertical_alignment = 1
 [node name="CooldownRing" type="Node2D" parent="MeleeButton" unique_id=2120662283]
 position = Vector2(45, 45)
 script = ExtResource("2_ring")
+
+[node name="PauseButton" type="TouchScreenButton" parent="."]
+self_modulate = Color(0.85, 0.85, 0.9, 1)
+position = Vector2(531, 16)
+scale = Vector2(0.7, 0.7)
+texture_normal = SubResource("GradientTexture2D_btn")
+shape = SubResource("CircleShape2D_btn")
+
+[node name="Label" type="Label" parent="PauseButton"]
+offset_right = 128.0
+offset_bottom = 128.0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 10
+theme_override_font_sizes/font_size = 44
+text = "II"
+horizontal_alignment = 1
+vertical_alignment = 1

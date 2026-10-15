@@ -33,7 +33,6 @@ var _ended := false
 var _busy := false
 var _enemies_total := 0
 var _root: Control
-var _hud_btn: UIButton
 var _dim: ColorRect
 var _slate: Slate
 var _content: Control
@@ -68,10 +67,6 @@ func _ready() -> void:
 	_count = UIKit.make_label("3", 170, UIKit.ACCENT, true, Vector2(8, 9))
 	_count.visible = false
 	_root.add_child(_count)
-	_hud_btn = UIButton.make("", &"icon", Vector2(72, 72), &"pause")
-	_hud_btn.hit_pad = Vector2(10, 10)
-	_hud_btn.pressed.connect(open_pause)
-	_root.add_child(_hud_btn)
 	_root.resized.connect(_layout)
 	get_window().go_back_requested.connect(_on_back)
 	_layout()
@@ -81,6 +76,20 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if state == State.PLAYING and not _ended:
 		elapsed += delta / maxf(Engine.time_scale, 0.05)
+
+
+## O botao de pausa vive no TouchControls (TouchScreenButton). Aqui so o
+## escondemos quando o menu toma o ecrã, para ninguem abrir a pausa por cima.
+func _set_pause_button(v: bool) -> void:
+	var scene := get_tree().current_scene
+	if scene == null:
+		return
+	var tc := scene.get_node_or_null("TouchControls")
+	if tc == null:
+		return
+	var b = tc.get("pause_button")
+	if b != null and is_instance_valid(b):
+		(b as CanvasItem).visible = v
 
 
 func _input(event: InputEvent) -> void:
@@ -120,7 +129,7 @@ func _on_won(..._args: Array) -> void:
 	if _ended:
 		return
 	_ended = true
-	_hud_btn.hide()
+	_set_pause_button(false)
 	var record := GameFlow.record_completion(_level_id, elapsed)
 	await _wait(0.9)
 	_show_result(true, record, "")
@@ -130,7 +139,7 @@ func _on_lost(...args: Array) -> void:
 	if _ended:
 		return
 	_ended = true
-	_hud_btn.hide()
+	_set_pause_button(false)
 	var reason := "Foste eliminado"
 	if args.size() > 0 and args[0] is String and String(args[0]) != "":
 		reason = String(args[0])
@@ -144,9 +153,9 @@ func _wait(sec: float) -> void:
 
 # ------------------------------------------------------------------ layout
 func _layout() -> void:
-	var sz := _root.size
+	# Tamanho do viewport, nao do _root: nao depende do timing de layout do Control.
+	var sz := get_viewport().get_visible_rect().size
 	var ins := UIKit.safe_insets(get_viewport())
-	_hud_btn.position = Vector2(sz.x - maxf(20.0, ins.z + 16.0) - 72.0, maxf(12.0, ins.y + 10.0))
 	_slate.size = Vector2(ins.x + 44.0 + CW + 44.0 + SLANT, sz.y)
 	if state == State.PLAYING or not _slate.visible:
 		_slate.position = Vector2(-_slate.size.x, 0.0)
@@ -162,7 +171,7 @@ func open_pause() -> void:
 	_release_actions()
 	state = State.PAUSED
 	get_tree().paused = true
-	_hud_btn.hide()
+	_set_pause_button(false)
 	_show_pause_view()
 	_overlay_in()
 
@@ -204,7 +213,7 @@ func _resume() -> void:
 	_release_actions()
 	get_tree().paused = false
 	state = State.PLAYING
-	_hud_btn.show()
+	_set_pause_button(true)
 	_busy = false
 
 

@@ -371,6 +371,12 @@ func _on_node_added(n: Node) -> void:
 		call_deferred("_attach_pause_layer")
 
 
+## Garante que a cena atual tem a camada de pausa. Usado pelo botao de pausa
+## quando o jogador toca antes de a injecao em diferido ter corrido.
+func ensure_pause_layer() -> void:
+	_attach_pause_layer()
+
+
 func _attach_pause_layer() -> void:
 	var scene := get_tree().current_scene
 	if scene == null or scene.has_node("PauseLayer"):

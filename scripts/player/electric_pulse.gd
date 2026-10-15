@@ -86,7 +86,7 @@ func _make_mat(c: Color) -> StandardMaterial3D:
 func _center() -> Vector3:
 	var host := get_parent()
 	if host is Node3D:
-		return AutoAim.aim_point(host)
+		return AimMath.aim_point(host)
 	return global_position
 
 
@@ -162,7 +162,7 @@ func _stun_enemies() -> void:
 		var id: int = e.get_instance_id()
 		if stunned.has(id) or e.get("dead") == true:
 			continue
-		var ep: Vector3 = AutoAim.aim_point(e)
+		var ep: Vector3 = AimMath.aim_point(e)
 		if Vector2(ep.x - c.x, ep.y - c.y).length() > current_radius:
 			continue
 		stunned[id] = true

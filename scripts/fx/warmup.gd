@@ -7,7 +7,6 @@ extends Node
 
 const SCENES := [
 	"res://scenes/bullet/bullet.tscn",
-	"res://scenes/bullet/homing_bullet.tscn",
 	"res://scenes/enemy/enemy_bullet.tscn",
 	"res://scenes/pickups/health_pickup.tscn",
 	"res://scenes/pickups/ammo_pickup.tscn",

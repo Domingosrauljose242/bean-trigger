@@ -33,6 +33,8 @@ extends CanvasLayer
 @export var limit_fire_epsilon := 2.0
 # histerese do fogo continuo: depois de entrar no aro, so sai abaixo desta fracao do aro
 @export var limit_release_ratio := 0.85
+# sniper: raio (px) em volta do CENTRO do botao TIRO onde soltar cancela (mostra o X)
+@export var cancel_zone := 26.0
 
 var player # untyped de proposito
 
@@ -44,6 +46,8 @@ var _drag := Vector2.ZERO
 var _dir := Vector3.RIGHT
 var _snapped := false
 var _limit_firing := false
+var _touch_start := Vector2.ZERO
+var _origin_is_button := false
 
 # toque que acabou de comecar e ainda pode ser o do botao TIRO
 var _pending := -1
@@ -166,10 +170,22 @@ func _input(event: InputEvent) -> void:
 func _update_drag(pos: Vector2) -> void:
 	_drag = pos - _origin
 	var dist := _drag.length()
-	if not _armed and dist >= arm_distance:
+	# arma ao mover arm_distance a partir de onde o dedo tocou (toque seco nunca arma)
+	if not _armed and (pos - _touch_start).length() >= arm_distance:
 		_armed = true
 	if _armed:
-		_in_dead_zone = dist < dead_zone
+		_in_dead_zone = dist < (cancel_zone if _origin_is_button else dead_zone)
+
+
+# Centro do botao TIRO no ecra (via TouchControls); ZERO se nao existir (PC, etc.).
+func _shoot_button_center() -> Vector2:
+	var scene := get_tree().current_scene
+	if scene == null:
+		return Vector2.ZERO
+	var tc = scene.find_child("TouchControls", true, false)
+	if tc == null or tc.get("shoot_button") == null or not tc.has_method("_button_center"):
+		return Vector2.ZERO
+	return tc._button_center(tc.shoot_button)
 
 
 func _is_manual() -> bool:
@@ -226,7 +242,14 @@ func _process(delta: float) -> void:
 	if _pending != -1 and _finger == -1:
 		if player.touch_fire_held:
 			_finger = _pending
+			_touch_start = _pending_pos
 			_origin = _pending_pos
+			_origin_is_button = false
+			# todas as armas: o centro do botao TIRO e o ponto de cancelar (como na granada)
+			var bc := _shoot_button_center()
+			if bc != Vector2.ZERO:
+				_origin = bc
+				_origin_is_button = true
 			_armed = false
 			_in_dead_zone = false
 			_drag = Vector2.ZERO
@@ -251,6 +274,8 @@ func _process(delta: float) -> void:
 
 	# Mantem a rajada mesmo que o botao do touch_controls solte ao arrastar para fora.
 	player.fire_aim_holding = true
+	# Voltou ao centro do botao (X): o player para de disparar e nao dispara ao soltar.
+	player.fire_cancel = _armed and _in_dead_zone
 
 	var manual := _is_manual()
 	var live: bool = _armed and not _in_dead_zone
@@ -324,7 +349,7 @@ func _snap(dir: Vector2, origin: Vector3, angle_deg: float = -1.0, max_dist: flo
 				continue
 			if t.get("dead") == true:
 				continue
-			var tp: Vector3 = AutoAim.aim_point(t)
+			var tp: Vector3 = AimMath.aim_point(t)
 			var to := Vector2(tp.x - origin.x, tp.y - origin.y)
 			var dist := to.length()
 			if dist < 0.5 or dist > use_dist:
@@ -424,7 +449,7 @@ func _simulate_line(origin: Vector3, dir: Vector3) -> void:
 	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
 	var excl: Array[RID] = [player.get_rid()]
 	# Mesmo corte do hitscan: a mira nunca ultrapassa o ecra.
-	var far := AutoAim.scope_end(get_tree(), origin, dir, max_range)
+	var far := AimMath.scope_end(get_tree(), origin, dir, max_range)
 	var p := origin
 	var end := far
 	var first := Vector3.ZERO
@@ -562,9 +587,11 @@ func _draw_pad() -> void:
 	_canvas.draw_arc(_origin, max_drag, 0.0, TAU, 64, ring_col, 4.0 if _limit_firing else 2.0)
 	if _in_dead_zone:
 		# perto do ponto de toque: volta a horizontal/memo (sem auto-mira)
-		# sniper: vermelho = soltar aqui CANCELA o tiro
-		var cc := Color(1.0, 0.4, 0.35, 0.55) if _is_manual() else Color(1, 1, 1, 0.25)
-		_canvas.draw_circle(_origin, 10.0, cc)
+		# X vermelho = soltar aqui CANCELA o tiro (todas as armas, como no botao do explosivo)
+		var xc := Color(1.0, 0.3, 0.25, 0.9)
+		_canvas.draw_arc(_origin, 18.0, 0.0, TAU, 32, Color(1.0, 0.3, 0.25, 0.5), 2.0)
+		_canvas.draw_line(_origin + Vector2(-9, -9), _origin + Vector2(9, 9), xc, 4.0)
+		_canvas.draw_line(_origin + Vector2(-9, 9), _origin + Vector2(9, -9), xc, 4.0)
 	else:
 		_canvas.draw_line(_origin, _origin + tip, Color(1, 1, 1, 0.55), 3.0)
 		_canvas.draw_circle(_origin + tip, 12.0, Color(1, 0.95, 0.5, 0.55) if _snapped else Color(1, 1, 1, 0.45))

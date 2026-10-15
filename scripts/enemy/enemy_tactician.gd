@@ -185,7 +185,7 @@ func _strafe(delta: float) -> void:
 func _too_steep() -> bool:
 	if not is_instance_valid(player):
 		return false
-	var to := AutoAim.aim_point(player) - _muzzle_spawn()
+	var to := AimMath.aim_point(player) - _muzzle_spawn()
 	var ang := rad_to_deg(atan2(absf(to.y), maxf(absf(to.x), 0.01)))
 	return ang > aim_max_angle * 0.85
 
@@ -354,7 +354,7 @@ func _aim_direction(spawn: Vector3) -> Vector3:
 	var fallback := Vector3(facing, 0.0, 0.0)
 	if not aim_at_player or not is_instance_valid(player):
 		return fallback
-	var target: Vector3 = AutoAim.aim_point(player)
+	var target: Vector3 = AimMath.aim_point(player)
 	if lead_aim and not hitscan and "velocity" in player:
 		var pv: Vector3 = player.velocity
 		var t := clampf(spawn.distance_to(target) / maxf(bullet_speed, 1.0), 0.0, 0.6)
