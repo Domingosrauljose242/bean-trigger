@@ -1,0 +1,29 @@
+[gd_scene format=3 uid="uid://bxu3hl3e5ojka"]
+
+[ext_resource type="Script" uid="uid://cijgb1swbnphj" path="res://scripts/kit/exit_door.gd" id="1"]
+
+[sub_resource type="StandardMaterial3D" id="FrameMat"]
+albedo_color = Color(0.2, 0.16, 0.3, 1)
+
+[sub_resource type="BoxMesh" id="PillarMesh"]
+material = SubResource("FrameMat")
+size = Vector3(0.6, 4.4, 1.2)
+
+[sub_resource type="BoxShape3D" id="TriggerShape"]
+size = Vector3(0.2, 4, 3.2)
+
+[node name="ExitDoor" type="Node3D" unique_id=1424413818]
+script = ExtResource("1")
+
+[node name="PillarL#MeshInstance3D" type="MeshInstance3D" parent="." unique_id=1435253069]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.281666, 0)
+mesh = SubResource("PillarMesh")
+
+[node name="PillarR" type="Node3D" parent="." unique_id=259631854]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.8, 2.2, 0)
+
+[node name="Trigger" type="Area3D" parent="." unique_id=1187478733]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Trigger" unique_id=58456531]
+shape = SubResource("TriggerShape")

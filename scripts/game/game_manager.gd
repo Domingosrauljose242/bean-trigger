@@ -179,5 +179,50 @@ func _on_player_died() -> void:
 	game_over.emit()
 
 
+## Quantos inimigos faltam (a porta de saida e a HUD usam isto).
+func enemies_left() -> int:
+	return enemies_remaining
+
+
+## A porta de saida chama isto quando o player entra nela com a via aberta.
+func finish_at_door(msg: String) -> void:
+	if game_ended or not is_inside_tree():
+		return
+	game_ended = true
+	end_message = msg
+	game_won.emit()
+
+
+## Grava um checkpoint completo: nível, vida, munições, posição.
+## Chamado pela CheckpointBooth quando o player interage.
+func save_checkpoint() -> void:
+	var scene := get_tree().current_scene
+	if scene == null:
+		return
+	var player := scene.get_node_or_null("Player")
+	if player == null or not is_instance_valid(player):
+		return
+	var cf := ConfigFile.new()
+	var err := cf.load("user://progress.cfg")
+	if err != OK:
+		return
+	var id := GameFlow.level_id_for_path(scene.scene_file_path)
+	if id == "":
+		return
+	cf.set_value(id, "checkpoint/health", int(player.get("current_health")))
+	cf.set_value(id, "checkpoint/max_health", int(player.get("max_health")))
+	cf.set_value(id, "checkpoint/pos_x", float(player.global_position.x))
+	cf.set_value(id, "checkpoint/pos_y", float(player.global_position.y))
+	cf.set_value(id, "checkpoint/pos_z", float(player.global_position.z))
+	# Armas: guarda o índice atual e a reserva de cada uma
+	for i in player.arsenal.size():
+		var w = player.arsenal[i]
+		if w != null:
+			cf.set_value(id, "checkpoint/weapon/%d/mag" % i, int(w.get("mag")))
+			cf.set_value(id, "checkpoint/weapon/%d/ammo" % i, int(w.get("ammo")))
+			cf.set_value(id, "checkpoint/weapon/%d/current" % i, int(i == player.current_index))
+	cf.save("user://progress.cfg")
+
+
 func restart_level() -> void:
 	get_tree().reload_current_scene()

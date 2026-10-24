@@ -285,14 +285,11 @@ topo 2.6), P3 (4, topo 4.0); muros laterais; muro de cobertura; teto(s); ninho a
 2 snipers, **4 tacticians**); 3 barris; 7 pickups (vida, munição, dynamite, magnum,
 SMG, sniper na P3, shotgun); 1 refém no fogo cruzado.
 
-`level_1.tscn` (montada com KITs, validada headless 15 s sem erros):
-FloorA (-16..2) + fosso 2..5 + FloorB (5..39.5), muros nas pontas.
-- **Zona 1** (x -14..0): spawn (-13,1,0, só pistola), shotgun (-11), rusher (-8), gunner (-2).
-- **Zona 2** (x 5..22): vida (6), plataforma (10, topo 2.6) com magnum, dynamite (12.5),
-  muro (16) + refém (17) + gunner (18.5) — combo B por cima; barris (20.5, 21.7) — combo A.
-- **Zona 3** (x 23..38): munição (24), plataforma alta (26, topo 4.0) com sniper,
-  tactician elite (29), ninho (34, topo 5.5) com sniper inimiga — combo C.
-Mata tudo = vitória.
+`level_1.tscn` (**base do nível 1 definitivo**, sem inimigos): chão plano único
+(x −20..60, topo y = 0), muros nas pontas, spawn (−13,1,0) e `ExitDoor` em x = 55.
+Andar até à porta com 0 inimigos = vitória ("Nível 1 completo!"). Conteúdo anterior
+completo preservado em `scenes/levels/level_1_original.tscn` (n.º 4 "Contacto Original"
+no seletor).
 
 `level_brutal_complex.tscn` (**cena principal atual**): 6 chãos por zonas (Start, Bridge,
 Gauntlet, Prison com refém, Vertical, Final), spawn em (-20,1,0). **30 inimigos das 10
@@ -305,8 +302,17 @@ ficam como pistas de teste (abrir à mão).
 
 `scenes/kit/`: `kit_catalog.tscn` (nunca instanciar: fileiras de inimigos, pickups e
 props com tudo configurado — arrastar de lá para montar fases) + peças grey-box
-(`kit_block/platform/wall/cover/roof`). Pickups de arma pré-configurados em
-`scenes/pickups/` (`smg/magnum/shotgun/sniper_pickup.tscn`).
+(`kit_block/platform/wall/cover/roof`) + `kit_exit_door.tscn` (**porta de fim de
+nível**, `ExitDoor`: pilares + viga + lâmpada; vermelha = trancada, verde = aberta;
+`require_clear = true` exige 0 inimigos, trancada vibra 30 ms + rosna; aberta chama
+`GameManager.finish_at_door(win_message)`; também na fileira `Doors` do catálogo).
++`kit_checkpoint_booth.tscn` (**cabine telefónica**, `CheckpointBooth`: cilindro + telhado
++ lâmpada; amarelo = pronto, guarda = fixa verde 1,5 s; jogador entra na área e carrega
+em Interagir (tecla E) para gravar vida, munições, posição e nível atual em
+`user://progress.cfg`; vibração 40 ms + som ao guardar). Também na fileira `Checkpoints`
+do catálogo).
+Pickups de arma pré-configurados em `scenes/pickups/`
+(`smg/magnum/shotgun/sniper_pickup.tscn`).
 
 ## Workflow dev
 

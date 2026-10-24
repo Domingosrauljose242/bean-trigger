@@ -12,6 +12,8 @@ extends CanvasLayer
 var _restarting: bool = false
 var combo_label: Label
 var combo_fade: float = 0.0
+var chances_label: Label
+var _last_chances: int = -1
 
 func _ready() -> void:
 	end_panel.visible = false
@@ -29,7 +31,18 @@ func _ready() -> void:
 	combo_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(combo_label)
 
+	# Chances (renascer): texto por baixo da barra de vida. Ajusta a posicao se sobrepuser.
+	chances_label = Label.new()
+	chances_label.position = health_bar.position + Vector2(0.0, health_bar.size.y + 8.0)
+	chances_label.add_theme_font_size_override("font_size", 32)
+	chances_label.add_theme_color_override("font_color", Color(1.0, 0.45, 0.45))
+	chances_label.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+	chances_label.add_theme_constant_override("outline_size", 8)
+	chances_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(chances_label)
+
 	player.health_changed.connect(_on_health_changed)
+	player.chances_changed.connect(_on_chances_changed)
 	game_manager.enemy_count_changed.connect(_on_enemy_count_changed)
 	game_manager.combo_changed.connect(_on_combo_changed)
 	game_manager.game_over.connect(_on_game_over)
@@ -44,12 +57,23 @@ func _ready() -> void:
 
 	_on_health_changed(player.current_health, player.max_health)
 	_on_enemy_count_changed(game_manager.enemies_remaining)
+	_on_chances_changed(player.chances_left, player.max_chances)
 
 
 func _on_health_changed(current: int, max_hp: int) -> void:
 	health_bar.max_value = max_hp
 	health_bar.value = current
 	health_label.text = "%d / %d" % [current, max_hp]
+
+
+func _on_chances_changed(current: int, max_chances: int) -> void:
+	chances_label.text = "VIDAS x%d" % current
+	# avisa quando acabou de renascer (nao no arranque do nivel)
+	if _last_chances != -1 and current < _last_chances and current > 0 and combo_label != null:
+		combo_label.text = "RENASCEU!"
+		combo_fade = 1.5
+		combo_label.modulate.a = 1.0
+	_last_chances = current
 
 
 func _process(delta: float) -> void:

@@ -1,14 +1,19 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://ctoslplunqhb2"]
 
 [ext_resource type="PackedScene" path="res://scenes/enemy/enemy.tscn" id="1_enemy"]
+[ext_resource type="Script" uid="uid://chxmikdujy1j8" path="res://scripts/enemy/enemy_gunner.gd" id="2_e2hgk"]
 
-[node name="EnemyGunner" instance=ExtResource("1_enemy")]
+[node name="EnemyGunner" unique_id=819556750 instance=ExtResource("1_enemy")]
+script = ExtResource("2_e2hgk")
+approach_range = 4.0
+chase_grace = 1.5
+avoid_ledges = true
 max_health = 2
-move_speed = 0.0
 vision_range = 12.0
 attack_range = 11.0
+move_speed = 0.0
+reaction_time = 0.5
+fire_cooldown = 2.2
 burst_count = 3
 burst_interval = 0.15
-fire_cooldown = 2.2
-reaction_time = 0.5
 tint = Color(0.35, 0.05, 0.05, 1)

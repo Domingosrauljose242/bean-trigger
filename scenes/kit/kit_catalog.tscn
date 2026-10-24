@@ -7,6 +7,8 @@
 [ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_sniper.tscn" id="e_sniper"]
 [ext_resource type="PackedScene" path="res://scenes/kit/kit_block.tscn" id="k_block"]
 [ext_resource type="PackedScene" path="res://scenes/kit/kit_cover.tscn" id="k_cover"]
+[ext_resource type="PackedScene" path="res://scenes/kit/kit_exit_door.tscn" id="x_door"]
+[ext_resource type="PackedScene" path="res://scenes/kit/kit_checkpoint_booth.tscn" id="x_booth"]
 [ext_resource type="PackedScene" path="res://scenes/kit/kit_platform.tscn" id="k_platform"]
 [ext_resource type="PackedScene" path="res://scenes/kit/kit_roof.tscn" id="k_roof"]
 [ext_resource type="PackedScene" path="res://scenes/kit/kit_wall.tscn" id="k_wall"]
@@ -91,3 +93,15 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 1.75, 0)
 
 [node name="Roof" parent="Props" unique_id=372295999 instance=ExtResource("k_roof")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0.2, 0)
+
+[node name="Doors" type="Node3D" parent="." unique_id=1847291550]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 15)
+
+[node name="ExitDoor" parent="Doors" unique_id=927415630 instance=ExtResource("x_door")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="Checkpoints" type="Node3D" parent="." unique_id=2156384791]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 20)
+
+[node name="CheckpointBooth" parent="Checkpoints" unique_id=347819256 instance=ExtResource("x_booth")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)

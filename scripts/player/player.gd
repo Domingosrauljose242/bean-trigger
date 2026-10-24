@@ -6,6 +6,8 @@ signal special_changed(current: int, max: int)
 # max_ammo). mag/reserva -1 = ilimitada (pistola padrao, sem recarga).
 signal weapon_changed(weapon: WeaponData, mag: int, reserve: int, reloading: bool)
 signal died
+# Chances por nivel (renascer no mesmo sitio). current = chances que restam, contando a atual.
+signal chances_changed(current: int, max: int)
 # Explosivos arremessaveis: slot separado do arsenal de armas (nao usa o circulo da arma).
 signal explosives_changed(data: ExplosiveData, count: int, max_count: int, types: int)
 
@@ -22,7 +24,16 @@ signal explosives_changed(data: ExplosiveData, count: int, max_count: int, types
 @export var locked_z: float = 0.0
 # Abismo: cair abaixo disto e morte direta (sem dano parcial, sem plataforma).
 @export var kill_y: float = -10.0
-@export var max_health: int = 5
+@export var max_health: int = 100
+# Multiplicador aplicado a TODO o dano que o player recebe (inimigos, balas, explosoes).
+# 20 = os numeros antigos (1, 2, 3...) passam a 20, 40, 60 sobre uma vida de 100.
+# Quando afinares o dano de cada inimigo diretamente, poe isto a 1.
+@export var damage_scale: int = 20
+
+@export_group("Chances (renascer)")
+@export var max_chances: int = 3
+# tempo (s) sem levar dano depois de renascer
+@export var respawn_invulnerability: float = 2.0
 
 @export_group("Explosivos")
 # Se ficar vazio, carrega res://resources/explosives/grenade.tres.
@@ -86,6 +97,12 @@ var explosive_index: int = 0
 var facing_right: bool = true
 var current_health: int
 var is_dead: bool = false
+var chances_left: int = 3
+var invulnerable_until_ms: int = 0
+var _blinking: bool = false
+# Ultimo chao onde o player ficou parado >= 0,3 s (renascer apos cair no abismo).
+var last_safe_pos: Vector3 = Vector3.ZERO
+var _floor_time: float = 0.0
 
 var jumps_done: int = 0
 var fire_timer: float = 0.0
@@ -163,6 +180,8 @@ func _ready() -> void:
 	fire_hud.name = "FireAimHUD"
 	add_child(fire_hud)
 	current_health = max_health
+	chances_left = max_chances
+	last_safe_pos = global_position
 	special_current = float(special_max)
 	emit_hud_state()
 
@@ -270,12 +289,21 @@ func select_weapon_index(i: int) -> void:
 func emit_hud_state() -> void:
 	# A HUD chama isto ao conectar, porque os sinais iniciais saem antes dela existir.
 	health_changed.emit(current_health, max_health)
+	chances_changed.emit(chances_left, max_chances)
 	last_emitted_special = int(special_current)
 	special_changed.emit(last_emitted_special, special_max)
 	_emit_weapon()
 
 
 func _process(delta: float) -> void:
+	# Pisca durante a invulnerabilidade do renascimento.
+	if Time.get_ticks_msec() < invulnerable_until_ms:
+		_blinking = true
+		model.visible = (Time.get_ticks_msec() / 100) % 2 == 0
+	elif _blinking:
+		_blinking = false
+		model.visible = true
+
 	# Especial: um toque (tecla Q, botao direito ou botao ESPECIAL) abre o Pulso
 	# Eletrico se a barra chegar ao custo. So conta a transicao de nao-pressionado
 	# para pressionado (nao repete sozinho se o botao ficar segurado).
@@ -317,7 +345,7 @@ func _physics_process(delta: float) -> void:
 		return
 	# Abismo infinito: morte direta pelo caminho normal (som, tremor, died).
 	if global_position.y < kill_y:
-		take_damage(current_health)
+		take_damage(current_health, true)
 		return
 
 	var keyboard_direction: float = Input.get_axis("move_left", "move_right")
@@ -457,6 +485,13 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 	_separate_from_enemies()
+	# Guarda o ultimo chao estavel (nao a borda por onde acabou de cair).
+	if is_on_floor():
+		_floor_time += delta
+		if _floor_time >= 0.3:
+			last_safe_pos = global_position
+	else:
+		_floor_time = 0.0
 
 
 # Inimigos nunca prendem o player: empurra-OS (nao o contrario), inclusive de
@@ -1077,19 +1112,55 @@ func _clear_scope_camera() -> void:
 
 # ---------- Vida e especial ----------
 
-func take_damage(amount: int) -> void:
+func take_damage(amount: int, force: bool = false) -> void:
 	if is_dead:
 		return
-	current_health -= amount
+	# Invulneravel logo depois de renascer. force = abismo: ignora isto, senao o
+	# player ficava a cair para sempre sem nunca morrer.
+	if not force and Time.get_ticks_msec() < invulnerable_until_ms:
+		return
+	# force (abismo) leva o valor exato; o resto passa pelo multiplicador.
+	current_health -= amount if force else amount * damage_scale
 	Fx.sfx(get_tree(), "hurt", -2.0)
 	Fx.shake(get_tree(), 0.6)
 	GameFlow.haptic(40)
 	health_changed.emit(current_health, max_health)
 	if current_health <= 0:
-		is_dead = true
-		reloading = false
-		GameFlow.haptic(100)
-		died.emit()
+		_lose_chance()
+
+
+# Vida a zero: gasta uma chance. Se sobrar alguma, renasce; senao morre (died).
+func _lose_chance() -> void:
+	var fell: bool = global_position.y < kill_y
+	chances_left -= 1
+	chances_changed.emit(chances_left, max_chances)
+	if chances_left > 0:
+		_respawn(fell)
+		return
+	is_dead = true
+	reloading = false
+	GameFlow.haptic(100)
+	died.emit()
+
+
+# Renasce no mesmo sitio (inimigos, municao, armas e pickups ficam como estavam).
+# Se caiu no abismo, volta ao ultimo chao seguro.
+func _respawn(fell: bool) -> void:
+	current_health = max_health
+	invulnerable_until_ms = Time.get_ticks_msec() + int(respawn_invulnerability * 1000.0)
+	velocity = Vector3.ZERO
+	jumps_done = 0
+	if fell:
+		global_position = last_safe_pos + Vector3(0.0, 0.2, 0.0)
+	explosive_aiming = false
+	sniper_aiming = false
+	manual_shot_requested = false
+	clear_fire_aim()
+	_clear_scope_camera()
+	health_changed.emit(current_health, max_health)
+	Fx.sfx(get_tree(), "special", -4.0)
+	Fx.shake(get_tree(), 0.3)
+	GameFlow.haptic(60)
 
 
 func heal(amount: int) -> bool:

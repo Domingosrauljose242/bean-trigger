@@ -21,27 +21,33 @@ var haptics := true
 var _levels: Array[Dictionary] = [
 	{
 		"id": "level_1", "number": 1, "name": "Primeiro Contacto",
-		"tagline": "Aquece os dedos. Cobertura e saltos.",
+		"tagline": "A base: chão plano e a porta final.",
 		"path": "res://scenes/levels/level_1.tscn", "accent": Color("ffb44a"),
-		"zones": 3, "hostage_zone": 1, "enemies": 5, "hostages": 1, "soon": false,
+		"zones": 1, "hostage_zone": -1, "enemies": 0, "hostages": 0, "soon": false,
 	},
 	{
-		"id": "level_rooftops", "number": 2, "name": "Telhados",
+		"id": "level_2", "number": 2, "name": "Abismo",
+		"tagline": "Barris, granadas, um abismo e um sniper no fim.",
+		"path": "res://scenes/levels/level_2.tscn", "accent": Color("7be0a0"),
+		"zones": 5, "hostage_zone": 3, "enemies": 9, "hostages": 1, "soon": false,
+	},
+	{
+		"id": "level_rooftops", "number": 3, "name": "Telhados",
 		"tagline": "Vãos, dinamite e um refém no fogo cruzado.",
 		"path": "res://scenes/levels/level_rooftops.tscn", "accent": Color("6bd6ff"),
 		"zones": 4, "hostage_zone": 2, "enemies": 15, "hostages": 1, "soon": false,
 	},
 	{
-		"id": "level_brutal", "number": 3, "name": "Complexo Brutal",
+		"id": "level_brutal", "number": 4, "name": "Complexo Brutal",
 		"tagline": "30 inimigos. 1 refém. Sem desculpas.",
 		"path": "res://scenes/levels/level_brutal_complex.tscn", "accent": Color("ff4d5e"),
 		"zones": 6, "hostage_zone": 3, "enemies": 30, "hostages": 1, "soon": false,
 	},
 	{
-		"id": "soon_4", "number": 4, "name": "???",
-		"tagline": "Em desenvolvimento.",
-		"path": "", "accent": Color("5be3a4"),
-		"zones": 0, "hostage_zone": -1, "enemies": 0, "hostages": 0, "soon": true,
+		"id": "level_1_original", "number": 5, "name": "Contacto Original",
+		"tagline": "A versão anterior do nível 1, intacta.",
+		"path": "res://scenes/levels/level_1_original.tscn", "accent": Color("d98a3a"),
+		"zones": 3, "hostage_zone": 1, "enemies": 5, "hostages": 1, "soon": false,
 	},
 ]
 

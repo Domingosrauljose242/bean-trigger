@@ -1,0 +1,61 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/pickups/pickup.gd" id="1_pick"]
+
+[sub_resource type="SphereShape3D" id="Shape_1"]
+radius = 0.6
+
+[sub_resource type="StandardMaterial3D" id="MatWhite"]
+albedo_color = Color(0.95, 0.95, 0.95, 1)
+emission_enabled = true
+emission = Color(0.9, 0.9, 0.9, 1)
+emission_energy_multiplier = 0.35
+
+[sub_resource type="StandardMaterial3D" id="MatRed"]
+albedo_color = Color(0.9, 0.1, 0.15, 1)
+emission_enabled = true
+emission = Color(0.9, 0.1, 0.15, 1)
+emission_energy_multiplier = 0.8
+
+[sub_resource type="BoxMesh" id="BoxBody"]
+material = SubResource("MatWhite")
+size = Vector3(0.55, 0.55, 0.55)
+
+[sub_resource type="BoxMesh" id="BarZH"]
+material = SubResource("MatRed")
+size = Vector3(0.36, 0.1, 0.58)
+
+[sub_resource type="BoxMesh" id="BarZV"]
+material = SubResource("MatRed")
+size = Vector3(0.1, 0.36, 0.58)
+
+[sub_resource type="BoxMesh" id="BarXH"]
+material = SubResource("MatRed")
+size = Vector3(0.58, 0.1, 0.36)
+
+[sub_resource type="BoxMesh" id="BarXV"]
+material = SubResource("MatRed")
+size = Vector3(0.58, 0.36, 0.1)
+
+[node name="MedkitPickup" type="Area3D"]
+script = ExtResource("1_pick")
+kind = 0
+amount = 2.0
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+mesh = SubResource("BoxBody")
+
+[node name="CrossZH" type="MeshInstance3D" parent="."]
+mesh = SubResource("BarZH")
+
+[node name="CrossZV" type="MeshInstance3D" parent="."]
+mesh = SubResource("BarZV")
+
+[node name="CrossXH" type="MeshInstance3D" parent="."]
+mesh = SubResource("BarXH")
+
+[node name="CrossXV" type="MeshInstance3D" parent="."]
+mesh = SubResource("BarXV")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_1")

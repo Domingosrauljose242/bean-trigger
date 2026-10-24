@@ -46,6 +46,9 @@ enum State { IDLE, ALERT, COMBAT, SEARCH }
 @export var grenade_min_range: float = 4.0
 @export var grenade_max_range: float = 10.0
 @export var grenade_scene: PackedScene
+# -1 = usa o dano da granada.tscn; >= 0 sobrepoe so para este inimigo
+# (o player multiplica por damage_scale: 2 x 20 = 40 no centro).
+@export var grenade_blast_damage: int = -1
 # chance (0 a 1) de largar um item ao morrer; vazio = vida e municao padrao
 @export var drop_chance: float = 0.35
 @export var drop_scenes: Array[PackedScene] = []
@@ -499,6 +502,8 @@ func _try_throw_grenade(dist: float, sees: bool) -> void:
 	var g = grenade_scene.instantiate()
 	g.source = Explosion.ENEMY
 	g.thrower = self
+	if grenade_blast_damage >= 0:
+		g.blast_damage = grenade_blast_damage
 	get_tree().current_scene.add_child(g)
 	g.global_position = global_position + Vector3(facing * 0.5, 1.3, 0.0)
 	# Arco calculado: tempo de voo t fixo; vx = dx/t; vy = dy/t + g*t/2.

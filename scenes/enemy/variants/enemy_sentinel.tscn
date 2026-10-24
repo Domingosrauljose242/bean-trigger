@@ -1,12 +1,31 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://dilmv4sggucrv"]
 
 [ext_resource type="PackedScene" path="res://scenes/enemy/enemy.tscn" id="1_enemy"]
+[ext_resource type="Script" uid="uid://blmrhjx8e2s7o" path="res://scripts/enemy/enemy_sentinel.gd" id="2_8h83w"]
 
-[node name="EnemySentinel" instance=ExtResource("1_enemy")]
+[node name="EnemySentinel" unique_id=1168641881 instance=ExtResource("1_enemy")]
+script = ExtResource("2_8h83w")
+chase_speed = 3.0
+hunt_speed = 2.6
+sight_range = 11.0
+fire_range = 10.0
+approach_range = 6.5
+chase_grace = 1.2
+leash = 10.0
+hunt_range = 14.0
+hunt_time = 4.0
+sortie_min = 10.0
+sortie_max = 20.0
+avoid_ledges = true
+max_drop = 7.0
+shots_per_burst = 2
+burst_gap = 0.18
+rest_time = 1.4
+debug_log = false
 max_health = 4
 move_speed = 2.0
 patrol_distance = 4.0
+fire_cooldown = 1.6
 burst_count = 2
 burst_interval = 0.2
-fire_cooldown = 1.6
 tint = Color(0.05, 0.3, 0.12, 1)
