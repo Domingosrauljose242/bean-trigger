@@ -37,8 +37,26 @@ var _levels: Array[Dictionary] = [
 	{
 		"id": "soon_4", "number": 4, "name": "???",
 		"tagline": "Em desenvolvimento.",
-		"path": "", "accent": Color("5be3a4"),
+		"path": "", "accent": Color("ffc24a"),
 		"zones": 0, "hostage_zone": -1, "enemies": 0, "hostages": 0, "soon": true,
+	},
+	{
+		"id": "level_shock", "number": 5, "name": "Shock Protocol",
+		"tagline": "Controlo de multidões. Aprende o pulso elétrico.",
+		"path": "res://scenes/levels/level05.tscn", "accent": Color("5be3a4"),
+		"zones": 4, "hostage_zone": -1, "enemies": 6, "hostages": 0, "soon": false,
+	},
+	{
+		"id": "level_close", "number": 6, "name": "Close Quarters",
+		"tagline": "Corpo a corpo, knockback e controlo de espaço.",
+		"path": "res://scenes/levels/level06.tscn", "accent": Color("ff9a3c"),
+		"zones": 4, "hostage_zone": -1, "enemies": 5, "hostages": 0, "soon": false,
+	},
+	{
+		"id": "level_heights", "number": 7, "name": "Deadly Heights",
+		"tagline": "Combate vertical. Usa a altura e domina a sniper.",
+		"path": "res://scenes/levels/level07.tscn", "accent": Color("7aa2ff"),
+		"zones": 4, "hostage_zone": -1, "enemies": 6, "hostages": 0, "soon": false,
 	},
 ]
 

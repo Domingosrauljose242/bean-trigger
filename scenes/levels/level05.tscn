@@ -1,0 +1,272 @@
+[gd_scene format=3 uid="uid://el3ang7hxxa"]
+
+[ext_resource type="PackedScene" path="res://scenes/kit/kit_wall.tscn" id="1_wall"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2_player"]
+[ext_resource type="Script" uid="uid://dbjwbfnfirusk" path="res://scripts/player/camera_follow.gd" id="3_cam"]
+[ext_resource type="PackedScene" uid="uid://ce18mydem7ehq" path="res://scenes/ui/touch_controls.tscn" id="4_touch"]
+[ext_resource type="PackedScene" path="res://scenes/game_manager.tscn" id="5_gm"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="6_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/weapon_hud.tscn" id="7_whud"]
+[ext_resource type="Script" uid="uid://dmqxspumrd4s2" path="res://scripts/fx/warmup.gd" id="8_warmup"]
+[ext_resource type="PackedScene" path="res://scenes/kit/kit_cover.tscn" id="9_cover"]
+[ext_resource type="PackedScene" uid="uid://bxu3hl3e5ojka" path="res://scenes/kit/kit_exit_door.tscn" id="10_door"]
+[ext_resource type="PackedScene" uid="uid://ctoslplunqhb2" path="res://scenes/enemy/variants/enemy_gunner.tscn" id="11_gunner"]
+[ext_resource type="PackedScene" uid="uid://cxi83m4okijcw" path="res://scenes/enemy/variants/enemy_rusher.tscn" id="12_rusher"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/health_pickup.tscn" id="13_health"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/ammo_pickup.tscn" id="14_ammo"]
+
+[sub_resource type="Environment" id="Environment_1"]
+background_mode = 1
+background_color = Color(0.11, 0.22, 0.32, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.75, 0.9, 1, 1)
+ambient_light_energy = 0.65
+
+[sub_resource type="BoxShape3D" id="Floor_shape"]
+size = Vector3(62, 1, 6)
+
+[sub_resource type="StandardMaterial3D" id="Floor_mat"]
+albedo_color = Color(0.16, 0.2, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="Floor_mesh"]
+material = SubResource("Floor_mat")
+size = Vector3(62, 1, 6)
+
+[sub_resource type="GDScript" id="Guides_script"]
+script/source = "extends Node3D
+
+# Guias so para o editor: somem sozinhas quando o jogo corre.
+func _ready() -> void:
+	queue_free()
+"
+
+[sub_resource type="StandardMaterial3D" id="Guide_red"]
+shading_mode = 0
+albedo_color = Color(0.9, 0.2, 0.2, 1)
+
+[sub_resource type="StandardMaterial3D" id="Guide_blue"]
+shading_mode = 0
+albedo_color = Color(0.25, 0.45, 1, 1)
+
+[sub_resource type="StandardMaterial3D" id="Guide_cyan"]
+shading_mode = 0
+albedo_color = Color(0.3, 0.95, 1, 1)
+
+[sub_resource type="SphereMesh" id="Guide_sphere"]
+radius = 0.35
+height = 0.7
+
+[node name="Level05ShockProtocol" type="Node3D" unique_id=4000000001]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=4000000002]
+environment = SubResource("Environment_1")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=4000000003]
+transform = Transform3D(0.8, -0.5, 0.33, 0, 0.55, 0.83, -0.6, -0.66, 0.44, 0, 5, 0)
+shadow_enabled = true
+
+[node name="Floor" type="StaticBody3D" parent="." unique_id=4000000004]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, -0.5, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor" unique_id=4000000005]
+shape = SubResource("Floor_shape")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Floor" unique_id=4000000006]
+mesh = SubResource("Floor_mesh")
+
+[node name="WallLeft" parent="." unique_id=4000000007 instance=ExtResource("1_wall")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 4, 0)
+
+[node name="WallRight" parent="." unique_id=4000000008 instance=ExtResource("1_wall")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61, 4, 0)
+
+[node name="Player" parent="." unique_id=4000000009 instance=ExtResource("2_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1, 0)
+
+[node name="CameraRig" type="Node3D" parent="." unique_id=4000000010 node_paths=PackedStringArray("target")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 0)
+script = ExtResource("3_cam")
+target = NodePath("../Player")
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig" unique_id=4000000011]
+transform = Transform3D(1, 0, 0, 0, 0.9962, 0.0872, 0, -0.0872, 0.9962, 0, 2, 10)
+current = true
+
+[node name="TouchControls" parent="." unique_id=4000000012 instance=ExtResource("4_touch")]
+
+[node name="GameManager" parent="." unique_id=4000000013 instance=ExtResource("5_gm")]
+
+[node name="HUD" parent="." unique_id=4000000014 instance=ExtResource("6_hud")]
+
+[node name="WeaponHUD" parent="." unique_id=4000000015 instance=ExtResource("7_whud")]
+
+[node name="Warmup" type="Node" parent="." unique_id=4000000016]
+script = ExtResource("8_warmup")
+
+[node name="CoverC1" parent="." unique_id=4000000017 instance=ExtResource("9_cover")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 1.75, 0)
+
+[node name="CoverC2" parent="." unique_id=4000000018 instance=ExtResource("9_cover")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42, 1.75, 0)
+
+[node name="CoverD" parent="." unique_id=4000000019 instance=ExtResource("9_cover")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 1.75, 0)
+
+[node name="Health1" parent="." unique_id=4000000020 instance=ExtResource("13_health")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 1, 0)
+
+[node name="Ammo1" parent="." unique_id=4000000021 instance=ExtResource("14_ammo")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 1, 0)
+
+[node name="Health2" parent="." unique_id=4000000022 instance=ExtResource("13_health")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 1, 0)
+
+[node name="ExitDoor" parent="." unique_id=4000000023 instance=ExtResource("10_door")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59, 0, 0)
+
+[node name="Zona_A_Gunner" parent="." unique_id=4000000024 instance=ExtResource("11_gunner")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 1, 0)
+chase_speed = 0.0
+sight_range = 10.0
+fire_range = 0.0
+approach_range = 4.0
+chase_grace = 1.5
+move_speed = 0.0
+reaction_time = 0.6
+fire_cooldown = 99.0
+burst_count = 1
+burst_interval = 0.2
+max_health = 2
+
+[node name="Zona_B_Gunner" parent="." unique_id=4000000025 instance=ExtResource("11_gunner")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 1, 0)
+
+[node name="Zona_C_Rusher" parent="." unique_id=4000000026 instance=ExtResource("12_rusher")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39, 1, 0)
+
+[node name="Zona_C_Gunner" parent="." unique_id=4000000027 instance=ExtResource("11_gunner")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44, 1, 0)
+
+[node name="Zona_D_Rusher1" parent="." unique_id=4000000028 instance=ExtResource("12_rusher")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51, 1, 0)
+
+[node name="Zona_D_Gunner1" parent="." unique_id=4000000029 instance=ExtResource("11_gunner")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54, 1, 0)
+
+[node name="Zona_D_Gunner2" parent="." unique_id=4000000030 instance=ExtResource("11_gunner")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57, 1, 0)
+
+[node name="Guias_Editor" type="Node3D" parent="." unique_id=4000000031]
+script = SubResource("Guides_script")
+
+[node name="Banner_ZonaA" type="Label3D" parent="Guias_Editor" unique_id=4000000032]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 7.5, 0)
+pixel_size = 0.014
+billboard = 1
+no_depth_test = true
+modulate = Color(0.3, 0.95, 1, 1)
+text = "ZONA A (x -6-12): DEMONSTRAÇÃO — pulso vs. 1 inimigo"
+font_size = 40
+
+[node name="Banner_ZonaB" type="Label3D" parent="Guias_Editor" unique_id=4000000033]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 7.5, 0)
+pixel_size = 0.014
+billboard = 1
+no_depth_test = true
+modulate = Color(0.3, 0.95, 1, 1)
+text = "ZONA B (x 12-26): BALAS — pulso anula tiros"
+font_size = 40
+
+[node name="Banner_ZonaC" type="Label3D" parent="Guias_Editor" unique_id=4000000034]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33, 7.5, 0)
+pixel_size = 0.014
+billboard = 1
+no_depth_test = true
+modulate = Color(0.3, 0.95, 1, 1)
+text = "ZONA C (x 26-40): Rusher + Gunner — interromper investida"
+font_size = 40
+
+[node name="Banner_ZonaD" type="Label3D" parent="Guias_Editor" unique_id=4000000035]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 48, 7.5, 0)
+pixel_size = 0.014
+billboard = 1
+no_depth_test = true
+modulate = Color(0.3, 0.95, 1, 1)
+text = "ZONA D (x 40-58): GESTÃO — energia limitada, decide quando usar"
+font_size = 40
+
+[node name="Z_A_Marker" type="Marker3D" parent="Guias_Editor" unique_id=4000000036]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 1, 0)
+gizmo_extents = 0.6
+
+[node name="Esfera" type="MeshInstance3D" parent="Guias_Editor/Z_A_Marker" unique_id=4000000037]
+material_override = SubResource("Guide_cyan")
+mesh = SubResource("Guide_sphere")
+
+[node name="Texto" type="Label3D" parent="Guias_Editor/Z_A_Marker" unique_id=4000000038]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+pixel_size = 0.012
+billboard = 1
+no_depth_test = true
+text = "Gunner parado, sem tiro
+(fire_cooldown=99, so se aproxima)
+jogador testa o pulso aqui"
+font_size = 34
+outline_size = 8
+
+[node name="Z_B_Marker" type="Marker3D" parent="Guias_Editor" unique_id=4000000039]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 1, 0)
+gizmo_extents = 0.6
+
+[node name="Esfera" type="MeshInstance3D" parent="Guias_Editor/Z_B_Marker" unique_id=4000000040]
+material_override = SubResource("Guide_red")
+mesh = SubResource("Guide_sphere")
+
+[node name="Texto" type="Label3D" parent="Guias_Editor/Z_B_Marker" unique_id=4000000041]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+pixel_size = 0.012
+billboard = 1
+no_depth_test = true
+text = "Gunner normal — dispara.
+Pulso apaga as balas no raio."
+font_size = 34
+outline_size = 8
+
+[node name="Z_C_Marker" type="Marker3D" parent="Guias_Editor" unique_id=4000000042]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39, 1, 0)
+gizmo_extents = 0.6
+
+[node name="Esfera" type="MeshInstance3D" parent="Guias_Editor/Z_C_Marker" unique_id=4000000043]
+material_override = SubResource("Guide_blue")
+mesh = SubResource("Guide_sphere")
+
+[node name="Texto" type="Label3D" parent="Guias_Editor/Z_C_Marker" unique_id=4000000044]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+pixel_size = 0.012
+billboard = 1
+no_depth_test = true
+text = "Rusher + Gunner.
+Pulso atordoa o Rusher
+ao chegar perto."
+font_size = 34
+outline_size = 8
+
+[node name="Z_D_Marker" type="Marker3D" parent="Guias_Editor" unique_id=4000000045]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 1, 0)
+gizmo_extents = 0.6
+
+[node name="Esfera" type="MeshInstance3D" parent="Guias_Editor/Z_D_Marker" unique_id=4000000046]
+material_override = SubResource("Guide_red")
+mesh = SubResource("Guide_sphere")
+
+[node name="Texto" type="Label3D" parent="Guias_Editor/Z_D_Marker" unique_id=4000000047]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+pixel_size = 0.012
+billboard = 1
+no_depth_test = true
+text = "3 inimigos, combate mais longo.
+Energia nao regenera a tempo
+de usar o pulso sempre:
+jogador escolhe o momento."
+font_size = 34
+outline_size = 8
