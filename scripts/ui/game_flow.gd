@@ -71,10 +71,10 @@ var _levels: Array[Dictionary] = [
 		"zones": 4, "hostage_zone": -1, "enemies": 8, "hostages": 0, "soon": false,
 	},
 	{
-		"id": "level_8", "number": 8, "name": "Dano Colateral",
-		"tagline": "Quatro reféns. Cada tiro conta.",
+		"id": "level_8", "number": 8, "name": "Terreno Armadilhado",
+		"tagline": "Espetos, lasers, fogo e um fio de detonação. Olha onde pisas.",
 		"path": "res://scenes/levels/level08.tscn", "accent": Color("ffd166"),
-		"zones": 4, "hostage_zone": -1, "enemies": 9, "hostages": 4, "soon": false,
+		"zones": 4, "hostage_zone": 2, "enemies": 9, "hostages": 1, "soon": false,
 	},
 	{
 		"id": "level_9", "number": 9, "name": "Território Inimigo",
