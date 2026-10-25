@@ -33,11 +33,11 @@ ambient_light_energy = 0.65
 albedo_color = Color(0.24, 0.17, 0.17, 1)
 
 [sub_resource type="BoxShape3D" id="Ground_shape"]
-size = Vector3(128, 1, 6)
+size = Vector3(166, 1, 6)
 
 [sub_resource type="BoxMesh" id="Ground_mesh"]
 material = SubResource("Floor_mat")
-size = Vector3(128, 1, 6)
+size = Vector3(166, 1, 6)
 
 [sub_resource type="GDScript" id="Guides_script"]
 script/source = "extends Node3D
@@ -57,7 +57,7 @@ transform = Transform3D(0.8, -0.5, 0.33, 0, 0.55, 0.83, -0.6, -0.66, 0.44, 0, 8,
 shadow_enabled = true
 
 [node name="Ground" type="StaticBody3D" parent="." unique_id=8000000004]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54, -0.5, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 73, -0.5, 0)
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Ground" unique_id=8000000005]
 shape = SubResource("Ground_shape")
@@ -69,7 +69,7 @@ mesh = SubResource("Ground_mesh")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 4, 0)
 
 [node name="WallRight" parent="." unique_id=8000000008 instance=ExtResource("1_wall")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 118, 4, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 155, 4, 0)
 
 [node name="Player" parent="." unique_id=8000000009 instance=ExtResource("2_player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 1, 0)
