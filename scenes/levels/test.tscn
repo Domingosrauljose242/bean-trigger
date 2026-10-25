@@ -1,0 +1,103 @@
+[gd_scene format=3 uid="uid://b822cn60vrtxx"]
+
+[ext_resource type="PackedScene" path="res://scenes/kit/kit_wall.tscn" id="1_wall"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2_player"]
+[ext_resource type="Script" uid="uid://dbjwbfnfirusk" path="res://scripts/player/camera_follow.gd" id="3_cam"]
+[ext_resource type="PackedScene" uid="uid://ce18mydem7ehq" path="res://scenes/ui/touch_controls.tscn" id="4_touch"]
+[ext_resource type="PackedScene" path="res://scenes/game_manager.tscn" id="5_gm"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="6_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/weapon_hud.tscn" id="7_whud"]
+[ext_resource type="Script" uid="uid://dmqxspumrd4s2" path="res://scripts/fx/warmup.gd" id="8_warmup"]
+[ext_resource type="PackedScene" path="res://scenes/kit/kit_cover.tscn" id="9_cover"]
+[ext_resource type="PackedScene" uid="uid://bxu3hl3e5ojka" path="res://scenes/kit/kit_exit_door.tscn" id="10_door"]
+[ext_resource type="PackedScene" uid="uid://be5fa6wq1vqmu" path="res://scenes/enemy/variants/enemy_missileer.tscn" id="11_missileer"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/health_pickup.tscn" id="13_health"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/ammo_pickup.tscn" id="14_ammo"]
+
+[sub_resource type="Environment" id="Environment_1"]
+background_mode = 1
+background_color = Color(0.12, 0.14, 0.2, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.8, 0.88, 1, 1)
+ambient_light_energy = 0.65
+
+[sub_resource type="BoxShape3D" id="Floor_shape"]
+size = Vector3(40, 1, 6)
+
+[sub_resource type="StandardMaterial3D" id="Floor_mat"]
+albedo_color = Color(0.18, 0.2, 0.26, 1)
+
+[sub_resource type="BoxMesh" id="Floor_mesh"]
+material = SubResource("Floor_mat")
+size = Vector3(40, 1, 6)
+
+[node name="TestMissile1v1" type="Node3D" unique_id=13380638]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1547038083]
+environment = SubResource("Environment_1")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=199396560]
+transform = Transform3D(0.8, -0.5, 0.33, 0, 0.55, 0.83, -0.6, -0.66, 0.44, 0, 5, 0)
+shadow_enabled = true
+
+[node name="Floor" type="StaticBody3D" parent="." unique_id=1243603728]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, -0.5, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor" unique_id=584057243]
+shape = SubResource("Floor_shape")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Floor" unique_id=2056196912]
+mesh = SubResource("Floor_mesh")
+
+[node name="WallLeft" parent="." unique_id=615260409 instance=ExtResource("1_wall")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 4, 0)
+
+[node name="WallRight" parent="." unique_id=1587728653 instance=ExtResource("1_wall")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33, 4, 0)
+
+[node name="Player" parent="." unique_id=1738914046 instance=ExtResource("2_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1, 0)
+
+[node name="CameraRig" type="Node3D" parent="." unique_id=1271660830 node_paths=PackedStringArray("target")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 0)
+script = ExtResource("3_cam")
+target = NodePath("../Player")
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig" unique_id=190677684]
+transform = Transform3D(1, 0, 0, 0, 0.9962, 0.0872, 0, -0.0872, 0.9962, 0, 2, 10)
+current = true
+
+[node name="TouchControls" parent="." unique_id=1246177700 instance=ExtResource("4_touch")]
+
+[node name="GameManager" parent="." unique_id=1200975661 instance=ExtResource("5_gm")]
+
+[node name="HUD" parent="." unique_id=1558131048 instance=ExtResource("6_hud")]
+
+[node name="WeaponHUD" parent="." unique_id=1867407554 instance=ExtResource("7_whud")]
+
+[node name="Warmup" type="Node" parent="." unique_id=94933957]
+script = ExtResource("8_warmup")
+
+[node name="CoverB" parent="." unique_id=1352870192 instance=ExtResource("9_cover")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 1.75, 0)
+
+[node name="Health1" parent="." unique_id=1095865649 instance=ExtResource("13_health")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+
+[node name="Health2" parent="." unique_id=1585854922 instance=ExtResource("13_health")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 1, 0)
+
+[node name="Health3" parent="." unique_id=498330527 instance=ExtResource("13_health")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 1, 0)
+
+[node name="Ammo1" parent="." unique_id=1909732839 instance=ExtResource("14_ammo")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1, 0)
+
+[node name="Ammo2" parent="." unique_id=1989891854 instance=ExtResource("14_ammo")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 1, 0)
+
+[node name="ExitDoor" parent="." unique_id=1131624171 instance=ExtResource("10_door")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31, 0, 0)
+
+[node name="EnemyMissileer" parent="." unique_id=710477925 instance=ExtResource("11_missileer")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.844719, 0.9, -0.030529128)

@@ -1,20 +1,22 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/enemy/enemy.tscn" id="1_enemy"]
+[ext_resource type="Script" path="res://scripts/enemy/enemy_brute.gd" id="2_scr"]
 
 [node name="EnemyBrute" instance=ExtResource("1_enemy")]
-max_health = 50
+script = ExtResource("2_scr")
+max_health = 60
 vision_range = 11.0
 attack_range = 9.0
-preferred_range = 5.5
+preferred_range = 5.0
 range_tolerance = 1.2
-move_speed = 1.6
+move_speed = 1.8
 reaction_time = 0.5
-fire_cooldown = 2.0
+fire_cooldown = 2.2
 burst_count = 1
 special_reward = 25.0
-bullet_damage = 15
-bullet_speed = 11.0
+bullet_damage = 12
+bullet_speed = 12.0
 drop_chance = 0.45
 aim_max_angle = 35.0
 tint = Color(0.6, 0.55, 0.1, 1)

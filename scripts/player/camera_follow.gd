@@ -35,6 +35,16 @@ func add_shake(strength: float) -> void:
 	trauma = minf(trauma + strength, 1.0)
 
 
+# Salta direto para a posicao desejada (renascer longe, sem a camera "voar").
+func snap() -> void:
+	if not is_instance_valid(target):
+		return
+	_smooth_look = Vector2.ZERO
+	_smooth_dist = distance_offset
+	base_position = _desired_position()
+	global_position = base_position
+
+
 func _desired_position() -> Vector3:
 	var p := target.global_position
 	var look := Vector2(clampf(_smooth_look.x, -look_ahead_limit.x, look_ahead_limit.x), clampf(_smooth_look.y, -look_ahead_limit.y, look_ahead_limit.y))

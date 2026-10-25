@@ -18,6 +18,9 @@
 [ext_resource type="PackedScene" path="res://scenes/pickups/shotgun_pickup.tscn" id="17_shotgun"]
 [ext_resource type="PackedScene" path="res://scenes/hostage/hostage.tscn" id="18_hostage"]
 [ext_resource type="PackedScene" path="res://scenes/props/barrel.tscn" id="19_barrel"]
+[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_brute.tscn" id="20_brute"]
+[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_warden.tscn" id="21_warden"]
+[ext_resource type="PackedScene" path="res://scenes/kit/kit_checkpoint_booth.tscn" id="22_booth"]
 
 [sub_resource type="Environment" id="Environment_1"]
 background_mode = 1
@@ -171,6 +174,15 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 88.5, 1, 0)
 
 [node name="ExitDoor" parent="." unique_id=8000000043 instance=ExtResource("12_door")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 115.5, 0, 0)
+
+[node name="Checkpoint_1" parent="." instance=ExtResource("22_booth")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57, 0, 0)
+
+[node name="Zona_D_Brute" parent="." instance=ExtResource("20_brute")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80, 1, 0)
+
+[node name="MiniBoss_Warden" parent="." instance=ExtResource("21_warden")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 114, 1, 0)
 
 [node name="Guias_Editor" type="Node3D" parent="." unique_id=8000000044]
 script = SubResource("Guides_script")

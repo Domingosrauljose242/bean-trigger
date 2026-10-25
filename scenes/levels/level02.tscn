@@ -18,6 +18,7 @@
 [ext_resource type="PackedScene" uid="uid://ce18mydem7ehq" path="res://scenes/ui/touch_controls.tscn" id="touch"]
 [ext_resource type="Script" uid="uid://dmqxspumrd4s2" path="res://scripts/fx/warmup.gd" id="warmup"]
 [ext_resource type="PackedScene" path="res://scenes/ui/weapon_hud.tscn" id="whud"]
+[ext_resource type="PackedScene" path="res://scenes/kit/kit_checkpoint_booth.tscn" id="booth"]
 
 [sub_resource type="Environment" id="Environment_2"]
 background_mode = 1
@@ -157,14 +158,26 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74.5, 1, 0)
 [node name="CoverWall2" parent="." unique_id=2091263543 instance=ExtResource("k_cover")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 77, 1.75, 0)
 
-[node name="BruteB" parent="." unique_id=2040242139 instance=ExtResource("brute")]
+[node name="MiniBoss_Brute" parent="." unique_id=2040242139 instance=ExtResource("brute")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 89, 1.1, 0)
 
 [node name="RusherA" parent="." unique_id=1626705353 instance=ExtResource("rusher")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 84, 1.1, 0)
 
-[node name="PlatformSniper" parent="." unique_id=1869117471 instance=ExtResource("k_plat")]
+[node name="PlatformEnd" parent="." unique_id=1869117471 instance=ExtResource("k_plat")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 95, 2.4, 0)
 
 [node name="ExitDoor" parent="." unique_id=1525450039 instance=ExtResource("door")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 0, 0)
+
+[node name="Checkpoint_1" parent="." instance=ExtResource("booth")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33, 0, 0)
+
+[node name="RusherD" parent="." instance=ExtResource("rusher")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43, 1.1, 0)
+
+[node name="GunnerE" parent="." instance=ExtResource("gunner")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 1.1, 0)
+
+[node name="GunnerF" parent="." instance=ExtResource("gunner")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 96, 3.4, 0)

@@ -166,10 +166,22 @@ func _on_enemy_died() -> void:
 	for e in get_tree().get_nodes_in_group("enemy"):
 		if e != null and is_instance_valid(e) and e.get("dead") != true and "fire_cooldown" in e:
 			e.fire_cooldown = maxf(e.fire_cooldown * 0.9, 0.5)
-	if enemies_remaining <= 0:
+	if enemies_remaining <= 0 and not _level_has_exit_door():
 		game_ended = true
 		end_message = "Vitoria! Refem salvo!" if total_hostages > 0 else "Vitoria!"
 		game_won.emit()
+
+
+## Niveis com porta de saida so terminam quando o player chega a porta aberta
+## (finish_at_door); sem porta, o nivel acaba ao matar o ultimo inimigo.
+func _level_has_exit_door() -> bool:
+	var scene := get_tree().current_scene
+	if scene == null:
+		return false
+	for n in scene.get_children():
+		if n is ExitDoor:
+			return true
+	return false
 
 
 func _on_player_died() -> void:

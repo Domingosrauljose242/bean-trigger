@@ -20,8 +20,10 @@
 [ext_resource type="PackedScene" path="res://scenes/pickups/magnum_pickup.tscn" id="20_ttcbj"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/ammo_pickup.tscn" id="21_0oj1m"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/explosive_pickup.tscn" id="22_hotfu"]
-[ext_resource type="PackedScene" path="res://scenes/pickups/sniper_pickup.tscn" id="23_rch3b"]
 [ext_resource type="PackedScene" uid="uid://dvdhlksuhtrtr" path="res://scenes/enemy/enemy_medic.tscn" id="24_caegp"]
+[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_warden.tscn" id="25_warden"]
+[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_rusher.tscn" id="26_rusher"]
+[ext_resource type="PackedScene" uid="uid://bxu3hl3e5ojka" path="res://scenes/kit/kit_exit_door.tscn" id="27_door"]
 
 [sub_resource type="Environment" id="Env_1"]
 background_mode = 1
@@ -580,7 +582,6 @@ mesh = SubResource("Sky1_16_mesh")
 
 [node name="Player" parent="." unique_id=1906113987 instance=ExtResource("2_wh57r")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 1, 0)
-max_health = 10
 
 [node name="CameraRig" type="Node3D" parent="." unique_id=1980833315 node_paths=PackedStringArray("target")]
 script = ExtResource("3_q3aho")
@@ -608,7 +609,7 @@ trigger_range = 2.6
 fuse_time = 1.1
 fuse_speed_mul = 1.15
 blast_radius = 3.0
-blast_damage = 3
+blast_damage = 60
 chain_delay = 0.1
 jump_speed = 7.0
 dynamite_pickup_path = "res://scenes/pickups/explosive_pickup.tscn"
@@ -675,7 +676,7 @@ trigger_range = 2.6
 fuse_time = 1.1
 fuse_speed_mul = 1.15
 blast_radius = 3.0
-blast_damage = 3
+blast_damage = 60
 chain_delay = 0.1
 jump_speed = 7.0
 dynamite_pickup_path = "res://scenes/pickups/explosive_pickup.tscn"
@@ -722,23 +723,17 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.5, 2.4, 0)
 [node name="Health4" parent="." unique_id=2086867265 instance=ExtResource("19_p3onq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 1, 0)
 
-[node name="SniperPickup" parent="." unique_id=1075331077 instance=ExtResource("23_rch3b")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 70, 3.3, 0)
-
 [node name="Ammo3" parent="." unique_id=1756107194 instance=ExtResource("21_0oj1m")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 73, 1, 0)
 
 [node name="EnemyMedic" parent="." unique_id=2005827509 instance=ExtResource("24_caegp")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.189293, 5.079837, 0.017627)
 
-[node name="EnemySentinel" parent="." unique_id=1168641881 instance=ExtResource("11_aoir6")]
+[node name="Rusher1" parent="." instance=ExtResource("26_rusher")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72.5, 1, 0)
+
+[node name="MiniBoss_Warden" parent="." unique_id=1168641881 instance=ExtResource("25_warden")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 82, 6.5093746, 0)
-pursuit_time = 4.0
-wander_radius = 2.5
-combat_radius = 3.5
-wander_speed = 1.6
-step_max = 2.0
-wait_min = 1.5
-wait_max = 4.0
-edge_drop = 2.0
-shotgun_first_delay = 0.5
+
+[node name="ExitDoor" parent="." instance=ExtResource("27_door")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 82, 0, 0)

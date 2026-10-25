@@ -1,0 +1,36 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/enemy/enemy.tscn" id="1_enemy"]
+[ext_resource type="Script" path="res://scripts/enemy/enemy_warden.gd" id="2_scr"]
+
+[node name="EnemyWarden" instance=ExtResource("1_enemy")]
+script = ExtResource("2_scr")
+chase_speed = 3.4
+hunt_speed = 3.0
+sight_range = 11.0
+fire_range = 5.5
+approach_range = 3.0
+chase_grace = 1.4
+leash = 7.0
+hunt_range = 14.0
+hunt_time = 4.0
+sortie_min = 6.0
+sortie_max = 12.0
+pursuit_time = 3.5
+wander_radius = 2.0
+combat_radius = 3.0
+avoid_ledges = true
+max_drop = 7.0
+burst_gap = 0.3
+fire_cooldown = 1.8
+max_health = 100
+special_reward = 40.0
+drop_chance = 0.5
+weapon = 1
+bullet_damage = 12
+bullet_speed = 17.0
+pellets = 5
+spread_deg = 26.0
+shotgun_range = 5.0
+shotgun_first_delay = 0.6
+tint = Color(0.5, 0.12, 0.1, 1)

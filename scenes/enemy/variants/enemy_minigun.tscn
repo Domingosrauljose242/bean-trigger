@@ -1,0 +1,31 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/enemy/enemy.tscn" id="1_base"]
+[ext_resource type="Script" path="res://scripts/enemy/enemy_minigun.gd" id="2_scr"]
+
+[node name="EnemyMinigun" instance=ExtResource("1_base")]
+script = ExtResource("2_scr")
+max_health = 90
+vision_range = 18.0
+attack_range = 14.0
+preferred_range = 10.0
+range_tolerance = 2.0
+move_speed = 1.6
+reaction_time = 0.5
+lose_sight_time = 2.0
+special_reward = 60.0
+bullet_damage = 5
+bullet_speed = 19.0
+drop_chance = 0.6
+aim_max_angle = 45.0
+tint = Color(0.4, 0.12, 0.1, 1)
+minigun_windup_time = 0.8
+minigun_burst_time = 1.6
+minigun_shot_gap = 0.08
+minigun_rest_time = 1.8
+minigun_spread_deg = 2.5
+minigun_track_deg = 80.0
+knockback_scale = 0.5
+rage_health_frac = 0.35
+rage_rest_mul = 0.7
+max_drop = 7.0

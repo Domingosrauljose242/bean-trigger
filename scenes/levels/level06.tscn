@@ -16,6 +16,9 @@
 [ext_resource type="PackedScene" uid="uid://cxi83m4okijcw" path="res://scenes/enemy/variants/enemy_rusher.tscn" id="14_rusher"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/health_pickup.tscn" id="15_health"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/ammo_pickup.tscn" id="16_ammo"]
+[ext_resource type="PackedScene" uid="uid://be5fa6wq1vqmu" path="res://scenes/enemy/variants/enemy_missileer.tscn" id="17_missileer"]
+[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_brute.tscn" id="18_brute"]
+[ext_resource type="PackedScene" uid="uid://dilmv4sggucrv" path="res://scenes/enemy/variants/enemy_sentinel.tscn" id="19_sentinel"]
 
 [sub_resource type="Environment" id="Environment_1"]
 background_mode = 1
@@ -24,11 +27,11 @@ ambient_light_source = 2
 ambient_light_color = Color(1, 0.92, 0.8, 1)
 ambient_light_energy = 0.6
 
-[sub_resource type="StandardMaterial3D" id="Floor_mat"]
-albedo_color = Color(0.26, 0.19, 0.16, 1)
-
 [sub_resource type="BoxShape3D" id="Floor_A_shape"]
 size = Vector3(24, 1, 6)
+
+[sub_resource type="StandardMaterial3D" id="Floor_mat"]
+albedo_color = Color(0.26, 0.19, 0.16, 1)
 
 [sub_resource type="BoxMesh" id="Floor_A_mesh"]
 material = SubResource("Floor_mat")
@@ -56,14 +59,6 @@ func _ready() -> void:
 	queue_free()
 "
 
-[sub_resource type="StandardMaterial3D" id="Guide_red"]
-shading_mode = 0
-albedo_color = Color(0.9, 0.2, 0.2, 1)
-
-[sub_resource type="StandardMaterial3D" id="Guide_blue"]
-shading_mode = 0
-albedo_color = Color(0.25, 0.45, 1, 1)
-
 [sub_resource type="StandardMaterial3D" id="Guide_orange"]
 shading_mode = 0
 albedo_color = Color(1, 0.6, 0.15, 1)
@@ -72,142 +67,175 @@ albedo_color = Color(1, 0.6, 0.15, 1)
 radius = 0.35
 height = 0.7
 
-[node name="Level06CloseQuarters" type="Node3D" unique_id=6000000001]
+[sub_resource type="StandardMaterial3D" id="Guide_blue"]
+shading_mode = 0
+albedo_color = Color(0.25, 0.45, 1, 1)
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=6000000002]
+[sub_resource type="StandardMaterial3D" id="Guide_red"]
+shading_mode = 0
+albedo_color = Color(0.9, 0.2, 0.2, 1)
+
+[node name="Level06CloseQuarters" type="Node3D" unique_id=1705032705]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1705032706]
 environment = SubResource("Environment_1")
 
-[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=6000000003]
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1705032707]
 transform = Transform3D(0.8, -0.5, 0.33, 0, 0.55, 0.83, -0.6, -0.66, 0.44, 0, 5, 0)
 shadow_enabled = true
 
-[node name="Floor_A" type="StaticBody3D" parent="." unique_id=6000000004]
+[node name="Floor_A" type="StaticBody3D" parent="." unique_id=1705032708]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, -0.5, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor_A" unique_id=6000000005]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor_A" unique_id=1705032709]
 shape = SubResource("Floor_A_shape")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Floor_A" unique_id=6000000006]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Floor_A" unique_id=1705032710]
 mesh = SubResource("Floor_A_mesh")
 
-[node name="Floor_B" type="StaticBody3D" parent="." unique_id=6000000007]
+[node name="Floor_B" type="StaticBody3D" parent="." unique_id=1705032711]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, -0.5, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor_B" unique_id=6000000008]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor_B" unique_id=1705032712]
 shape = SubResource("Floor_B_shape")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Floor_B" unique_id=6000000009]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Floor_B" unique_id=1705032713]
 mesh = SubResource("Floor_B_mesh")
 
-[node name="Floor_CD" type="StaticBody3D" parent="." unique_id=6000000010]
+[node name="Floor_CD" type="StaticBody3D" parent="." unique_id=1705032714]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, -0.5, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor_CD" unique_id=6000000011]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor_CD" unique_id=1705032715]
 shape = SubResource("Floor_CD_shape")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Floor_CD" unique_id=6000000012]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Floor_CD" unique_id=1705032716]
 mesh = SubResource("Floor_CD_mesh")
 
-[node name="WallLeft" parent="." unique_id=6000000013 instance=ExtResource("1_wall")]
+[node name="WallLeft" parent="." unique_id=1705032717 instance=ExtResource("1_wall")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 4, 0)
 
-[node name="WallRight" parent="." unique_id=6000000014 instance=ExtResource("1_wall")]
+[node name="WallRight" parent="." unique_id=1705032718 instance=ExtResource("1_wall")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 62.5, 4, 0)
 
-[node name="Player" parent="." unique_id=6000000015 instance=ExtResource("2_player")]
+[node name="Player" parent="." unique_id=1705032719 instance=ExtResource("2_player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 1, 0)
 
-[node name="CameraRig" type="Node3D" parent="." unique_id=6000000016 node_paths=PackedStringArray("target")]
+[node name="CameraRig" type="Node3D" parent="." unique_id=1705032720 node_paths=PackedStringArray("target")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, 0)
 script = ExtResource("3_cam")
 target = NodePath("../Player")
 
-[node name="Camera3D" type="Camera3D" parent="CameraRig" unique_id=6000000017]
+[node name="Camera3D" type="Camera3D" parent="CameraRig" unique_id=1705032721]
 transform = Transform3D(1, 0, 0, 0, 0.9962, 0.0872, 0, -0.0872, 0.9962, 0, 2, 10)
 current = true
 
-[node name="TouchControls" parent="." unique_id=6000000018 instance=ExtResource("4_touch")]
+[node name="TouchControls" parent="." unique_id=1705032722 instance=ExtResource("4_touch")]
 
-[node name="GameManager" parent="." unique_id=6000000019 instance=ExtResource("5_gm")]
+[node name="GameManager" parent="." unique_id=1705032723 instance=ExtResource("5_gm")]
 
-[node name="HUD" parent="." unique_id=6000000020 instance=ExtResource("6_hud")]
+[node name="HUD" parent="." unique_id=1705032724 instance=ExtResource("6_hud")]
 
-[node name="WeaponHUD" parent="." unique_id=6000000021 instance=ExtResource("7_whud")]
+[node name="WeaponHUD" parent="." unique_id=1705032725 instance=ExtResource("7_whud")]
 
-[node name="Warmup" type="Node" parent="." unique_id=6000000022]
+[node name="Warmup" type="Node" parent="." unique_id=1705032726]
 script = ExtResource("8_warmup")
 
-[node name="LedgePlatformB" parent="." unique_id=6000000023 instance=ExtResource("10_platform")]
+[node name="LedgePlatformB" parent="." unique_id=1705032727 instance=ExtResource("10_platform")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 1, 0)
 
-[node name="BlockC1" parent="." unique_id=6000000024 instance=ExtResource("9_block")]
+[node name="BlockC1" parent="." unique_id=1705032728 instance=ExtResource("9_block")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0.6, -1.5)
 
-[node name="BlockC2" parent="." unique_id=6000000025 instance=ExtResource("9_block")]
+[node name="BlockC2" parent="." unique_id=1705032729 instance=ExtResource("9_block")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 0.6, 1.5)
 
-[node name="PlatformD1" parent="." unique_id=6000000026 instance=ExtResource("10_platform")]
+[node name="PlatformD1" parent="." unique_id=1705032730 instance=ExtResource("10_platform")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 2.4, -1.8)
 
-[node name="PlatformD2" parent="." unique_id=6000000027 instance=ExtResource("10_platform")]
+[node name="PlatformD2" parent="." unique_id=1705032731 instance=ExtResource("10_platform")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 2.4, 1.8)
 
-[node name="CoverD" parent="." unique_id=6000000028 instance=ExtResource("11_cover")]
+[node name="CoverD" parent="." unique_id=1705032732 instance=ExtResource("11_cover")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56, 1.75, 0)
 
-[node name="Health1" parent="." unique_id=6000000029 instance=ExtResource("15_health")]
+[node name="Health1" parent="." unique_id=1705032733 instance=ExtResource("15_health")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 1, 0)
 
-[node name="Ammo1" parent="." unique_id=6000000030 instance=ExtResource("16_ammo")]
+[node name="Ammo1" parent="." unique_id=1705032734 instance=ExtResource("16_ammo")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 1, 0)
 
-[node name="Health2" parent="." unique_id=6000000031 instance=ExtResource("15_health")]
+[node name="Health2" parent="." unique_id=1705032735 instance=ExtResource("15_health")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 1, 0)
 
-[node name="ExitDoor" parent="." unique_id=6000000032 instance=ExtResource("12_door")]
+[node name="ExitDoor" parent="." unique_id=1705032736 instance=ExtResource("12_door")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61, 0, 0)
 
-[node name="Zona_A_Gunner" parent="." unique_id=6000000033 instance=ExtResource("13_gunner")]
+[node name="Zona_A_Gunner" parent="." unique_id=1705032737 instance=ExtResource("13_gunner")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 1, 0)
 chase_speed = 0.0
 sight_range = 8.0
 fire_range = 0.0
 approach_range = 3.0
 chase_grace = 1.0
-move_speed = 0.0
+max_drop = 7.0
+shots_per_burst = 2
+burst_gap = 0.2
+rest_time = 1.6
+debug_log = false
+max_health = 20
 reaction_time = 0.4
 fire_cooldown = 99.0
 burst_count = 1
 burst_interval = 0.2
-max_health = 2
 
-[node name="Zona_B_Gunner" parent="." unique_id=6000000034 instance=ExtResource("13_gunner")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 1, 0)
+[node name="Zona_B_Gunner" parent="." unique_id=1705032738 instance=ExtResource("13_gunner")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 2.3932495, 0)
 chase_speed = 0.0
 sight_range = 8.0
 fire_range = 0.0
 approach_range = 3.0
 chase_grace = 1.0
-move_speed = 0.0
+max_drop = 7.0
+shots_per_burst = 2
+burst_gap = 0.2
+rest_time = 1.6
+debug_log = false
+max_health = 20
 reaction_time = 0.4
 fire_cooldown = 99.0
 burst_count = 1
 burst_interval = 0.2
-max_health = 2
 
-[node name="Zona_C_Rusher" parent="." unique_id=6000000035 instance=ExtResource("14_rusher")]
+[node name="Zona_C_Rusher" parent="." unique_id=1705032739 instance=ExtResource("14_rusher")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 1, 0)
 
-[node name="Zona_D_Rusher" parent="." unique_id=6000000036 instance=ExtResource("14_rusher")]
+[node name="Zona_D_Rusher" parent="." unique_id=1705032740 instance=ExtResource("14_rusher")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49, 1, 0)
 
-[node name="Zona_D_Gunner" parent="." unique_id=6000000037 instance=ExtResource("13_gunner")]
+[node name="Zona_D_Gunner" parent="." unique_id=1705032741 instance=ExtResource("13_gunner")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54, 1, 0)
+chase_speed = 4.0
+sight_range = 12.0
+fire_range = 10.0
+max_drop = 7.0
+shots_per_burst = 2
+burst_gap = 0.2
+rest_time = 1.6
+debug_log = false
 
-[node name="Guias_Editor" type="Node3D" parent="." unique_id=6000000038]
+[node name="MiniBoss_Missileer" parent="." unique_id=1705032759 instance=ExtResource("17_missileer")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59, 1, 0)
+
+[node name="Zona_D_Brute" parent="." instance=ExtResource("18_brute")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43, 1, 0)
+
+[node name="Zona_B_Sentinel" parent="." instance=ExtResource("19_sentinel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 1, 0)
+
+[node name="Guias_Editor" type="Node3D" parent="." unique_id=1705032742]
 script = SubResource("Guides_script")
 
-[node name="Banner_ZonaA" type="Label3D" parent="Guias_Editor" unique_id=6000000039]
+[node name="Banner_ZonaA" type="Label3D" parent="Guias_Editor" unique_id=1705032743]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 7.5, 0)
 pixel_size = 0.014
 billboard = 1
@@ -216,7 +244,7 @@ modulate = Color(1, 0.6, 0.15, 1)
 text = "ZONA A (x -10-14): PRIMEIRO ATAQUE — golpe corpo a corpo (V/ATK)"
 font_size = 40
 
-[node name="Banner_ZonaB" type="Label3D" parent="Guias_Editor" unique_id=6000000040]
+[node name="Banner_ZonaB" type="Label3D" parent="Guias_Editor" unique_id=1705032744]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 7.5, 0)
 pixel_size = 0.014
 billboard = 1
@@ -225,7 +253,7 @@ modulate = Color(1, 0.6, 0.15, 1)
 text = "ZONA B (x 14-30): KNOCKBACK — empurra o inimigo da plataforma"
 font_size = 40
 
-[node name="Banner_ZonaC" type="Label3D" parent="Guias_Editor" unique_id=6000000041]
+[node name="Banner_ZonaC" type="Label3D" parent="Guias_Editor" unique_id=1705032745]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 7.5, 0)
 pixel_size = 0.014
 billboard = 1
@@ -234,7 +262,7 @@ modulate = Color(1, 0.6, 0.15, 1)
 text = "ZONA C (x 30-42): RUSHER — gerir distancia entre obstaculos"
 font_size = 40
 
-[node name="Banner_ZonaD" type="Label3D" parent="Guias_Editor" unique_id=6000000042]
+[node name="Banner_ZonaD" type="Label3D" parent="Guias_Editor" unique_id=1705032746]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44, 7.5, 0)
 pixel_size = 0.014
 billboard = 1
@@ -243,15 +271,15 @@ modulate = Color(1, 0.6, 0.15, 1)
 text = "ZONA D (x 42-61): MISTO — Rusher + Gunner, tiro vs. melee"
 font_size = 40
 
-[node name="Z_A_Marker" type="Marker3D" parent="Guias_Editor" unique_id=6000000043]
+[node name="Z_A_Marker" type="Marker3D" parent="Guias_Editor" unique_id=1705032747]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 1, 0)
 gizmo_extents = 0.6
 
-[node name="Esfera" type="MeshInstance3D" parent="Guias_Editor/Z_A_Marker" unique_id=6000000044]
+[node name="Esfera" type="MeshInstance3D" parent="Guias_Editor/Z_A_Marker" unique_id=1705032748]
 material_override = SubResource("Guide_orange")
 mesh = SubResource("Guide_sphere")
 
-[node name="Texto" type="Label3D" parent="Guias_Editor/Z_A_Marker" unique_id=6000000045]
+[node name="Texto" type="Label3D" parent="Guias_Editor/Z_A_Marker" unique_id=1705032749]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
 pixel_size = 0.012
 billboard = 1
@@ -262,15 +290,15 @@ jogador testa o melee (V/ATK)"
 font_size = 34
 outline_size = 8
 
-[node name="Z_B_Marker" type="Marker3D" parent="Guias_Editor" unique_id=6000000046]
+[node name="Z_B_Marker" type="Marker3D" parent="Guias_Editor" unique_id=1705032750]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 1, 0)
 gizmo_extents = 0.6
 
-[node name="Esfera" type="MeshInstance3D" parent="Guias_Editor/Z_B_Marker" unique_id=6000000047]
+[node name="Esfera" type="MeshInstance3D" parent="Guias_Editor/Z_B_Marker" unique_id=1705032751]
 material_override = SubResource("Guide_orange")
 mesh = SubResource("Guide_sphere")
 
-[node name="Texto" type="Label3D" parent="Guias_Editor/Z_B_Marker" unique_id=6000000048]
+[node name="Texto" type="Label3D" parent="Guias_Editor/Z_B_Marker" unique_id=1705032752]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
 pixel_size = 0.012
 billboard = 1
@@ -282,15 +310,15 @@ sem ser ameaca injusta."
 font_size = 34
 outline_size = 8
 
-[node name="Z_C_Marker" type="Marker3D" parent="Guias_Editor" unique_id=6000000049]
+[node name="Z_C_Marker" type="Marker3D" parent="Guias_Editor" unique_id=1705032753]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 1, 0)
 gizmo_extents = 0.6
 
-[node name="Esfera" type="MeshInstance3D" parent="Guias_Editor/Z_C_Marker" unique_id=6000000050]
+[node name="Esfera" type="MeshInstance3D" parent="Guias_Editor/Z_C_Marker" unique_id=1705032754]
 material_override = SubResource("Guide_blue")
 mesh = SubResource("Guide_sphere")
 
-[node name="Texto" type="Label3D" parent="Guias_Editor/Z_C_Marker" unique_id=6000000051]
+[node name="Texto" type="Label3D" parent="Guias_Editor/Z_C_Marker" unique_id=1705032755]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
 pixel_size = 0.012
 billboard = 1
@@ -301,15 +329,15 @@ encurralado entre os obstaculos."
 font_size = 34
 outline_size = 8
 
-[node name="Z_D_Marker" type="Marker3D" parent="Guias_Editor" unique_id=6000000052]
+[node name="Z_D_Marker" type="Marker3D" parent="Guias_Editor" unique_id=1705032756]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 1, 0)
 gizmo_extents = 0.6
 
-[node name="Esfera" type="MeshInstance3D" parent="Guias_Editor/Z_D_Marker" unique_id=6000000053]
+[node name="Esfera" type="MeshInstance3D" parent="Guias_Editor/Z_D_Marker" unique_id=1705032757]
 material_override = SubResource("Guide_red")
 mesh = SubResource("Guide_sphere")
 
-[node name="Texto" type="Label3D" parent="Guias_Editor/Z_D_Marker" unique_id=6000000054]
+[node name="Texto" type="Label3D" parent="Guias_Editor/Z_D_Marker" unique_id=1705032758]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
 pixel_size = 0.012
 billboard = 1

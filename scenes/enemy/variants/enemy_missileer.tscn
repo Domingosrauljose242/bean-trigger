@@ -1,0 +1,29 @@
+[gd_scene format=3 uid="uid://be5fa6wq1vqmu"]
+
+[ext_resource type="PackedScene" path="res://scenes/enemy/enemy.tscn" id="1_base"]
+[ext_resource type="Script" uid="uid://mtg4474pihrj" path="res://scripts/enemy/enemy_missileer.gd" id="2_scr"]
+
+[node name="EnemyMissileer" unique_id=710477925 instance=ExtResource("1_base")]
+script = ExtResource("2_scr")
+missile_scene = null
+missile_cooldown = 1.3
+max_missiles = 3
+missile_speed = 24.0
+missile_damage = 50
+missile_blast_radius = 2.2
+missile_lifetime = 2.5
+max_drop = 7.0
+close_range = 5.0
+close_cooldown_mult = 0.65
+close_damage_mult = 1.3
+close_blast_mult = 1.3
+max_health = 50
+vision_range = 28.0
+attack_range = 24.0
+preferred_range = 16.0
+range_tolerance = 2.5
+move_speed = 3.5
+lose_sight_time = 2.5
+special_reward = 45.0
+drop_chance = 0.5
+tint = Color(0.3, 0.3, 0.34, 1)

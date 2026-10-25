@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://c7qg563qf4k82" path="res://scripts/weapons/weapon_data.gd" id="2_8nmkg"]
 [ext_resource type="Resource" uid="uid://cc6u1d6arsryg" path="res://resources/weapons/magnum.tres" id="3_fxq0r"]
-[ext_resource type="Resource" path="res://resources/weapons/pistol.tres" id="4_1lge7"]
+[ext_resource type="Resource" uid="uid://doqlhvurgdvhc" path="res://resources/weapons/pistol.tres" id="4_1lge7"]
 [ext_resource type="Resource" uid="uid://cm0bg6t3gor76" path="res://resources/weapons/shotgun.tres" id="5_u6v16"]
 [ext_resource type="Resource" uid="uid://dwisfcxncxrp" path="res://resources/weapons/sniper.tres" id="6_gejm3"]
 [ext_resource type="Resource" uid="uid://dgtbmxueshy2u" path="res://resources/weapons/smg.tres" id="7_tf2wd"]
@@ -15,15 +15,15 @@
 [ext_resource type="PackedScene" path="res://scenes/game_manager.tscn" id="game"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/grenade_pickup.tscn" id="grenade_pickup"]
 [ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_grenadier.tscn" id="grenadier"]
-[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_gunner.tscn" id="gunner"]
+[ext_resource type="PackedScene" uid="uid://ctoslplunqhb2" path="res://scenes/enemy/variants/enemy_gunner.tscn" id="gunner"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/health_pickup.tscn" id="health"]
 [ext_resource type="PackedScene" path="res://scenes/hostage/hostage.tscn" id="hostage"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="hud"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/magnum_pickup.tscn" id="magnum_pickup"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="player"]
 [ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_ramrunner.tscn" id="ramrunner"]
-[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_rusher.tscn" id="rusher"]
-[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_sentinel.tscn" id="sentinel"]
+[ext_resource type="PackedScene" uid="uid://cxi83m4okijcw" path="res://scenes/enemy/variants/enemy_rusher.tscn" id="rusher"]
+[ext_resource type="PackedScene" uid="uid://dilmv4sggucrv" path="res://scenes/enemy/variants/enemy_sentinel.tscn" id="sentinel"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/shotgun_pickup.tscn" id="shotgun_pickup"]
 [ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_showman.tscn" id="showman"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/smg_pickup.tscn" id="smg_pickup"]
@@ -489,6 +489,14 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 1, 0)
 
 [node name="IntroGunner" parent="." unique_id=915030611 instance=ExtResource("gunner")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.2, 1, 0)
+chase_speed = 4.0
+sight_range = 12.0
+fire_range = 10.0
+max_drop = 7.0
+shots_per_burst = 2
+burst_gap = 0.2
+rest_time = 1.6
+debug_log = false
 
 [node name="IntroBomber" parent="." unique_id=1404910679 instance=ExtResource("bomber")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.5, 1, 0)
@@ -507,13 +515,29 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 4.396853, 0)
 
 [node name="GauntletSentinel" parent="." unique_id=161191781 instance=ExtResource("sentinel")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 1, 0)
-patrol_distance = 5.0
+pursuit_time = 4.0
+wander_radius = 2.5
+combat_radius = 3.5
+wander_speed = 1.6
+step_max = 2.0
+wait_min = 1.5
+wait_max = 4.0
+edge_drop = 2.0
+shotgun_first_delay = 0.5
 
 [node name="GauntletRamrunner" parent="." unique_id=721408183 instance=ExtResource("ramrunner")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 1, 0)
 
 [node name="GauntletCoverGunner" parent="." unique_id=2125082507 instance=ExtResource("gunner")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.5, 1, 0)
+chase_speed = 4.0
+sight_range = 12.0
+fire_range = 10.0
+max_drop = 7.0
+shots_per_burst = 2
+burst_gap = 0.2
+rest_time = 1.6
+debug_log = false
 
 [node name="GauntletHighSniper" parent="." unique_id=1581216397 instance=ExtResource("sniper_enemy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 5.8, 0)
@@ -523,9 +547,25 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.592121, 4.4959593, 0)
 
 [node name="PrisonLeftGunner" parent="." unique_id=390076227 instance=ExtResource("gunner")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 1, 0)
+chase_speed = 4.0
+sight_range = 12.0
+fire_range = 10.0
+max_drop = 7.0
+shots_per_burst = 2
+burst_gap = 0.2
+rest_time = 1.6
+debug_log = false
 
 [node name="PrisonRightGunner" parent="." unique_id=1211618316 instance=ExtResource("gunner")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33, 1, 0)
+chase_speed = 4.0
+sight_range = 12.0
+fire_range = 10.0
+max_drop = 7.0
+shots_per_burst = 2
+burst_gap = 0.2
+rest_time = 1.6
+debug_log = false
 
 [node name="PrisonRoofShowman" parent="." unique_id=289454951 instance=ExtResource("showman")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 6.8, 0)
@@ -593,8 +633,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64, 1, 0)
 
 [node name="FinalShowman" parent="." unique_id=2025681991 instance=ExtResource("showman")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68, 1, 0)
-volley_bullets = 7
-volley_spread_degrees = 64.0
 
 [node name="FinalTacticianHigh" parent="." unique_id=2048371819 instance=ExtResource("tactician")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 69, 6.2, 0)

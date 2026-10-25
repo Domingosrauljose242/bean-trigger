@@ -1,0 +1,32 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/enemy/enemy.tscn" id="1_base"]
+[ext_resource type="Script" path="res://scripts/enemy/enemy_ak.gd" id="2_scr"]
+
+[node name="EnemyAK" instance=ExtResource("1_base")]
+script = ExtResource("2_scr")
+max_health = 50
+vision_range = 13.0
+attack_range = 10.0
+reaction_time = 0.3
+lose_sight_time = 2.5
+special_reward = 40.0
+bullet_damage = 9
+bullet_speed = 20.0
+drop_chance = 0.5
+aim_max_angle = 40.0
+tint = Color(0.2, 0.28, 0.1, 1)
+far_range = 7.5
+near_range = 4.0
+approach_speed = 3.6
+retreat_speed = 3.0
+firing_move_mul = 0.7
+ak_burst_min = 5
+ak_burst_max = 8
+ak_shot_gap = 0.09
+ak_rest_time = 1.1
+ak_spread_deg = 1.8
+ak_recoil_deg = 0.7
+rage_health_frac = 0.4
+rage_rest_mul = 0.65
+max_drop = 7.0

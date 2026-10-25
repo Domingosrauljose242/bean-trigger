@@ -1,0 +1,30 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/enemy/enemy.tscn" id="1_base"]
+[ext_resource type="Script" path="res://scripts/enemy/enemy_flamethrower.gd" id="2_scr"]
+
+[node name="EnemyFlamethrower" instance=ExtResource("1_base")]
+script = ExtResource("2_scr")
+max_health = 70
+vision_range = 16.0
+attack_range = 9.0
+preferred_range = 6.5
+range_tolerance = 1.5
+reaction_time = 0.35
+lose_sight_time = 2.5
+special_reward = 50.0
+drop_chance = 0.5
+aim_max_angle = 50.0
+tint = Color(0.9, 0.38, 0.05, 1)
+flame_range = 9.0
+flame_half_angle = 12.0
+ignite_range = 8.0
+flame_windup_time = 0.4
+flame_burst_time = 1.5
+flame_rest_time = 1.6
+flame_tick_time = 0.3
+flame_tick_damage = 10
+flame_barrel_damage = 10
+chase_speed = 3.4
+flaming_move_mul = 0.45
+max_drop = 7.0

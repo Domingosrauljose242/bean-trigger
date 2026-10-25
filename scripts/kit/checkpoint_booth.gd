@@ -44,8 +44,23 @@ func _physics_process(delta: float) -> void:
 	var player := _find_player()
 	if player == null:
 		return
-	if player.global_position.distance_to(global_position) <= save_reach and _cooldown <= 0.0:
+	var active := _is_active(player)
+	if not active and player.global_position.distance_to(global_position) <= save_reach:
 		_save(player)
+		active = true
+	# amarelo = esta e a cabine ativa (renasces aqui); verde = ainda nao ativada
+	_set_lamp(SAVE_COLOR if active else IDLE_COLOR)
+
+
+# Ponto onde o player renasce: um pouco acima do chao da cabine.
+func _spawn_point() -> Vector3:
+	return global_position + Vector3(0.0, 1.0, 0.0)
+
+
+func _is_active(player: Node3D) -> bool:
+	if player.get("has_checkpoint") != true:
+		return false
+	return (player.get("checkpoint_pos") as Vector3).distance_to(_spawn_point()) < 0.1
 
 
 func _find_player() -> Node3D:
@@ -56,12 +71,9 @@ func _find_player() -> Node3D:
 
 
 func _save(player: Node3D) -> void:
-	if _gm == null or not is_instance_valid(_gm):
+	if not player.has_method("set_checkpoint"):
 		return
-	_cooldown = COOLDOWN
-	_set_lamp(SAVE_COLOR)
-	if _gm.has_method("save_checkpoint"):
-		_gm.call("save_checkpoint")
+	player.call("set_checkpoint", _spawn_point())
 	GameFlow.haptic(40)
 	Fx.sfx(get_tree(), "pickup", -4.0)
 

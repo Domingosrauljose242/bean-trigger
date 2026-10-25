@@ -44,7 +44,7 @@ transform = Transform3D(0.8, -0.5, 0.33, 0, 0.55, 0.83, -0.6, -0.66, 0.44, 0, 5,
 shadow_enabled = true
 
 [node name="Floor" type="StaticBody3D" parent="." unique_id=190006259]
-transform = Transform3D(1.2711438, 0, 0, 0, 1, 0, 0, 0, 1, 25.96568, -0.5, 0)
+transform = Transform3D(1.976, 0, 0, 0, 1, 0, 0, 0, 1, 43.6, -0.5, 0)
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Floor" unique_id=346910745]
 shape = SubResource("Floor_shape")
@@ -56,7 +56,7 @@ mesh = SubResource("Floor_mesh")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 4, 0)
 
 [node name="WallRight" parent="." unique_id=425560547 instance=ExtResource("1_ovdkn")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56.77842, 4, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 92, 4, 0)
 
 [node name="Player" parent="." unique_id=1366113296 instance=ExtResource("2_5np83")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9754963, 1, 0)
@@ -94,7 +94,22 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29, 1, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 1.75, 0)
 
 [node name="ExitDoor" parent="." unique_id=1424413818 instance=ExtResource("13_65ils")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53.882305, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 89, 0, 0)
+
+[node name="CoverWall2" parent="." instance=ExtResource("12_gn6l8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58, 1.75, 0)
+
+[node name="EnemyGunner4" parent="." instance=ExtResource("14_e52yj")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 66, 1, 0)
+
+[node name="HealthPickup2" parent="." instance=ExtResource("11_hh04k")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 70, 1, 0)
+
+[node name="StepBlock2" parent="." instance=ExtResource("9_cd7e8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 73, 0.6, 0)
+
+[node name="EnemyRusher3" parent="." instance=ExtResource("15_ee4nb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 82, 1.07, 0)
 
 [node name="EnemyGunner" parent="." unique_id=819556750 instance=ExtResource("14_e52yj")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.35425, 2.3794932, 0.030340672)

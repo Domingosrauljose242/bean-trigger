@@ -102,6 +102,12 @@ var _blinking: bool = false
 # Ultimo chao onde o player ficou parado >= 0,3 s (renascer apos cair no abismo).
 var last_safe_pos: Vector3 = Vector3.ZERO
 var _floor_time: float = 0.0
+# Checkpoint (cabine): renascer aqui. Sem cabine ativada, renasce no inicio do nivel.
+var checkpoint_pos: Vector3 = Vector3.ZERO
+var has_checkpoint: bool = false
+var spawn_pos: Vector3 = Vector3.ZERO
+# Sequencia de morte (close + slow motion) antes de renascer: sem input nem dano.
+var dying: bool = false
 
 var jumps_done: int = 0
 var fire_timer: float = 0.0
@@ -181,6 +187,7 @@ func _ready() -> void:
 	current_health = max_health
 	chances_left = max_chances
 	last_safe_pos = global_position
+	spawn_pos = global_position
 	special_current = float(special_max)
 	emit_hud_state()
 
@@ -310,7 +317,7 @@ func _process(delta: float) -> void:
 	var just_pressed: bool = special_input and not special_input_prev
 	special_input_prev = special_input
 
-	if just_pressed and not is_dead and special_current >= special_cost and not _pulse_running():
+	if just_pressed and not is_dead and not dying and special_current >= special_cost and not _pulse_running():
 		special_current -= special_cost
 		_trigger_pulse()
 
@@ -321,7 +328,9 @@ func _process(delta: float) -> void:
 		return
 
 	var target_scale: float = 1.0
-	if explosive_aiming and not is_dead:
+	if dying:
+		target_scale = 0.25
+	elif explosive_aiming and not is_dead:
 		target_scale = explosive_aim_time_scale
 	# Sniper: sem slow motion de proposito (jogo de acao, ritmo sempre rapido).
 	# sniper_aiming so serve para a camera com look_ahead e a linha de mira.
@@ -337,6 +346,9 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if dying:
+		velocity = Vector3.ZERO
+		return
 	if is_dead:
 		sniper_aiming = false
 		manual_shot_requested = false
@@ -1112,7 +1124,7 @@ func _clear_scope_camera() -> void:
 # ---------- Vida e especial ----------
 
 func take_damage(amount: int, force: bool = false) -> void:
-	if is_dead:
+	if is_dead or dying:
 		return
 	# Invulneravel logo depois de renascer. force = abismo: ignora isto, senao o
 	# player ficava a cair para sempre sem nunca morrer.
@@ -1134,7 +1146,7 @@ func _lose_chance() -> void:
 	chances_left -= 1
 	chances_changed.emit(chances_left, max_chances)
 	if chances_left > 0:
-		_respawn(fell)
+		_death_sequence(fell)
 		return
 	is_dead = true
 	reloading = false
@@ -1142,15 +1154,54 @@ func _lose_chance() -> void:
 	died.emit()
 
 
-# Renasce no mesmo sitio (inimigos, municao, armas e pickups ficam como estavam).
-# Se caiu no abismo, volta ao ultimo chao seguro.
+# Ativado pela cabine (checkpoint_booth.gd): proximo renascer acontece aqui.
+func set_checkpoint(pos: Vector3) -> void:
+	checkpoint_pos = pos
+	has_checkpoint = true
+
+
+# Morte com chances sobrando: close na personagem em slow motion, depois renasce.
+# Queda no abismo salta o close (nao ha nada para ver la em baixo).
+func _death_sequence(fell: bool) -> void:
+	dying = true
+	velocity = Vector3.ZERO
+	explosive_aiming = false
+	sniper_aiming = false
+	manual_shot_requested = false
+	reloading = false
+	clear_fire_aim()
+	var rig = get_tree().get_first_node_in_group("camera_rig")
+	if not fell:
+		if rig != null:
+			rig.look_ahead = Vector2.ZERO
+			rig.distance_offset = -4.2
+			rig.add_shake(0.5)
+		await get_tree().create_timer(1.3, true, false, true).timeout
+		if not is_inside_tree():
+			return
+	_respawn(fell)
+	if rig != null and is_instance_valid(rig):
+		rig.distance_offset = 0.0
+		if rig.has_method("snap"):
+			rig.snap()
+	dying = false
+
+
+# Renasce na cabine ativada (ou no inicio do nivel). Inimigos, municao, armas e
+# pickups ficam como estavam. Sem cabine, queda no abismo volta ao ultimo chao seguro.
 func _respawn(fell: bool) -> void:
 	current_health = max_health
 	invulnerable_until_ms = Time.get_ticks_msec() + int(respawn_invulnerability * 1000.0)
 	velocity = Vector3.ZERO
 	jumps_done = 0
-	if fell:
+	if has_checkpoint:
+		global_position = checkpoint_pos
+	elif fell:
 		global_position = last_safe_pos + Vector3(0.0, 0.2, 0.0)
+	else:
+		global_position = spawn_pos
+	last_safe_pos = global_position
+	_floor_time = 0.0
 	explosive_aiming = false
 	sniper_aiming = false
 	manual_shot_requested = false
@@ -1164,7 +1215,7 @@ func _respawn(fell: bool) -> void:
 
 func heal(amount: int) -> bool:
 	# Devolve false se nao curou nada (vida cheia ou morto), para o item nao ser gasto.
-	if is_dead or current_health >= max_health:
+	if is_dead or dying or current_health >= max_health:
 		return false
 	current_health = mini(current_health + amount, max_health)
 	health_changed.emit(current_health, max_health)

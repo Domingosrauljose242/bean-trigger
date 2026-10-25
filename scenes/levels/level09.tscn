@@ -28,6 +28,11 @@
 [ext_resource type="PackedScene" path="res://scenes/pickups/magnum_pickup.tscn" id="26_magnum"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/grenade_pickup.tscn" id="27_grenade"]
 [ext_resource type="PackedScene" path="res://scenes/props/barrel.tscn" id="28_barrel"]
+[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_ak.tscn" id="29_ak"]
+[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_missileer.tscn" id="30_missileer"]
+[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_showman.tscn" id="31_showman"]
+[ext_resource type="PackedScene" path="res://scenes/enemy/enemy_medic.tscn" id="32_medic"]
+[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_bomber.tscn" id="33_bomber"]
 
 [sub_resource type="Environment" id="Environment_1"]
 background_mode = 1
@@ -233,6 +238,21 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 128, 0, 0)
 [node name="ExitDoor" parent="." instance=ExtResource("12_door")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 170, 0, 0)
 
+[node name="Zona_B_Showman" parent="." instance=ExtResource("31_showman")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 55, 1, 0)
+
+[node name="Zona_C_AK" parent="." instance=ExtResource("29_ak")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 96, 1, 0)
+
+[node name="Zona_C_Missileer" parent="." instance=ExtResource("30_missileer")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 126, 1, 0)
+
+[node name="Zona_D_Medic" parent="." instance=ExtResource("32_medic")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 153, 1, 0)
+
+[node name="Zona_B_Bomber" parent="." instance=ExtResource("33_bomber")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44, 1, 0)
+
 [node name="Guias_Editor" type="Node3D" parent="."]
 script = SubResource("Guides_script")
 
@@ -313,7 +333,7 @@ pixel_size = 0.012
 billboard = 1
 no_depth_test = true
 text = "Loja de pickups x 131-139 antes da elite.
-Sentinela patrulha x 144-152 (4 vidas).
+Sentinela patrulha x 144-152 (40 de vida).
 Gunner no bloco x 156.
 Tatico chama o esquadrao: nao fiques parado."
 font_size = 34

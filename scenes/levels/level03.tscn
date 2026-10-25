@@ -17,6 +17,8 @@
 [ext_resource type="PackedScene" path="res://scenes/pickups/health_pickup.tscn" id="p_health"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/shotgun_pickup.tscn" id="p_shotgun"]
 [ext_resource type="Script" uid="uid://dmqxspumrd4s2" path="res://scripts/fx/warmup.gd" id="warmup"]
+[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_brute.tscn" id="e_brute"]
+[ext_resource type="PackedScene" uid="uid://bxu3hl3e5ojka" path="res://scenes/kit/kit_exit_door.tscn" id="door"]
 [ext_resource type="Script" uid="uid://c7txafk0ya61o" path="res://scripts/explosives/explosive_data.gd" id="xdata"]
 [ext_resource type="PackedScene" path="res://scenes/props/barrel.tscn" id="x_barrel"]
 
@@ -45,14 +47,6 @@ throw_speed = 12.0
 throw_up = 8.0
 min_aim_speed = 6.5
 max_aim_speed = 19.0
-
-[sub_resource type="GDScript" id="Guides_script"]
-script/source = "extends Node3D
-
-# Guias so para o editor: somem sozinhas quando o jogo corre.
-func _ready() -> void:
-	queue_free()
-"
 
 [node name="Level03" type="Node3D" unique_id=1217059528]
 
@@ -240,181 +234,14 @@ debug_log = false
 [node name="D_Rusher" parent="." unique_id=1917770428 instance=ExtResource("e_rusher")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 111, 1, 0)
 
-[node name="D_Grenadier" parent="." unique_id=1514156988 instance=ExtResource("e_grenadier")]
+[node name="D_Brute" parent="." instance=ExtResource("e_brute")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 102, 1, 0)
+
+[node name="MiniBoss_Grenadier" parent="." unique_id=1514156988 instance=ExtResource("e_grenadier")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 118.2, 1, 0)
-
-[node name="Guias_Editor" type="Node3D" parent="." unique_id=1306098598]
-script = SubResource("Guides_script")
-
-[node name="Banner_A" type="Label3D" parent="Guias_Editor" unique_id=1092080675]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.5, 0)
-pixel_size = 0.014
-billboard = 1
-no_depth_test = true
-modulate = Color(1, 0.9, 0.3, 1)
-text = "ZONA A (x 0-32): 1o explosivo, 3 gunners juntos"
-font_size = 44
-outline_size = 10
-
-[node name="Banner_B" type="Label3D" parent="Guias_Editor" unique_id=1245308735]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 7.5, 0)
-pixel_size = 0.014
-billboard = 1
-no_depth_test = true
-modulate = Color(1, 0.9, 0.3, 1)
-text = "ZONA B (x 34-62): mira manual, muro 2.4 m"
-font_size = 44
-outline_size = 10
-
-[node name="Banner_C" type="Label3D" parent="Guias_Editor" unique_id=316377588]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64, 7.5, 0)
-pixel_size = 0.014
-billboard = 1
-no_depth_test = true
-modulate = Color(1, 0.9, 0.3, 1)
-text = "ZONA C (x 64-90): 3 barris em cadeia"
-font_size = 44
-outline_size = 10
-
-[node name="Banner_D" type="Label3D" parent="Guias_Editor" unique_id=1720810731]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 92, 7.5, 0)
-pixel_size = 0.014
-billboard = 1
-no_depth_test = true
-modulate = Color(1, 0.9, 0.3, 1)
-text = "ZONA D (x 92-119): 4 barris vs armas"
-font_size = 44
-outline_size = 10
-
-[node name="Regua_0" type="Label3D" parent="Guias_Editor" unique_id=862867252]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.5, 0)
-pixel_size = 0.01
-billboard = 1
-no_depth_test = true
-modulate = Color(0.8, 0.8, 0.8, 1)
-text = "| x=0"
-font_size = 36
-outline_size = 10
-
-[node name="Regua_10" type="Label3D" parent="Guias_Editor" unique_id=1853926786]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 5.5, 0)
-pixel_size = 0.01
-billboard = 1
-no_depth_test = true
-modulate = Color(0.8, 0.8, 0.8, 1)
-text = "| x=10"
-font_size = 36
-outline_size = 10
-
-[node name="Regua_20" type="Label3D" parent="Guias_Editor" unique_id=2123841684]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 5.5, 0)
-pixel_size = 0.01
-billboard = 1
-no_depth_test = true
-modulate = Color(0.8, 0.8, 0.8, 1)
-text = "| x=20"
-font_size = 36
-outline_size = 10
-
-[node name="Regua_30" type="Label3D" parent="Guias_Editor" unique_id=968409796]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 5.5, 0)
-pixel_size = 0.01
-billboard = 1
-no_depth_test = true
-modulate = Color(0.8, 0.8, 0.8, 1)
-text = "| x=30"
-font_size = 36
-outline_size = 10
-
-[node name="Regua_40" type="Label3D" parent="Guias_Editor" unique_id=1366921821]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 5.5, 0)
-pixel_size = 0.01
-billboard = 1
-no_depth_test = true
-modulate = Color(0.8, 0.8, 0.8, 1)
-text = "| x=40"
-font_size = 36
-outline_size = 10
-
-[node name="Regua_50" type="Label3D" parent="Guias_Editor" unique_id=1254827284]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 5.5, 0)
-pixel_size = 0.01
-billboard = 1
-no_depth_test = true
-modulate = Color(0.8, 0.8, 0.8, 1)
-text = "| x=50"
-font_size = 36
-outline_size = 10
-
-[node name="Regua_60" type="Label3D" parent="Guias_Editor" unique_id=1016011844]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 5.5, 0)
-pixel_size = 0.01
-billboard = 1
-no_depth_test = true
-modulate = Color(0.8, 0.8, 0.8, 1)
-text = "| x=60"
-font_size = 36
-outline_size = 10
-
-[node name="Regua_70" type="Label3D" parent="Guias_Editor" unique_id=1389139283]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 70, 5.5, 0)
-pixel_size = 0.01
-billboard = 1
-no_depth_test = true
-modulate = Color(0.8, 0.8, 0.8, 1)
-text = "| x=70"
-font_size = 36
-outline_size = 10
-
-[node name="Regua_80" type="Label3D" parent="Guias_Editor" unique_id=195191137]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80, 5.5, 0)
-pixel_size = 0.01
-billboard = 1
-no_depth_test = true
-modulate = Color(0.8, 0.8, 0.8, 1)
-text = "| x=80"
-font_size = 36
-outline_size = 10
-
-[node name="Regua_90" type="Label3D" parent="Guias_Editor" unique_id=678829444]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 5.5, 0)
-pixel_size = 0.01
-billboard = 1
-no_depth_test = true
-modulate = Color(0.8, 0.8, 0.8, 1)
-text = "| x=90"
-font_size = 36
-outline_size = 10
-
-[node name="Regua_100" type="Label3D" parent="Guias_Editor" unique_id=1709213865]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 5.5, 0)
-pixel_size = 0.01
-billboard = 1
-no_depth_test = true
-modulate = Color(0.8, 0.8, 0.8, 1)
-text = "| x=100"
-font_size = 36
-outline_size = 10
-
-[node name="Regua_110" type="Label3D" parent="Guias_Editor" unique_id=288210318]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 110, 5.5, 0)
-pixel_size = 0.01
-billboard = 1
-no_depth_test = true
-modulate = Color(0.8, 0.8, 0.8, 1)
-text = "| x=110"
-font_size = 36
-outline_size = 10
-
-[node name="Regua_120" type="Label3D" parent="Guias_Editor" unique_id=157917872]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 5.5, 0)
-pixel_size = 0.01
-billboard = 1
-no_depth_test = true
-modulate = Color(0.8, 0.8, 0.8, 1)
-text = "| x=120"
-font_size = 36
-outline_size = 10
 
 [node name="KitPlatform" parent="." unique_id=337249770 instance=ExtResource("20_kapun")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57, 4, 0)
+
+[node name="ExitDoor" parent="." instance=ExtResource("door")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 118, 0, 0)

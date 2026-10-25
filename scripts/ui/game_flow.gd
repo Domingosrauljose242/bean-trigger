@@ -11,6 +11,9 @@ const BASE_PHYSICS_TICKS := 60
 ## TESTES: true = todos os niveis jogaveis abertos, sem precisar concluir o anterior.
 ## Por a false antes de publicar.
 const TEST_UNLOCK_ALL := true
+## Nivel de teste (primeiro do catalogo): nao conta para o progresso, nao bloqueia
+## o nivel 1 e nao e aberto pelo JOGAR/CONTINUAR.
+const TEST_LEVEL_ID := "test"
 
 ## Definicoes (persistem em user://settings.cfg)
 var volume := 1.0
@@ -20,14 +23,20 @@ var haptics := true
 ## "zones"/"hostage_zone"/"enemies"/"hostages" so alimentam o cartao no seletor.
 var _levels: Array[Dictionary] = [
 	{
+		"id": "test", "number": 0, "name": "Teste",
+		"tagline": "Jogador contra um lançador de mísseis.",
+		"path": "res://scenes/levels/test.tscn", "accent": Color("ff8c42"),
+		"zones": 1, "hostage_zone": -1, "enemies": 1, "hostages": 0, "soon": false,
+	},
+	{
 		"id": "level_1", "number": 1, "name": "Primeiro Contacto",
 		"tagline": "Mira, movimento e a primeira porta.",
 		"path": "res://scenes/levels/level01.tscn", "accent": Color("ffb44a"),
-		"zones": 3, "hostage_zone": -1, "enemies": 5, "hostages": 0, "soon": false,
+		"zones": 3, "hostage_zone": -1, "enemies": 6, "hostages": 0, "soon": false,
 	},
 	{
 		"id": "level_2", "number": 2, "name": "Abismo",
-		"tagline": "Barris, granadas, um abismo e um sniper no fim.",
+		"tagline": "Barris, granadas e um abismo.",
 		"path": "res://scenes/levels/level02.tscn", "accent": Color("7be0a0"),
 		"zones": 5, "hostage_zone": -1, "enemies": 7, "hostages": 0, "soon": false,
 	},
@@ -35,55 +44,55 @@ var _levels: Array[Dictionary] = [
 		"id": "level_3", "number": 3, "name": "Explosivos",
 		"tagline": "Granadas, muros altos e barris em cadeia.",
 		"path": "res://scenes/levels/level03.tscn", "accent": Color("f2c14e"),
-		"zones": 4, "hostage_zone": -1, "enemies": 11, "hostages": 0, "soon": false,
+		"zones": 4, "hostage_zone": -1, "enemies": 12, "hostages": 0, "soon": false,
 	},
 	{
 		"id": "level_rooftops", "number": 4, "name": "Telhados",
 		"tagline": "Nove tipos de inimigo, da rua à torre.",
 		"path": "res://scenes/levels/level04.tscn", "accent": Color("6bd6ff"),
-		"zones": 4, "hostage_zone": -1, "enemies": 14, "hostages": 0, "soon": false,
+		"zones": 4, "hostage_zone": -1, "enemies": 13, "hostages": 0, "soon": false,
 	},
 	{
 		"id": "level_5", "number": 5, "name": "Protocolo de Choque",
 		"tagline": "O pulso elétrico: quando e onde gastá-lo.",
 		"path": "res://scenes/levels/level05.tscn", "accent": Color("b48cff"),
-		"zones": 4, "hostage_zone": -1, "enemies": 7, "hostages": 0, "soon": false,
+		"zones": 4, "hostage_zone": -1, "enemies": 10, "hostages": 0, "soon": false,
 	},
 	{
 		"id": "level_6", "number": 6, "name": "Combate Próximo",
 		"tagline": "Corpo a corpo, knockback e não ficar encurralado.",
 		"path": "res://scenes/levels/level06.tscn", "accent": Color("ff7a59"),
-		"zones": 4, "hostage_zone": -1, "enemies": 5, "hostages": 0, "soon": false,
+		"zones": 4, "hostage_zone": -1, "enemies": 8, "hostages": 0, "soon": false,
 	},
 	{
 		"id": "level_7", "number": 7, "name": "Alturas Mortais",
 		"tagline": "Torres, snipers e salto duplo.",
 		"path": "res://scenes/levels/level07.tscn", "accent": Color("59d6c8"),
-		"zones": 4, "hostage_zone": -1, "enemies": 6, "hostages": 0, "soon": false,
+		"zones": 4, "hostage_zone": -1, "enemies": 8, "hostages": 0, "soon": false,
 	},
 	{
 		"id": "level_8", "number": 8, "name": "Dano Colateral",
 		"tagline": "Quatro reféns. Cada tiro conta.",
 		"path": "res://scenes/levels/level08.tscn", "accent": Color("ffd166"),
-		"zones": 4, "hostage_zone": -1, "enemies": 7, "hostages": 4, "soon": false,
+		"zones": 4, "hostage_zone": -1, "enemies": 9, "hostages": 4, "soon": false,
 	},
 	{
 		"id": "level_9", "number": 9, "name": "Território Inimigo",
 		"tagline": "Combate tático: decide qual é a ameaça prioritária.",
 		"path": "res://scenes/levels/level09.tscn", "accent": Color("ef476f"),
-		"zones": 4, "hostage_zone": -1, "enemies": 9, "hostages": 0, "soon": false,
+		"zones": 4, "hostage_zone": -1, "enemies": 14, "hostages": 0, "soon": false,
 	},
 	{
 		"id": "level_10", "number": 10, "name": "Reação em Cadeia",
 		"tagline": "Barris, bombers e pulso: o cenário é a tua arma.",
 		"path": "res://scenes/levels/level10.tscn", "accent": Color("ff6b35"),
-		"zones": 4, "hostage_zone": -1, "enemies": 8, "hostages": 0, "soon": false,
+		"zones": 4, "hostage_zone": -1, "enemies": 14, "hostages": 0, "soon": false,
 	},
 	{
 		"id": "level_11", "number": 11, "name": "A Execução",
 		"tagline": "Confronto final: o Tático e o seu esquadrão.",
 		"path": "res://scenes/levels/level11.tscn", "accent": Color("ff4d5e"),
-		"zones": 4, "hostage_zone": -1, "enemies": 9, "hostages": 0, "soon": false,
+		"zones": 4, "hostage_zone": -1, "enemies": 13, "hostages": 0, "soon": false,
 	},
 	{
 		"id": "level_brutal", "number": 12, "name": "Complexo Brutal",
@@ -158,7 +167,10 @@ func best_time(id: String) -> float:
 func is_unlocked(i: int) -> bool:
 	if TEST_UNLOCK_ALL and is_playable(i):
 		return true
-	return i == 0 or (i > 0 and is_completed(_levels[i - 1]["id"]))
+	var prev := i - 1
+	if prev >= 0 and _levels[prev]["id"] == TEST_LEVEL_ID:
+		prev -= 1
+	return i == 0 or prev < 0 or is_completed(_levels[prev]["id"])
 
 
 ## &"soon" | &"locked" | &"done" | &"new"
@@ -190,7 +202,7 @@ func playable_count() -> int:
 func continue_id() -> String:
 	var last := ""
 	for i in _levels.size():
-		if not is_playable(i) or not is_unlocked(i):
+		if not is_playable(i) or not is_unlocked(i) or _levels[i]["id"] == TEST_LEVEL_ID:
 			continue
 		last = _levels[i]["id"]
 		if not is_completed(last):
