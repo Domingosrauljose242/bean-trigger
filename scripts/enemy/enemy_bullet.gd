@@ -1,15 +1,19 @@
 extends Area3D
 
 @export var bullet_speed: float = 17.0
-@export var damage: int = 1
+@export var damage: int = 10
+# ricochetes em paredes e chao antes de desaparecer (0 = nenhum)
+@export var max_bounces: int = 0
 # Direcao horizontal (compatibilidade): 1 direita, -1 esquerda.
 var direction: float = 1.0
 # Direcao completa com altura. Se definida, tem prioridade sobre "direction".
 var aim: Vector3 = Vector3.ZERO
 var lifetime: float = 3.0
+var bounces_left: int = 0
 
 func _ready() -> void:
 	add_to_group("enemy_bullet")
+	bounces_left = max_bounces
 	body_entered.connect(_on_body_entered)
 
 func set_aim_direction(dir: Vector3) -> void:
@@ -27,6 +31,16 @@ func _physics_process(delta: float) -> void:
 		# barris detonam com fogo inimigo (grupo explosive antes do caso geral)
 		if (hit.collider as Node).is_in_group("explosive") and hit.collider.has_method("take_damage"):
 			hit.collider.take_damage(damage)
+		elif bounces_left > 0:
+			# ricochete: reflete na superficie e continua (truque do Showman)
+			bounces_left -= 1
+			var n: Vector3 = hit.normal
+			var bounced: Vector3 = dir.bounce(n)
+			bounced.z = 0.0
+			aim = bounced.normalized()
+			global_position = hit.position + n * 0.3
+			Fx.spark(get_tree(), hit.position)
+			return
 		else:
 			Fx.spark(get_tree(), hit.position)
 		queue_free()
@@ -42,6 +56,8 @@ func _on_body_entered(body: Node3D) -> void:
 		queue_free()
 	elif body is StaticBody3D:
 		# reserva: o raycast apanha quase tudo; a sobreposicao cobre esquinas
+		if bounces_left > 0 and not body.is_in_group("explosive"):
+			return
 		if body.is_in_group("explosive") and body.has_method("take_damage"):
 			body.take_damage(damage)
 		else:

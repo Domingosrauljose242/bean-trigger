@@ -13,9 +13,7 @@
 [ext_resource type="PackedScene" uid="uid://dilmv4sggucrv" path="res://scenes/enemy/variants/enemy_sentinel.tscn" id="11_aoir6"]
 [ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_showman.tscn" id="12_f7jk2"]
 [ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_detonator.tscn" id="13_osgcb"]
-[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_ramrunner.tscn" id="14_ecure"]
 [ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_grenadier.tscn" id="15_rscaj"]
-[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_sniper.tscn" id="16_72ehx"]
 [ext_resource type="PackedScene" path="res://scenes/props/barrel.tscn" id="17_v2kh7"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/shotgun_pickup.tscn" id="18_jwtsd"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/health_pickup.tscn" id="19_p3onq"]
@@ -637,9 +635,6 @@ wait_min = 1.5
 wait_max = 4.0
 edge_drop = 2.0
 weapon = 0
-pellets = 3
-spread_deg = 12.0
-shotgun_range = 6.5
 shotgun_first_delay = 0.5
 
 [node name="Showman1" parent="." unique_id=722841315 instance=ExtResource("12_f7jk2")]
@@ -670,22 +665,8 @@ burst_gap = 0.2
 rest_time = 1.6
 debug_log = false
 
-[node name="Ramrunner1" parent="." unique_id=823158238 instance=ExtResource("14_ecure")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54, 2.4, 0)
-
 [node name="Grenadier1" parent="." unique_id=593469740 instance=ExtResource("15_rscaj")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56.5, 2.4, 0)
-
-[node name="Gunner4" parent="." unique_id=1064217589 instance=ExtResource("10_vmrbb")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64, 1, 0)
-chase_speed = 4.0
-sight_range = 12.0
-fire_range = 10.0
-max_drop = 7.0
-shots_per_burst = 2
-burst_gap = 0.2
-rest_time = 1.6
-debug_log = false
 
 [node name="Bomber2" parent="." unique_id=1934507666 instance=ExtResource("9_x3q1q")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 66, 1, 0)
@@ -700,10 +681,7 @@ jump_speed = 7.0
 dynamite_pickup_path = "res://scenes/pickups/explosive_pickup.tscn"
 
 [node name="Showman2" parent="." unique_id=608823252 instance=ExtResource("12_f7jk2")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72.5, 1, 0)
-
-[node name="Sniper2" parent="." unique_id=216676688 instance=ExtResource("16_72ehx")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 83, 6.5, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68.87233, 3.7017202, 0)
 
 [node name="Barrel1" parent="." unique_id=412098458 instance=ExtResource("17_v2kh7")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0.5, 0)
@@ -752,3 +730,15 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 73, 1, 0)
 
 [node name="EnemyMedic" parent="." unique_id=2005827509 instance=ExtResource("24_caegp")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.189293, 5.079837, 0.017627)
+
+[node name="EnemySentinel" parent="." unique_id=1168641881 instance=ExtResource("11_aoir6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 82, 6.5093746, 0)
+pursuit_time = 4.0
+wander_radius = 2.5
+combat_radius = 3.5
+wander_speed = 1.6
+step_max = 2.0
+wait_min = 1.5
+wait_max = 4.0
+edge_drop = 2.0
+shotgun_first_delay = 0.5
