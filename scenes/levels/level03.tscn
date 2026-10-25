@@ -104,9 +104,6 @@ script = ExtResource("warmup")
 [node name="A_GrenadePickup" parent="." unique_id=995579474 instance=ExtResource("p_grenade")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 1, 0)
 
-[node name="A_Health" parent="." unique_id=1784308762 instance=ExtResource("p_health")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 3, 0)
-
 [node name="A_Ammo" parent="." unique_id=745404849 instance=ExtResource("p_ammo")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 1, 0)
 
@@ -143,9 +140,6 @@ burst_gap = 0.2
 rest_time = 1.6
 debug_log = false
 
-[node name="B_GrenadePickup" parent="." unique_id=1198348554 instance=ExtResource("p_grenade")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 1, 0)
-
 [node name="B_WallLow" parent="." unique_id=866850703 instance=ExtResource("k_block")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 0.6, 0)
 
@@ -174,9 +168,6 @@ burst_gap = 0.2
 rest_time = 1.6
 debug_log = false
 
-[node name="B_Health" parent="." unique_id=953386738 instance=ExtResource("p_health")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 1, 0)
-
 [node name="B_Ammo" parent="." unique_id=202540119 instance=ExtResource("p_ammo")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61, 1, 0)
 
@@ -186,11 +177,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 67, 0.6, 0)
 [node name="C_Barrel1" parent="." unique_id=924825406 instance=ExtResource("x_barrel")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 76, 0.5, 0)
 
-[node name="C_Barrel2" parent="." unique_id=1095341246 instance=ExtResource("x_barrel")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 78.5, 0.5, 0)
-
 [node name="C_Barrel3" parent="." unique_id=1442704275 instance=ExtResource("x_barrel")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 81, 0.5, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 82, 0.5, 0)
 
 [node name="C_Gunner1" parent="." unique_id=1173499044 instance=ExtResource("e_gunner")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74.8, 1, 0)
@@ -215,7 +203,7 @@ rest_time = 1.6
 debug_log = false
 
 [node name="C_Rusher" parent="." unique_id=1724553003 instance=ExtResource("e_rusher")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 83, 1, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 84, 1, 0)
 
 [node name="C_Health" parent="." unique_id=1413152671 instance=ExtResource("p_health")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 1, 0)

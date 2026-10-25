@@ -16,6 +16,6 @@ min_aim_speed = 6.5
 max_aim_speed = 19.0
 fuse_time = 1.5
 blast_radius = 3.0
-blast_damage = 3
+blast_damage = 30
 impact_detonate = true
 friendly_fire = true

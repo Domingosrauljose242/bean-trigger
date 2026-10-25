@@ -10,7 +10,7 @@ extends "res://scripts/enemy/enemy.gd"
 @export var fuse_range: float = 2.2
 @export var fuse_time: float = 0.85
 @export var blast_radius: float = 2.7
-@export var blast_damage: int = 3
+@export var blast_damage: int = 70
 @export var hop_speed: float = 6.2
 
 var fusing: bool = false
@@ -133,7 +133,7 @@ func take_damage(amount: int) -> void:
 	if not is_instance_valid(player):
 		return
 	var dist := absf(player.global_position.x - global_position.x)
-	if dist <= fuse_range * 1.6 or health <= 1:
+	if dist <= fuse_range * 1.6 or health <= 10:
 		_arm()
 
 

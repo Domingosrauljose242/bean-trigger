@@ -40,7 +40,7 @@ size = Vector3(0.58, 0.36, 0.1)
 [node name="MedkitPickup" type="Area3D"]
 script = ExtResource("1_pick")
 kind = 0
-amount = 2.0
+amount = 80.0
 
 [node name="Mesh" type="MeshInstance3D" parent="."]
 mesh = SubResource("BoxBody")

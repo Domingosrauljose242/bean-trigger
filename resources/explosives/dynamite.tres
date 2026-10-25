@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="ExplosiveData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="ExplosiveData" format=3 uid="uid://dsuyrhinclma2"]
 
-[ext_resource type="Script" path="res://scripts/explosives/explosive_data.gd" id="1_data"]
+[ext_resource type="Script" uid="uid://c7txafk0ya61o" path="res://scripts/explosives/explosive_data.gd" id="1_data"]
 
 [resource]
 script = ExtResource("1_data")
@@ -8,14 +8,9 @@ display_name = "Dynamite"
 color = Color(0.9, 0.5, 0.1, 1)
 max_count = 2
 start_count = 0
-pickup_amount = 1
 cooldown = 1.0
-throw_speed = 9.0
-throw_up = 6.0
-min_aim_speed = 5.0
 max_aim_speed = 16.0
 fuse_time = 2.5
 blast_radius = 4.5
-blast_damage = 5
+blast_damage = 50
 impact_detonate = false
-friendly_fire = true

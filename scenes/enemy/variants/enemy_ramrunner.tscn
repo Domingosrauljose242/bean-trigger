@@ -5,7 +5,7 @@
 
 [node name="EnemyRamrunner" instance=ExtResource("1_base")]
 script = ExtResource("2_scr")
-max_health = 4
+max_health = 60
 vision_range = 13.0
 attack_range = 8.5
 preferred_range = 4.0
@@ -17,7 +17,7 @@ burst_count = 1
 burst_interval = 0.16
 lose_sight_time = 2.8
 special_reward = 35.0
-bullet_damage = 1
+bullet_damage = 12
 bullet_speed = 18.0
 drop_chance = 0.45
 aim_max_angle = 38.0
@@ -29,7 +29,7 @@ ram_windup_time = 0.72
 ram_speed = 12.0
 ram_recovery_time = 1.05
 ram_cooldown_time = 3.2
-ram_damage = 1
+ram_damage = 30
 ram_hit_distance = 0.95
 ram_level_tolerance = 1.35
 ram_knockback = 8.0

@@ -20,7 +20,7 @@ enum State { IDLE, ALERT, COMBAT, SEARCH }
 enum Weapon { PISTOL, SHOTGUN }
 
 @export_group("Corpo")
-@export var max_health: int = 4
+@export var max_health: int = 40
 # barra de especial dada ao player ao morrer (0 = desligado)
 @export var special_reward: float = 25.0
 # chance (0 a 1) de largar um item ao morrer; vazio = vida e municao padrao
@@ -64,7 +64,7 @@ enum Weapon { PISTOL, SHOTGUN }
 @export_group("Arma")
 @export var weapon: Weapon = Weapon.PISTOL
 @export var bullet_scene: PackedScene
-@export var bullet_damage: int = 1
+@export var bullet_damage: int = 10
 @export var bullet_speed: float = 17.0
 # descanso (s) entre rajadas; o GameManager reduz isto a cada baixa (furia)
 @export var fire_cooldown: float = 1.4

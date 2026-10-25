@@ -5,7 +5,7 @@ extends RigidBody3D
 
 @export var fuse_time: float = 1.5
 @export var blast_radius: float = 3.0
-@export var blast_damage: int = 3
+@export var blast_damage: int = 30
 # explode ao tocar num alvo (do lado oposto) ou num barril, sem esperar o pavio
 @export var impact_detonate: bool = true
 

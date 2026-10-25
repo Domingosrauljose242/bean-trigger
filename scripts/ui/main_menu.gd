@@ -46,6 +46,10 @@ var _lv_back: UIButton
 var _lv_head: Label
 var _lv_count: Label
 var _lv_hint: Label
+var _lv_prev: UIButton
+var _lv_next: UIButton
+var _page := 0
+var _per_page := 1
 var _cards: Array[LevelCard] = []
 # opcoes
 var _op_back: UIButton
@@ -78,6 +82,11 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		_on_back()
+	elif _current == &"levels":
+		if event.is_action_pressed("ui_left"):
+			_change_page(-1)
+		elif event.is_action_pressed("ui_right"):
+			_change_page(1)
 
 
 # ------------------------------------------------------------------ construcao
@@ -121,6 +130,12 @@ func _build_levels() -> void:
 	s.add_child(_lv_count)
 	_lv_hint = UIKit.make_label("Conclui um nível para desbloquear o seguinte.", 19, UIKit.MUTED, false)
 	s.add_child(_lv_hint)
+	_lv_prev = UIButton.make("<", &"secondary", Vector2(72, 72), &"", 34)
+	_lv_prev.pressed.connect(_change_page.bind(-1))
+	s.add_child(_lv_prev)
+	_lv_next = UIButton.make(">", &"secondary", Vector2(72, 72), &"", 34)
+	_lv_next.pressed.connect(_change_page.bind(1))
+	s.add_child(_lv_next)
 
 
 func _build_options() -> void:
@@ -154,6 +169,12 @@ func _rebuild_cards() -> void:
 		s.add_child(c)
 		_cards.append(c)
 	_lv_count.text = "%d / %d CONCLUÍDOS" % [GameFlow.completed_count(), GameFlow.playable_count()]
+	# abre na página do nível a jogar (o primeiro por concluir)
+	_page = 0
+	_layout()
+	var ci := GameFlow.level_index(GameFlow.continue_id())
+	if ci >= 0:
+		_page = int(float(ci) / float(maxi(_per_page, 1)))
 	_layout()
 
 
@@ -173,13 +194,30 @@ func _layout() -> void:
 	var n := maxi(1, _cards.size())
 	var margin := maxf(48.0, m + 32.0)
 	var gap := 20.0
-	var cw := minf(270.0, (sz.x - margin * 2.0 - gap * float(n - 1)) / float(n))
+	var arrow := 72.0
+	var avail := sz.x - margin * 2.0 - (arrow + 14.0) * 2.0
+	_per_page = clampi(int((avail + gap) / (270.0 + gap)), 1, n)
+	var pages := int(ceil(float(n) / float(_per_page)))
+	_page = clampi(_page, 0, pages - 1)
+	var cw := minf(270.0, (avail - gap * float(_per_page - 1)) / float(_per_page))
 	var ch := minf(440.0, sz.y - 200.0)
-	var total := cw * float(n) + gap * float(n - 1)
+	var total := cw * float(_per_page) + gap * float(_per_page - 1)
 	var cy := 112.0 + maxf(0.0, (sz.y - 112.0 - 64.0 - ch) * 0.5)
 	for i in _cards.size():
+		var slot := i % _per_page
+		_cards[i].visible = (i - slot) == _page * _per_page
 		_cards[i].size = Vector2(cw, ch)
-		_cards[i].position = Vector2((sz.x - total) * 0.5 + (cw + gap) * float(i), cy)
+		_cards[i].position = Vector2((sz.x - total) * 0.5 + (cw + gap) * float(slot), cy)
+	var arrow_y := cy + ch * 0.5 - arrow * 0.5
+	_lv_prev.position = Vector2(margin, arrow_y)
+	_lv_next.position = Vector2(sz.x - margin - arrow, arrow_y)
+	var paged := pages > 1 and not _cards.is_empty()
+	_lv_prev.visible = paged
+	_lv_next.visible = paged
+	_lv_prev.enabled = _page > 0
+	_lv_next.enabled = _page < pages - 1
+	var base_hint := "Todos os níveis estão abertos." if GameFlow.TEST_UNLOCK_ALL else "Conclui um nível para desbloquear o seguinte."
+	_lv_hint.text = ("PÁGINA %d / %d  ·  " % [_page + 1, pages] if paged else "") + base_hint
 	_lv_hint.reset_size()
 	_lv_hint.position = Vector2((sz.x - _lv_hint.size.x) * 0.5, sz.y - 52.0)
 	# opcoes
@@ -242,7 +280,7 @@ func _show(name: StringName, animate: bool) -> void:
 		&"title":
 			items = [_t_bar, _t_bean, _t_trigger, _t_tag, _btn_play, _btn_levels, _btn_options]
 		&"levels":
-			items = [_lv_back, _lv_head, _lv_count] + _cards
+			items = [_lv_back, _lv_head, _lv_count] + _visible_cards()
 		_:
 			items = [_op_back, _op_head, _op_slab, _op_panel]
 	_animate_in(items, name == &"levels")
@@ -292,6 +330,27 @@ func _shake(c: Control) -> void:
 	var tw := create_tween().set_ignore_time_scale(true)
 	for d in [10.0, -8.0, 6.0, -3.0, 0.0]:
 		tw.tween_property(c, "position:x", x + d, 0.045)
+
+
+func _visible_cards() -> Array:
+	var out: Array = []
+	for c in _cards:
+		if c.visible:
+			out.append(c)
+	return out
+
+
+func _change_page(d: int) -> void:
+	if _cards.is_empty() or GameFlow.is_busy():
+		return
+	var pages := int(ceil(float(_cards.size()) / float(maxi(_per_page, 1))))
+	var np := clampi(_page + d, 0, maxi(pages - 1, 0))
+	if np == _page:
+		return
+	GameFlow.sfx(&"tap")
+	_page = np
+	_layout()
+	_animate_in(_visible_cards(), true)
 
 
 func _on_back() -> void:

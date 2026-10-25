@@ -7,7 +7,7 @@ extends Resource
 # Municao total da arma. Valor negativo = ilimitada (so a pistola padrao).
 @export var max_ammo: int = -1
 @export var fire_cooldown: float = 0.3
-@export var damage: int = 1
+@export var damage: int = 10
 @export var bullet_speed: float = 20.0
 # Inimigos extras que a bala atravessa antes de desaparecer.
 @export var pierces: int = 0

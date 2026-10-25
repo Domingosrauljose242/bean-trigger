@@ -14,7 +14,7 @@ extends "res://scripts/enemy/enemy.gd"
 @export var fuse_time: float = 1.1
 @export var fuse_speed_mul: float = 1.15
 @export var blast_radius: float = 3.0
-@export var blast_damage: int = 3
+@export var blast_damage: int = 60
 # atraso entre morrer e a explosao (visivel, como o chain_delay do barril)
 @export var chain_delay: float = 0.1
 @export var jump_speed: float = 7.0

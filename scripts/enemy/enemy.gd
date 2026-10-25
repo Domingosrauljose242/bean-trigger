@@ -7,7 +7,7 @@ extends CharacterBody3D
 
 enum State { IDLE, ALERT, COMBAT, SEARCH }
 
-@export var max_health: int = 3
+@export var max_health: int = 30
 @export var vision_range: float = 10.0
 @export var attack_range: float = 9.0
 # distancia que o inimigo tenta manter do player (e a margem aceita)
@@ -27,7 +27,7 @@ enum State { IDLE, ALERT, COMBAT, SEARCH }
 @export var special_reward: float = 25.0
 @export var bullet_scene: PackedScene
 # dano e velocidade da bala desta variante (a sniper bate mais e mais rapido)
-@export var bullet_damage: int = 1
+@export var bullet_damage: int = 10
 @export var bullet_speed: float = 17.0
 # sniper: tiro hitscan igual ao do player (raycast instantaneo em vez de projetil;
 # para na primeira parede, atravessa barris ate hitscan_pierces para chegar ao player).

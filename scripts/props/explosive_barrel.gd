@@ -7,7 +7,7 @@ extends StaticBody3D
 @export var data: ExplosiveData
 @export var health: int = 1
 @export var blast_radius: float = 3.5
-@export var blast_damage: int = 4
+@export var blast_damage: int = 40
 @export var chain_delay: float = 0.12
 
 var triggered: bool = false

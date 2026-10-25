@@ -16,7 +16,7 @@ signal explosives_changed(data: ExplosiveData, count: int, max_count: int, types
 
 @export_group("Corpo a corpo")
 @export var melee_range: float = 1.6
-@export var melee_damage: int = 2
+@export var melee_damage: int = 20
 @export var melee_cooldown: float = 3.0
 @export var melee_knockback: float = 6.0
 @export var max_jumps: int = 2
@@ -24,11 +24,10 @@ signal explosives_changed(data: ExplosiveData, count: int, max_count: int, types
 @export var locked_z: float = 0.0
 # Abismo: cair abaixo disto e morte direta (sem dano parcial, sem plataforma).
 @export var kill_y: float = -10.0
-@export var max_health: int = 100
-# Multiplicador aplicado a TODO o dano que o player recebe (inimigos, balas, explosoes).
-# 20 = os numeros antigos (1, 2, 3...) passam a 20, 40, 60 sobre uma vida de 100.
-# Quando afinares o dano de cada inimigo diretamente, poe isto a 1.
-@export var damage_scale: int = 20
+@export var max_health: int = 200
+# Multiplicador aplicado a TODO o dano que o player recebe. Agora 1: o dano de cada
+# inimigo/explosao (bullet_damage, ram_damage, blast_damage...) ja e o valor real.
+@export var damage_scale: int = 1
 
 @export_group("Chances (renascer)")
 @export var max_chances: int = 3
