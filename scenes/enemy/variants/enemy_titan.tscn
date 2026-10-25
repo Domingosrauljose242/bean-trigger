@@ -1,0 +1,58 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/enemy/enemy.tscn" id="1_base"]
+[ext_resource type="Script" path="res://scripts/enemy/enemy_titan.gd" id="2_scr"]
+
+[sub_resource type="CapsuleShape3D" id="Cap_shape"]
+radius = 0.8
+height = 3.6
+
+[sub_resource type="BoxMesh" id="Torso_mesh"]
+size = Vector3(1.5, 2.0, 1.1)
+
+[node name="EnemyTitan" instance=ExtResource("1_base")]
+script = ExtResource("2_scr")
+missile_scene = null
+missile_count = 2
+missile_windup_time = 0.9
+missile_every_min = 3
+missile_every_max = 4
+missile_rest_time = 1.4
+missile_speed = 15.0
+missile_damage = 55
+missile_blast_radius = 2.6
+missile_lifetime = 3.0
+missile_spread_deg = 9.0
+minigun_windup_time = 0.5
+minigun_burst_time = 1.8
+minigun_shot_gap = 0.1
+minigun_rest_time = 1.2
+minigun_spread_deg = 3.0
+minigun_track_deg = 70.0
+knockback_scale = 0.15
+rage_health_frac = 0.35
+rage_rest_mul = 0.7
+max_drop = 7.0
+max_health = 250
+vision_range = 26.0
+attack_range = 22.0
+preferred_range = 11.0
+range_tolerance = 2.5
+move_speed = 2.0
+lose_sight_time = 2.5
+special_reward = 80.0
+bullet_damage = 8
+bullet_speed = 18.0
+drop_chance = 0.8
+aim_max_angle = 50.0
+tint = Color(0.25, 0.27, 0.33, 1)
+
+[node name="CollisionShape3D" parent="." index="0"]
+shape = SubResource("Cap_shape")
+
+[node name="MeshInstance3D" parent="." index="1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+mesh = SubResource("Torso_mesh")
+
+[node name="Muzzle" parent="." index="2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.1, 0.4, 0)
