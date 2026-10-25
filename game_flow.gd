@@ -58,6 +58,12 @@ var _levels: Array[Dictionary] = [
 		"path": "res://scenes/levels/level07.tscn", "accent": Color("7aa2ff"),
 		"zones": 4, "hostage_zone": -1, "enemies": 6, "hostages": 0, "soon": false,
 	},
+	{
+		"id": "level_collateral", "number": 8, "name": "Collateral Damage",
+		"tagline": "Protege o refém. Cada tiro conta.",
+		"path": "res://scenes/levels/level08.tscn", "accent": Color("ff6b6b"),
+		"zones": 4, "hostage_zone": 0, "enemies": 7, "hostages": 4, "soon": false,
+	},
 ]
 
 var _progress := ConfigFile.new()
