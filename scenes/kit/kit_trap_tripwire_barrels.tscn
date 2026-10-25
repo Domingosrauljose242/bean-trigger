@@ -1,0 +1,18 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/props/trap_tripwire.gd" id="1_tw"]
+[ext_resource type="PackedScene" path="res://scenes/props/barrel.tscn" id="2_barrel"]
+
+[node name="KitTrapTripwireBarrels" type="Node3D"]
+
+[node name="Tripwire" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+script = ExtResource("1_tw")
+targets = ["../BarrelA", "../BarrelB"]
+step_delay = 0.15
+
+[node name="BarrelA" parent="." instance=ExtResource("2_barrel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0.5, 0)
+
+[node name="BarrelB" parent="." instance=ExtResource("2_barrel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.2, 0.5, 0)

@@ -24,6 +24,7 @@ func _ready() -> void:
 	weapon_button.pressed.connect(player.request_next_weapon)
 	player.weapon_changed.connect(_on_weapon_changed)
 	player.special_changed.connect(_on_special_changed)
+	player.titan_changed.connect(_on_titan_changed)
 	player.emit_hud_state()
 
 
@@ -34,6 +35,11 @@ func _layout() -> void:
 
 func _on_weapon_changed(weapon: WeaponData, mag: int, reserve: int, reloading: bool) -> void:
 	ring.set_weapon(weapon, mag, reserve, reloading)
+
+
+# Titan: a minigun fica fixa (trocar de arma e bloqueado), o circulo ganha tom ciano.
+func _on_titan_changed(active: bool, _current: int, _max_hp: int) -> void:
+	weapon_button.modulate = Color(0.55, 0.9, 1.0) if active else Color(1, 1, 1)
 
 
 func _on_special_changed(current: int, max_value: int) -> void:

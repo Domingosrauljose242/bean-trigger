@@ -1,0 +1,13 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/props/trap_hazard.gd" id="1_tr"]
+
+[node name="KitTrapLaser" type="Area3D"]
+script = ExtResource("1_tr")
+kind = 2
+size = Vector3(0.6, 4, 6)
+damage = 20
+period = 2.5
+active_time = 1.0
+warn_time = 0.6
+hit_interval = 0.4

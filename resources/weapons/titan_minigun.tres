@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/weapon_data.gd" id="1_wd"]
+[ext_resource type="Texture2D" path="res://resources/weapons/icons/smg.svg" id="2_ic"]
+
+[resource]
+script = ExtResource("1_wd")
+display_name = "Minigun"
+icon = ExtResource("2_ic")
+max_ammo = 999
+fire_cooldown = 0.08
+damage = 8
+bullet_speed = 32.0
+spread_deg = 2.5
+knockback_force = 0.3
+mag_size = 60
+reload_time = 1.6

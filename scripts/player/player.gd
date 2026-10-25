@@ -10,6 +10,8 @@ signal died
 signal chances_changed(current: int, max: int)
 # Explosivos arremessaveis: slot separado do arsenal de armas (nao usa o circulo da arma).
 signal explosives_changed(data: ExplosiveData, count: int, max_count: int, types: int)
+# Titan: active = entrou/saiu do traje; current/max_hp = vida do Titan. As HUDs trocam de modo.
+signal titan_changed(active: bool, current: int, max_hp: int)
 
 @export var speed: float = 7.5
 @export var jump_velocity: float = 9.0
@@ -128,6 +130,8 @@ var special_input_prev: bool = false
 var special_active: bool = false
 # Pulso eletrico em curso (electric_pulse.gd, filho do Player). null = inativo.
 var pulse = null
+# Traje Titan em curso (titan_suit.gd, filho do Player). null = normal.
+var titan = null
 # Mira manual do tiro (fire_aim_hud.gd). Vector3.ZERO = auto-mira.
 var fire_aim_dir: Vector3 = Vector3.ZERO
 var fire_aim_holding: bool = false
@@ -280,7 +284,7 @@ func _mouse_over_ui(pos: Vector2) -> bool:
 
 func select_weapon_index(i: int) -> void:
 	# Teclas 1-5 (PC): equipa o slot i do arsenal, se existir.
-	if is_dead or i < 0 or i >= arsenal.size() or i == current_index:
+	if is_dead or _titan_running() or i < 0 or i >= arsenal.size() or i == current_index:
 		return
 	current_index = i
 	fire_aim_memory = Vector3.ZERO
@@ -540,7 +544,7 @@ func add_weapon(weapon: WeaponData, equip: bool = true) -> void:
 
 
 func next_weapon() -> void:
-	if arsenal.size() <= 1:
+	if arsenal.size() <= 1 or _titan_running():
 		return
 	current_index = (current_index + 1) % arsenal.size()
 	fire_aim_memory = Vector3.ZERO
@@ -702,6 +706,10 @@ func _handle_explosives(delta: float) -> void:
 	next_explosive_requested = false
 	var wants: bool = throw_requested or Input.is_action_just_pressed("grenade")
 	throw_requested = false
+	# Titan: o botao do explosivo lanca a salva de misseis (arrastar = mira manual).
+	if wants and _titan_running():
+		titan.fire_missiles(throw_manual_pending, throw_manual_velocity)
+		wants = false
 	var data := current_explosive()
 	if wants and data != null and explosive_count(data) > 0 and throw_cd <= 0.0:
 		throw_cd = data.cooldown
@@ -838,6 +846,9 @@ func _spawn_bullet(weapon: WeaponData, bounces: int, pierces: int, manual_dir: V
 		if n > 1:
 			var off := deg_to_rad(lerpf(-weapon.spread_deg * 0.5, weapon.spread_deg * 0.5, float(i) / float(n - 1)))
 			d = aim_dir.rotated(Vector3.FORWARD, off)
+		elif weapon.spread_deg > 0.0:
+			# bala unica com desvio aleatorio (minigun do Titan)
+			d = aim_dir.rotated(Vector3.FORWARD, deg_to_rad(randf_range(-weapon.spread_deg, weapon.spread_deg)))
 		var bullet = bullet_scene.instantiate()
 		# Configurar ANTES do add_child: o _ready da bala le estes valores.
 		bullet.bullet_speed = weapon.bullet_speed
@@ -1130,6 +1141,13 @@ func take_damage(amount: int, force: bool = false) -> void:
 	# player ficava a cair para sempre sem nunca morrer.
 	if not force and Time.get_ticks_msec() < invulnerable_until_ms:
 		return
+	# Titan: o dano vai para a vida do Titan (a vida normal fica intacta). O abismo
+	# (force) tira o traje em silencio e mata o player normalmente.
+	if _titan_running():
+		if not force:
+			titan.absorb(amount * damage_scale)
+			return
+		titan.end_silent()
 	# force (abismo) leva o valor exato; o resto passa pelo multiplicador.
 	current_health -= amount if force else amount * damage_scale
 	Fx.sfx(get_tree(), "hurt", -2.0)
@@ -1251,6 +1269,29 @@ func _emit_special_if_changed() -> void:
 	if value != last_emitted_special:
 		last_emitted_special = value
 		special_changed.emit(value, special_max)
+
+
+# ---------- Titan ----------
+
+func activate_titan(hp: int) -> bool:
+	# Chamado pelo titan_pickup. Devolve false se ja e Titan (o item nao e gasto).
+	if is_dead or dying or _titan_running():
+		return false
+	var t = preload("res://scripts/player/titan_suit.gd").new()
+	# Configurar ANTES do add_child: o _ready do traje transforma o player.
+	t.max_titan_health = hp
+	titan = t
+	add_child(t)
+	return true
+
+
+func _titan_running() -> bool:
+	return titan != null and is_instance_valid(titan) and not titan.is_queued_for_deletion()
+
+
+# 0..1 (1 = prontos): recarga dos misseis do Titan, lida pelo botao do explosivo.
+func titan_missile_frac() -> float:
+	return titan.missile_ready_frac() if _titan_running() else 1.0
 
 
 func set_move_direction(dir: float) -> void:

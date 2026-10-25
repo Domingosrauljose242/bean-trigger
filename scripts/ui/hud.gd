@@ -14,6 +14,8 @@ var combo_label: Label
 var combo_fade: float = 0.0
 var chances_label: Label
 var _last_chances: int = -1
+# Modo Titan: a barra de vida mostra a vida do Titan (ciano) enquanto o traje dura.
+var _titan_on: bool = false
 
 func _ready() -> void:
 	end_panel.visible = false
@@ -43,6 +45,7 @@ func _ready() -> void:
 
 	player.health_changed.connect(_on_health_changed)
 	player.chances_changed.connect(_on_chances_changed)
+	player.titan_changed.connect(_on_titan_changed)
 	game_manager.enemy_count_changed.connect(_on_enemy_count_changed)
 	game_manager.combo_changed.connect(_on_combo_changed)
 	game_manager.game_over.connect(_on_game_over)
@@ -61,9 +64,32 @@ func _ready() -> void:
 
 
 func _on_health_changed(current: int, max_hp: int) -> void:
+	# durante o Titan a barra pertence a ele; a vida normal volta ao sair
+	if _titan_on:
+		return
 	health_bar.max_value = max_hp
 	health_bar.value = current
 	health_label.text = "%d / %d" % [current, max_hp]
+
+
+func _on_titan_changed(active: bool, current: int, max_hp: int) -> void:
+	_titan_on = active
+	chances_label.visible = not active
+	if active:
+		var base := health_bar.get_theme_stylebox("fill")
+		var sb: StyleBoxFlat
+		if base is StyleBoxFlat:
+			sb = base.duplicate()
+		else:
+			sb = StyleBoxFlat.new()
+		sb.bg_color = Color(0.2, 0.85, 1.0)
+		health_bar.add_theme_stylebox_override("fill", sb)
+		health_bar.max_value = max_hp
+		health_bar.value = current
+		health_label.text = "TITAN  %d / %d" % [current, max_hp]
+	else:
+		health_bar.remove_theme_stylebox_override("fill")
+		_on_health_changed(player.current_health, player.max_health)
 
 
 func _on_chances_changed(current: int, max_chances: int) -> void:

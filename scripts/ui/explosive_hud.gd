@@ -26,6 +26,12 @@ var count := 0
 var max_count := 0
 var types := 1
 
+# Modo Titan: o botao vira o botao de misseis (recarga em anel, mira em linha reta).
+var _titan_on := false
+var _titan_frac := 1.0
+const TITAN_COL := Color(0.2, 0.85, 1.0)
+const TITAN_MISSILE_SPEED := 15.0
+
 var _finger := -1
 var _armed := false
 var _cancel := false
@@ -61,6 +67,8 @@ func _ready() -> void:
 	if player != null:
 		if player.has_signal("explosives_changed"):
 			player.explosives_changed.connect(_on_explosives_changed)
+		if player.has_signal("titan_changed"):
+			player.titan_changed.connect(_on_titan_changed)
 		var d = player.current_explosive()
 		if d != null:
 			_on_explosives_changed(d, player.explosive_count(d), d.max_count, player.explosive_arsenal.size())
@@ -76,6 +84,43 @@ func _on_explosives_changed(d: ExplosiveData, c: int, m: int, t: int) -> void:
 	_update_marker_radius()
 	if _canvas != null:
 		_canvas.queue_redraw()
+
+
+func _on_titan_changed(active: bool, _current: int, _max_hp: int) -> void:
+	# o sinal tambem sai a cada dano do Titan: so reage quando o modo muda
+	if active == _titan_on:
+		return
+	_titan_on = active
+	_titan_frac = 1.0
+	# trocar de modo no meio de uma mira: cancela sem gastar nada
+	if _armed:
+		_set_aiming(false)
+	_finger = -1
+	_armed = false
+	_cancel = false
+	_update_preview_visibility()
+	_update_marker_radius()
+	if _canvas != null:
+		_canvas.queue_redraw()
+
+
+func _process(_delta: float) -> void:
+	if not _titan_on or player == null or not is_instance_valid(player):
+		return
+	_titan_frac = player.titan_missile_frac()
+	if _canvas != null:
+		_canvas.queue_redraw()
+
+
+# No Titan a salva tem recarga propria (o suit controla); fora dele conta a quantidade.
+func _has_ammo() -> bool:
+	return _titan_on or count > 0
+
+
+func _blast_radius() -> float:
+	if _titan_on and player != null and is_instance_valid(player) and player.titan != null and is_instance_valid(player.titan):
+		return float(player.titan.missile_blast_radius)
+	return data.blast_radius if data != null else 1.0
 
 
 func _build_preview() -> void:
@@ -121,8 +166,8 @@ func _update_marker_radius() -> void:
 	if _marker == null or data == null:
 		return
 	var disc := _marker.mesh as CylinderMesh
-	disc.top_radius = data.blast_radius
-	disc.bottom_radius = data.blast_radius
+	disc.top_radius = _blast_radius()
+	disc.bottom_radius = _blast_radius()
 
 
 func _exit_tree() -> void:
@@ -158,11 +203,11 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventScreenTouch:
 		if event.pressed:
-			if types > 1 and event.position.distance_to(_chip_center()) <= chip_radius * 1.4:
+			if not _titan_on and types > 1 and event.position.distance_to(_chip_center()) <= chip_radius * 1.4:
 				player.request_next_explosive()
 				get_viewport().set_input_as_handled()
 				return
-			if _finger == -1 and count > 0 and _in_button(event.position):
+			if _finger == -1 and _has_ammo() and _in_button(event.position):
 				_finger = event.index
 				_armed = false
 				_cancel = false
@@ -216,10 +261,16 @@ func _set_aiming(on: bool) -> void:
 func _compute_throw(dist: float) -> void:
 	var dir := Vector2(_drag.x, -_drag.y).normalized()
 	var power := clampf((dist - dead_zone) / (max_drag - dead_zone), 0.0, 1.0)
+	var origin: Vector3 = player.get_explosive_origin()
+	if _titan_on:
+		# misseis voam em linha reta: sem magnetismo nem gravidade
+		_vel = Vector3(dir.x * TITAN_MISSILE_SPEED, dir.y * TITAN_MISSILE_SPEED, 0.0)
+		_snapped = false
+		_simulate(origin)
+		return
 	var speed := lerpf(data.min_aim_speed, data.max_aim_speed, power)
 	_vel = Vector3(dir.x * speed, dir.y * speed, 0.0)
 	_snapped = false
-	var origin: Vector3 = player.get_explosive_origin()
 	_try_snap(origin, speed)
 	_simulate(origin)
 
@@ -269,7 +320,7 @@ func _simulate(origin: Vector3) -> void:
 	if _root3d == null:
 		return
 	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
-	var g := Vector3(0.0, -_gravity * data.gravity_scale, 0.0)
+	var g := Vector3.ZERO if _titan_on else Vector3(0.0, -_gravity * data.gravity_scale, 0.0)
 	var p := origin
 	var v := _vel
 	var pts: Array[Vector3] = [p]
@@ -312,9 +363,12 @@ func _draw_pad() -> void:
 	if data == null:
 		return
 	var c := _center()
-	var has_ammo := count > 0
+	var has_ammo := _has_ammo()
 	var a := 1.0 if has_ammo else 0.35
 	var base := Color(data.color.r, data.color.g, data.color.b, 0.85 * a)
+	if _titan_on:
+		a = 1.0 if _titan_frac >= 1.0 else 0.55
+		base = Color(TITAN_COL.r, TITAN_COL.g, TITAN_COL.b, 0.85 * a)
 	if _armed:
 		var tip := _drag.limit_length(max_drag)
 		_canvas.draw_arc(c, max_drag, 0.0, TAU, 64, Color(1, 1, 1, 0.22), 2.0)
@@ -325,14 +379,18 @@ func _draw_pad() -> void:
 			_canvas.draw_circle(c + tip, 14.0, Color(1, 0.95, 0.5, 0.55) if _snapped else Color(1, 1, 1, 0.5))
 	_canvas.draw_circle(c, button_radius, base)
 	_canvas.draw_arc(c, button_radius, 0.0, TAU, 48, Color(1, 1, 1, 0.5 * a), 2.0)
+	if _titan_on and _titan_frac < 1.0:
+		# anel de recarga dos misseis (comeca no topo, sentido horario)
+		_canvas.draw_arc(c, button_radius + 5.0, -PI * 0.5, -PI * 0.5 + TAU * _titan_frac, 48, TITAN_COL, 4.0)
 	var font := ThemeDB.fallback_font
 	var w := button_radius * 2.0
-	var title := "X" if _cancel else data.display_name.to_upper()
+	var title := "X" if _cancel else ("MISSEIS" if _titan_on else data.display_name.to_upper())
 	var size := 26 if _cancel else (13 if title.length() <= 8 else 10)
 	_label(font, title, c + Vector2(-button_radius, -2.0), w, size, a)
 	if not _cancel:
-		_label(font, "x%d" % count, c + Vector2(-button_radius, 16.0), w, 15, a)
-	if types > 1:
+		var sub := ("PRONTO" if _titan_frac >= 1.0 else "%d%%" % int(_titan_frac * 100.0)) if _titan_on else "x%d" % count
+		_label(font, sub, c + Vector2(-button_radius, 16.0), w, 15, a)
+	if types > 1 and not _titan_on:
 		var cc := _chip_center()
 		_canvas.draw_circle(cc, chip_radius, Color(0.1, 0.1, 0.12, 0.85))
 		_canvas.draw_arc(cc, chip_radius, 0.0, TAU, 32, Color(1, 1, 1, 0.6), 2.0)

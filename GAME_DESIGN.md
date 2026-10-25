@@ -13,6 +13,7 @@
 4. **Salto duplo + movimento manual** — deslocamento por botões, sem autorun.
 5. **Refém e fogo amigo = derrota** — balas, sniper e explosões matam o refém; ganhar exige resgatá-lo vivo.
 6. **Knockback com hit-stun** — armas pesadas empurram e atordoam inimigos, criando o ritmo de empurra-respira-atira.
+7. **Titan (power-up)** — pickup que transforma o player num robô gigante com vida própria (dano vai só para ela), minigun + salva de mísseis (as armas do Titan inimigo). Só acaba quando a vida do Titan zera: explode (só visual + knockback, sem dano) e o player volta ao normal. Mecânica destrancada a pedido do autor (2026-10-25).
 
 ## Sub-mecanicas
 - Pierce (atravessar inimigos), spread da shotgun, falloff de explosão (100 % → 50 %).

@@ -300,6 +300,10 @@ ficam como pistas de teste (abrir à mão).
 
 ## KITs (etapa 3 do plano, só editor)
 
+**Armadilhas (2026-10-25)** — fileira `Traps` do `kit_catalog.tscn`: `kit_trap_spikes/flame/laser.tscn` (`trap_hazard.gd`; as variantes `...VsEnemies` do catálogo têm `hurt_enemies = true`), `kit_trap_mine.tscn` (`trap_mine.gd`: pisca 0,45 s e explode NEUTRAL, dispara com player ou inimigo) e `kit_trap_tripwire_barrels.tscn` (`trap_tripwire.gd` + 2 barris, `targets` relativos ao fio). Pickup **Titan** na fileira `Pickups` (`titan_pickup.tscn`).
+
+**Titan** (`scripts/player/titan_suit.gd`, `titan_missile.gd`, `resources/weapons/titan_minigun.tres`, `activate_titan()` no player): traje filho do Player; `take_damage` vai para `titan.absorb()` (vida do Titan, `max_titan_health = 400`), abismo tira o traje em silêncio. Minigun equipada no arsenal (pente 60, 8 de dano, 0,08 s, desvio 2,5°; trocar de arma bloqueado); botão do explosivo (G/F) lança salva de 2 mísseis (cooldown 4 s, 55 de dano, raio 2,6; arrastar mira). Fim: knockback 14 num raio de 7 m (sem dano), invulnerável 2 s. Barra de vida do Titan + barra de recarga dos mísseis criadas por código (topo-centro).
+
 `scenes/kit/`: `kit_catalog.tscn` (nunca instanciar: fileiras de inimigos, pickups e
 props com tudo configurado — arrastar de lá para montar fases) + peças grey-box
 (`kit_block/platform/wall/cover/roof`) + `kit_exit_door.tscn` (**porta de fim de
