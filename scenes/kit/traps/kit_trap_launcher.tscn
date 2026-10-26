@@ -1,6 +1,9 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://dv2412ux6uysl"]
 
-[ext_resource type="Script" path="res://scripts/props/trap_launcher.gd" id="1_tl"]
+[ext_resource type="Script" uid="uid://cakl71atg3r7w" path="res://scripts/props/trap_launcher.gd" id="1_tl"]
 
-[node name="KitTrapLauncher" type="Node3D"]
+[node name="KitTrapLauncher" type="Node3D" unique_id=752609993]
 script = ExtResource("1_tl")
+wake_range = 48.0
+missile_speed = 20.0
+max_hp = 300.0
