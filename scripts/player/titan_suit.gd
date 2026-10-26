@@ -11,17 +11,20 @@ extends Node3D
 # Configurar max_titan_health ANTES do add_child (o _ready transforma o player).
 
 @export var max_titan_health: int = 400
-@export var knock_radius: float = 7.0
-@export var knock_force: float = 14.0
-@export var end_invulnerability: float = 2.0
-@export_group("Misseis")
-@export var missile_cooldown: float = 4.0
-@export var missile_count: int = 2
-@export var missile_speed: float = 15.0
-@export var missile_damage: int = 55
-@export var missile_blast_radius: float = 2.6
-@export var missile_lifetime: float = 3.0
-@export var missile_spread_deg: float = 9.0
+# Valores vindos do TitanConfig (aplicados no _ready). Nao editar aqui: editar o .tres.
+var config: TitanConfig
+var knock_radius: float = 7.0
+var knock_force: float = 14.0
+var end_invulnerability: float = 2.0
+var missile_cooldown: float = 2.0
+var missile_clip: int = 3
+var missile_shot_delay: float = 0.25
+var missile_count: int = 1
+var missile_speed: float = 15.0
+var missile_damage: int = 55
+var missile_blast_radius: float = 2.6
+var missile_lifetime: float = 3.0
+var missile_spread_deg: float = 9.0
 
 const MissileScript := preload("res://scripts/player/titan_missile.gd")
 const MINIGUN_PATH := "res://resources/weapons/titan_minigun.tres"
@@ -39,12 +42,16 @@ var _prev_index: int = 0
 var _old_shape: Shape3D
 var _old_shape_pos: Vector3 = Vector3.ZERO
 var _old_muzzle_pos: Vector3 = Vector3.ZERO
-var _missile_cd: float = 0.0
+var _missile_cd: float = 0.0 # tempo que falta para recarregar o pente
+var _shot_cd: float = 0.0
+var _missiles_left: int = 0
 
 
 func _ready() -> void:
 	player = get_parent()
 	health = max_titan_health
+	_apply_config()
+	_missiles_left = missile_clip
 	_weapon = load(MINIGUN_PATH)
 	_equip_weapon()
 	_swap_body()
@@ -57,10 +64,30 @@ func _ready() -> void:
 	GameFlow.haptic(60)
 
 
+func _apply_config() -> void:
+	if config == null:
+		return
+	knock_radius = config.knock_radius
+	knock_force = config.knock_force
+	end_invulnerability = config.end_invulnerability
+	missile_cooldown = config.missile_cooldown
+	missile_clip = config.missile_clip
+	missile_shot_delay = config.missile_shot_delay
+	missile_count = config.missile_count
+	missile_speed = config.missile_speed
+	missile_damage = config.missile_damage
+	missile_blast_radius = config.missile_blast_radius
+	missile_lifetime = config.missile_lifetime
+	missile_spread_deg = config.missile_spread_deg
+
+
 func _physics_process(delta: float) -> void:
 	if _ending:
 		return
 	_missile_cd = maxf(_missile_cd - delta, 0.0)
+	_shot_cd = maxf(_shot_cd - delta, 0.0)
+	if _missiles_left <= 0 and _missile_cd <= 0.0:
+		_missiles_left = missile_clip
 	var right: bool = player.facing_right
 	_rig.rotation.y = 0.0 if right else PI
 	# a boca do cano segue o lado para onde olha
@@ -68,9 +95,16 @@ func _physics_process(delta: float) -> void:
 	_steel.albedo_color = Color(1.0, 1.0, 1.0) if Time.get_ticks_msec() < _flash_until_ms else STEEL_COL
 
 
-# 0..1: quanto falta para os misseis estarem prontos (1 = prontos). Lido pelo botao da HUD.
+# 0..1: progresso da recarga do pente (1 = pronto). Lido pelo botao da HUD.
 func missile_ready_frac() -> float:
+	if _missiles_left > 0:
+		return 1.0
 	return 1.0 - clampf(_missile_cd / maxf(missile_cooldown, 0.01), 0.0, 1.0)
+
+
+# Misseis que restam no pente.
+func missiles_left() -> int:
+	return _missiles_left
 
 
 # ---------------------------------------------------------------- dano e misseis
@@ -93,9 +127,13 @@ func absorb(amount: int) -> void:
 
 # Chamado pelo player quando o botao do explosivo e premido durante o Titan.
 func fire_missiles(manual: bool, vel: Vector3) -> void:
-	if _ending or _missile_cd > 0.0:
+	if _ending or _missile_cd > 0.0 or _shot_cd > 0.0 or _missiles_left <= 0:
 		return
-	_missile_cd = missile_cooldown
+	_missiles_left -= 1
+	_shot_cd = missile_shot_delay
+	# pente vazio (a cada 3 misseis): recarrega
+	if _missiles_left <= 0:
+		_missile_cd = missile_cooldown
 	var facing: float = 1.0 if player.facing_right else -1.0
 	var dir := Vector3(facing, 0.0, 0.0)
 	if manual and vel.length() > 0.1:

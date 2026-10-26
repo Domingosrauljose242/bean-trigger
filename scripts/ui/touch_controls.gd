@@ -72,6 +72,7 @@ func _ready() -> void:
 	# Ataque corpo a corpo: toque = golpe rapido a frente. Equivale ao V no PC.
 	if melee_button:
 		melee_button.pressed.connect(player.request_melee)
+	player.titan_changed.connect(_on_titan_changed)
 
 	# Pausa: o botao e um TouchScreenButton (como os restantes) porque e o unico
 	# caminho de UI que o Android mostra com fiabilidade. A PauseLayer e anexada
@@ -127,6 +128,12 @@ func _layout() -> void:
 			continue
 		if layout_overrides.has(b.name):
 			_place(b, _clamp_center(b, layout_overrides[b.name], screen))
+
+
+# Titan: sem golpe corpo a corpo, o botao ATK some enquanto o traje dura.
+func _on_titan_changed(active: bool, _current: int, _max_hp: int) -> void:
+	if melee_button != null and is_instance_valid(melee_button):
+		melee_button.visible = not active
 
 
 func _place(button: TouchScreenButton, center: Vector2) -> void:
@@ -282,7 +289,7 @@ func claims_point(p: Vector2) -> bool:
 	if edit_mode and RST_RECT.has_point(p):
 		return true
 	for b in [left_button, right_button, jump_button, shoot_button, special_button, reload_button, melee_button]:
-		if b == null or not is_instance_valid(b):
+		if b == null or not is_instance_valid(b) or not b.visible:
 			continue
 		var size: Vector2 = Vector2(128.0, 128.0) * b.scale
 		if Rect2(b.position, size).grow(14.0).has_point(p):

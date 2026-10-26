@@ -7,11 +7,11 @@
 script = ExtResource("1_wd")
 display_name = "Minigun"
 icon = ExtResource("2_ic")
-max_ammo = 999
+max_ammo = -1
 fire_cooldown = 0.08
 damage = 8
 bullet_speed = 32.0
 spread_deg = 2.5
 knockback_force = 0.3
-mag_size = 60
+mag_size = -1
 reload_time = 1.6

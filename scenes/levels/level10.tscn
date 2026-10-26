@@ -32,17 +32,17 @@
 [ext_resource type="PackedScene" uid="uid://dvdhlksuhtrtr" path="res://scenes/enemy/enemy_medic.tscn" id="34_medic"]
 [ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_showman.tscn" id="35_showman"]
 
-[sub_resource type="Environment" id="Environment_1"]
-background_mode = 1
-background_color = Color(0.14, 0.07, 0.06, 1)
-ambient_light_source = 2
-ambient_light_color = Color(1, 0.85, 0.75, 1)
-ambient_light_energy = 0.62
+[sub_resource type="Sky" id="Sky_hhgpn"]
+
+[sub_resource type="Environment" id="Environment_4c83q"]
+sky = SubResource("Sky_hhgpn")
+ambient_light_color = Color(0.20728776, 0.3565138, 0.5720576, 1)
+reflected_light_source = 2
 
 [node name="Level10ChainReaction" type="Node3D" unique_id=1501637447]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=449014398]
-environment = SubResource("Environment_1")
+environment = SubResource("Environment_4c83q")
 
 [node name="Player" parent="." unique_id=289352302 instance=ExtResource("2_player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
@@ -277,3 +277,6 @@ collision_mask = 1048575
 
 [node name="TitanPickup" parent="." unique_id=247902771 instance=ExtResource("31_hhgpn")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.6298323, 1.1280518, -0.1773243)
+
+[node name="WallLeft" parent="." unique_id=1860418774 instance=ExtResource("1_wall")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5736732, 4, 0)

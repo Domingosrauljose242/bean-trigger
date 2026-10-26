@@ -30,7 +30,6 @@ var types := 1
 var _titan_on := false
 var _titan_frac := 1.0
 const TITAN_COL := Color(0.2, 0.85, 1.0)
-const TITAN_MISSILE_SPEED := 15.0
 
 var _finger := -1
 var _armed := false
@@ -264,7 +263,8 @@ func _compute_throw(dist: float) -> void:
 	var origin: Vector3 = player.get_explosive_origin()
 	if _titan_on:
 		# misseis voam em linha reta: sem magnetismo nem gravidade
-		_vel = Vector3(dir.x * TITAN_MISSILE_SPEED, dir.y * TITAN_MISSILE_SPEED, 0.0)
+		var ms: float = float(player.titan_config.missile_speed) if player.titan_config != null else 15.0
+		_vel = Vector3(dir.x * ms, dir.y * ms, 0.0)
 		_snapped = false
 		_simulate(origin)
 		return
@@ -388,7 +388,7 @@ func _draw_pad() -> void:
 	var size := 26 if _cancel else (13 if title.length() <= 8 else 10)
 	_label(font, title, c + Vector2(-button_radius, -2.0), w, size, a)
 	if not _cancel:
-		var sub := ("PRONTO" if _titan_frac >= 1.0 else "%d%%" % int(_titan_frac * 100.0)) if _titan_on else "x%d" % count
+		var sub := ("%d%%" % int(_titan_frac * 100.0) if _titan_frac < 1.0 else "x%d" % player.titan_missiles_left()) if _titan_on else "x%d" % count
 		_label(font, sub, c + Vector2(-button_radius, 16.0), w, 15, a)
 	if types > 1 and not _titan_on:
 		var cc := _chip_center()

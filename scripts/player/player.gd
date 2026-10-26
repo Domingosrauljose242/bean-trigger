@@ -44,6 +44,11 @@ signal titan_changed(active: bool, current: int, max_hp: int)
 # escala de tempo enquanto o jogador mira um arremesso (bullet time leve)
 @export var explosive_aim_time_scale: float = 0.3
 
+@export_group("Titan")
+# Ajustes do traje Titan (velocidade/dano/recarga dos misseis, etc.). Se ficar vazio,
+# carrega res://resources/titan/titan_default.tres.
+@export var titan_config: TitanConfig
+
 @export_group("Armas")
 # Se ficar vazio, carrega res://resources/weapons/pistol.tres.
 @export var default_weapon: WeaponData
@@ -175,6 +180,8 @@ func _ready() -> void:
 	for extra in starting_extra_weapons:
 		add_weapon(extra, false)
 
+	if titan_config == null:
+		titan_config = load("res://resources/titan/titan_default.tres")
 	if default_explosive == null:
 		default_explosive = load("res://resources/explosives/grenade.tres")
 	explosive_arsenal.append(default_explosive)
@@ -629,7 +636,7 @@ func _finish_reload() -> void:
 # Golpe corpo a corpo: arco curto a frente (sem mira, sem municao). Acerta
 # inimigos e barris; empurra forte para abrir espaco quando te cercam.
 func request_melee() -> void:
-	if is_dead or melee_cd > 0.0:
+	if is_dead or melee_cd > 0.0 or _titan_running():
 		return
 	melee_cd = melee_cooldown
 	var facing: float = 1.0 if facing_right else -1.0
@@ -1280,6 +1287,7 @@ func activate_titan(hp: int) -> bool:
 	var t = preload("res://scripts/player/titan_suit.gd").new()
 	# Configurar ANTES do add_child: o _ready do traje transforma o player.
 	t.max_titan_health = hp
+	t.config = titan_config
 	titan = t
 	add_child(t)
 	return true
@@ -1292,6 +1300,11 @@ func _titan_running() -> bool:
 # 0..1 (1 = prontos): recarga dos misseis do Titan, lida pelo botao do explosivo.
 func titan_missile_frac() -> float:
 	return titan.missile_ready_frac() if _titan_running() else 1.0
+
+
+# Misseis que restam no pente do Titan.
+func titan_missiles_left() -> int:
+	return titan.missiles_left() if _titan_running() else 0
 
 
 func set_move_direction(dir: float) -> void:
