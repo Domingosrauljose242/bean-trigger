@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" uid="uid://c7qg563qf4k82" path="res://scripts/weapons/weapon_data.gd" id="1_wd"]
+[ext_resource type="Texture2D" path="res://resources/weapons/icons/missile.svg" id="2_ic"]
+[ext_resource type="PackedScene" path="res://scenes/weapons/player_missile.tscn" id="3_ms"]
+
+[resource]
+script = ExtResource("1_wd")
+display_name = "Missil"
+icon = ExtResource("2_ic")
+max_ammo = 0
+fire_cooldown = 0.9
+damage = 80
+bullet_speed = 40.0
+pierces = 0
+knockback_force = 0.0
+mag_size = 8
+reload_time = 1.0
+manual_aim = true
+aim_range = 40.0
+aim_snap_deg = 6.0
+scope_look_ahead = 4.0
+scope_zoom = 1.8
+projectile_scene = ExtResource("3_ms")
+pickup_amount = 4

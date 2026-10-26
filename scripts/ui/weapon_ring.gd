@@ -20,6 +20,7 @@ var ammo: int = -1
 var max_ammo: int = -1
 var reserve: int = -1
 var reloading: bool = false
+var no_reserve: bool = false
 var display_ratio: float = 1.0
 var target_ratio: float = 1.0
 
@@ -31,6 +32,8 @@ func set_weapon(weapon: WeaponData, new_mag: int, new_reserve: int, is_reloading
 	ammo = new_mag
 	reserve = new_reserve
 	reloading = is_reloading
+	# armas sem reserva (missil) mostram so as balas que restam
+	no_reserve = weapon.max_ammo == 0 and weapon.mag_size > 0
 	max_ammo = weapon.mag_size
 	target_ratio = 1.0 if ammo < 0 else float(ammo) / float(max(max_ammo, 1))
 	# Ao trocar de arma o anel muda direto; ao gastar balas ele anima.
@@ -80,7 +83,7 @@ func _draw() -> void:
 	# Pente/reserva ("INF" na pistola, "..." a recarregar).
 	var font: Font = ThemeDB.fallback_font
 	var font_size: int = 18
-	var text: String = "INF" if unlimited else ("..." if reloading else "%d/%d" % [ammo, reserve])
+	var text: String = "INF" if unlimited else ("..." if reloading else ("%d" % ammo if no_reserve else "%d/%d" % [ammo, reserve]))
 	var pos := Vector2(-inner, inner * 0.78)
 	draw_string_outline(font, pos, text, HORIZONTAL_ALIGNMENT_CENTER, inner * 2.0, font_size, 6, Color(0, 0, 0, 1))
 	draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_CENTER, inner * 2.0, font_size, Color(1, 1, 1, 1))

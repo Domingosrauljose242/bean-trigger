@@ -15,6 +15,8 @@
 6. **Knockback com hit-stun** — armas pesadas empurram e atordoam inimigos, criando o ritmo de empurra-respira-atira.
 7. **Titan (power-up)** — pickup que transforma o player num robô gigante com vida própria (dano vai só para ela), minigun + salva de mísseis (as armas do Titan inimigo). Só acaba quando a vida do Titan zera: explode (só visual + knockback, sem dano) e o player volta ao normal. Mecânica destrancada a pedido do autor (2026-10-25).
 
+8. **Missil (nivel 11, a pedido do autor 2026-10-26)** — arma de projetil com mira manual por arrasto (como a sniper), 4 misseis por pickup (max. 8), unica arma que afeta os helicopteros (3 acertos cada); tambem explode inimigos e barris. Vem de inimigos portadores de caixa que fogem de ti.
+
 ## Sub-mecanicas
 - Pierce (atravessar inimigos), spread da shotgun, falloff de explosão (100 % → 50 %).
 - Memória de mira, magnetismo de 10° em inimigos/barris, linha de mira cortada na borda do ecrã.

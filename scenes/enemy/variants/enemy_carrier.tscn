@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/enemy/enemy.tscn" id="1_enemy"]
+[ext_resource type="Script" path="res://scripts/enemy/enemy_carrier.gd" id="2_carrier"]
+
+[node name="EnemyCarrier" instance=ExtResource("1_enemy")]
+script = ExtResource("2_carrier")
+max_health = 60
+vision_range = 30.0
+move_speed = 0.0
+fire_cooldown = 99.0
+special_reward = 40.0
+drop_chance = 0.0
+aim_at_player = false
+tint = Color(0.6, 0.5, 0.05, 1)

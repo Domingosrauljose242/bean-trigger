@@ -31,6 +31,11 @@ extends Resource
 @export var scope_look_ahead: float = 4.0
 # Multiplicador da distancia da camera enquanto mira (1.0 = sem recuo).
 @export var scope_zoom: float = 1.3
+# Arma de projetil (Missil): se definido, a mira manual lanca esta cena em vez do hitscan.
+# O Player configura dir, missile_speed, blast_damage e owner_rid ANTES do add_child.
+@export var projectile_scene: PackedScene
+# Balas que cada pickup entrega, SOMADAS ao pente (ate mag_size). 0 = o pickup enche tudo.
+@export var pickup_amount: int = 0
 
 
 func is_unlimited() -> bool:

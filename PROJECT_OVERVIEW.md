@@ -318,6 +318,15 @@ do catálogo).
 Pickups de arma pré-configurados em `scenes/pickups/`
 (`smg/magnum/shotgun/sniper_pickup.tscn`).
 
+## Nivel 11 — fase final dos helicopteros (2026-10-26)
+
+`scenes/levels/level11.tscn` + `scripts/game/horde_director.gd` + `scripts/enemy/heli_dropper.gd`.
+- **Fase 1:** 2 helicopteros largam 25 inimigos (filas A=13, B=12).
+- **Fase final** (ao morrerem os 25): helicopteros descem (`attack_hover_y`), mostram barra de vida (3 segmentos) e atacam o player: rajada de metralhadora (maioria) ou missil (`missile_chance` 0.25, luz da barriga pisca antes). Largam os 5 finais (`FINAL_POOL`); 2 ao acaso viram **portador** (`enemy_carrier.gd`: sem arma, foge com a caixa, salta cobertura, salta por cima do player se encurralado; larga `missile_pickup.tscn`).
+- **Missil** (`resources/weapons/missile.tres`, `scripts/weapons/player_missile.gd`): `WeaponData` com `projectile_scene` + `pickup_amount = 4` (soma ao pente, max 8, sem reserva); mira manual por arrasto como a sniper; unico que acerta helicopteros (corpo na layer 8 `HitBody`; balas normais atravessam-no e o hitscan da sniper para nele sem dano); explode inimigos/barris (raio 3, dano 80).
+- **Helicoptero abatido:** 3 acertos -> cai a arder (rodopia, rasto de fogo) e explode no chao (`Explosion.NEUTRAL`, raio 5, dano 70: fere player/inimigos/barris).
+- **Vitoria:** o diretor liga os 2 helicopteros ao GameManager (quota = 25 + 5 + 2 = 32); o contador do HUD inclui-os.
+
 ## Workflow dev
 
 - **MCP ligado:** plugin `Godot MCP Bridge` no editor (autoload `McpRuntimeAutoload`,

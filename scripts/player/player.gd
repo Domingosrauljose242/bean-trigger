@@ -540,10 +540,17 @@ func add_weapon(weapon: WeaponData, equip: bool = true) -> void:
 	# Chamado pelos pickups. Pegar uma arma que ja tens reabastece pente e reserva.
 	if weapon == null or weapon.is_unlimited():
 		return
-	if not arsenal.has(weapon):
+	var fresh: bool = not arsenal.has(weapon)
+	if fresh:
 		arsenal.append(weapon)
-	mag[weapon] = weapon.mag_size
-	ammo[weapon] = weapon.max_ammo
+	if weapon.pickup_amount > 0:
+		# Missil: cada pickup SOMA ao que ja tens (ate mag_size); a reserva nao muda.
+		var have: int = 0 if fresh else _mag_of(weapon)
+		mag[weapon] = mini(have + weapon.pickup_amount, weapon.mag_size)
+		ammo[weapon] = weapon.max_ammo if fresh else _reserve_of(weapon)
+	else:
+		mag[weapon] = weapon.mag_size
+		ammo[weapon] = weapon.max_ammo
 	if equip:
 		current_index = arsenal.find(weapon)
 		reloading = false
@@ -589,6 +596,9 @@ func _consume_shot(weapon: WeaponData) -> bool:
 		if _mag_of(weapon) <= 0:
 			if _reserve_of(weapon) > 0:
 				_start_reload()
+			elif weapon.projectile_scene != null:
+				# Missil: este ultimo ainda dispara; a arma sai logo a seguir (_fire_projectile_weapon).
+				pass
 			else:
 				_remove_weapon(weapon)
 				return false
@@ -1013,6 +1023,13 @@ func _fire_manual_weapon(weapon: WeaponData, dir: Vector3) -> void:
 		facing_right = d.x > 0.0
 		model.rotation.y = PI / 2 if facing_right else -PI / 2
 	var origin: Vector3 = muzzle.global_position
+	# Arma de projetil (Missil): lanca a cena em vez do hitscan.
+	if weapon.projectile_scene != null:
+		_fire_projectile_weapon(weapon, d, origin)
+		if not arsenal.has(weapon):
+			sniper_aiming = false
+			_clear_scope_camera()
+		return
 	var scan := _hitscan_scope(origin, d, weapon.aim_range, weapon.pierces, weapon.damage)
 	for target in scan["targets"]:
 		if is_instance_valid(target) and target.has_method("take_damage"):
@@ -1030,6 +1047,24 @@ func _fire_manual_weapon(weapon: WeaponData, dir: Vector3) -> void:
 	if not arsenal.has(weapon):
 		sniper_aiming = false
 		_clear_scope_camera()
+
+
+# Missil do player: voa em linha reta na direcao da mira manual (ver player_missile.gd).
+func _fire_projectile_weapon(weapon: WeaponData, dir: Vector3, origin: Vector3) -> void:
+	var m = weapon.projectile_scene.instantiate()
+	# Configurar ANTES do add_child: o _ready do missil le estes valores.
+	m.dir = dir
+	m.missile_speed = weapon.bullet_speed
+	m.blast_damage = weapon.damage
+	m.owner_rid = get_rid()
+	get_parent().add_child(m)
+	m.global_position = origin
+	Fx.muzzle_flash(get_tree(), origin)
+	Fx.sfx(get_tree(), "heavy", -4.0, 0.8)
+	Fx.shake(get_tree(), 0.15)
+	# Ultimo missil gasto e sem reserva: a arma sai agora (voltas a pistola).
+	if _mag_of(weapon) <= 0 and _reserve_of(weapon) <= 0:
+		_remove_weapon(weapon)
 
 
 # Mesma logica da linha de mira (fire_aim_hud): raycast iterativo do Muzzle,

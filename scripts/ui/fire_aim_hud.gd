@@ -343,7 +343,12 @@ func _snap(dir: Vector2, origin: Vector3, angle_deg: float = -1.0, max_dist: flo
 	var use_dist: float = snap_max_distance if max_dist < 0.0 else max_dist
 	var best := deg_to_rad(use_angle)
 	var out := dir
-	for group in ["enemy", "explosive"]:
+	# helicopteros so atraem a mira do missil (as outras armas nao os afetam)
+	var snap_groups: Array[String] = ["enemy", "explosive"]
+	var cw = player.current_weapon() if player != null and player.has_method("current_weapon") else null
+	if cw != null and cw.projectile_scene != null:
+		snap_groups.append("helicopter")
+	for group in snap_groups:
 		for t in get_tree().get_nodes_in_group(group):
 			if not (t is Node3D) or not is_instance_valid(t):
 				continue

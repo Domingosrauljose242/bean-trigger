@@ -1,0 +1,51 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/weapon_pickup.gd" id="1_wp"]
+[ext_resource type="Resource" path="res://resources/weapons/missile.tres" id="2_ms"]
+
+[sub_resource type="BoxShape3D" id="Shape_ms"]
+size = Vector3(1.4, 1.4, 2)
+
+[sub_resource type="BoxMesh" id="Body_ms"]
+size = Vector3(0.9, 0.28, 0.28)
+
+[sub_resource type="BoxMesh" id="Nose_ms"]
+size = Vector3(0.3, 0.2, 0.2)
+
+[sub_resource type="StandardMaterial3D" id="MatBody_ms"]
+albedo_color = Color(0.9, 0.9, 0.95, 1)
+emission_enabled = true
+emission = Color(0.9, 0.9, 0.95, 1)
+emission_energy_multiplier = 0.5
+
+[sub_resource type="StandardMaterial3D" id="MatNose_ms"]
+albedo_color = Color(0.2, 0.9, 0.3, 1)
+emission_enabled = true
+emission = Color(0.2, 0.9, 0.3, 1)
+emission_energy_multiplier = 1.5
+
+[node name="MissilePickup" type="Area3D"]
+script = ExtResource("1_wp")
+weapon = ExtResource("2_ms")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_ms")
+
+[node name="Body" type="MeshInstance3D" parent="."]
+mesh = SubResource("Body_ms")
+surface_material_override/0 = SubResource("MatBody_ms")
+
+[node name="Nose" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.55, 0, 0)
+mesh = SubResource("Nose_ms")
+surface_material_override/0 = SubResource("MatNose_ms")
+
+[node name="Tag" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+pixel_size = 0.012
+billboard = 1
+no_depth_test = true
+modulate = Color(0.4, 1, 0.5, 1)
+text = "MISSIL x4"
+font_size = 40
+outline_size = 8
