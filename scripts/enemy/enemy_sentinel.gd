@@ -134,10 +134,17 @@ var _dbg_t: float = 0.0
 var _why: String = ""
 
 
+func _enter_tree() -> void:
+	# Plano de jogo: balas, player e explosoes vivem em z = 0. Corre antes de qualquer
+	# _ready() (inclusive do Warden, que herda desta classe) e corrige Z mal posto no editor.
+	global_position.z = 0.0
+
+
 func _ready() -> void:
 	add_to_group("enemy")
 	health = max_health
-	locked_z = global_position.z
+	global_position.z = 0.0
+	locked_z = 0.0
 	_sortie_timer = randf_range(sortie_min, sortie_max)
 	muzzle = get_node_or_null("Muzzle") as Node3D
 	if muzzle and absf(muzzle.position.x) > 0.01:

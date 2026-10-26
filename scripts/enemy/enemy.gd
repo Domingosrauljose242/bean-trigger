@@ -107,13 +107,20 @@ var alert_mark: Label3D
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 
+func _enter_tree() -> void:
+	# Plano de jogo: balas, player e explosoes vivem em z = 0. Corre antes de qualquer
+	# _ready() (mesmo de variantes que o sobreponham) e corrige Z mal posto no editor.
+	global_position.z = 0.0
+
+
 func _ready() -> void:
 	add_to_group("enemy")
 	health = max_health
 	grenade_timer = grenade_cooldown * 0.5
 	if grenade_cooldown > 0.0 and grenade_scene == null:
 		grenade_scene = load("res://scenes/weapons/grenade.tscn")
-	locked_z = global_position.z
+	global_position.z = 0.0
+	locked_z = 0.0
 	home_x = global_position.x
 	muzzle = get_node_or_null("Muzzle") as Node3D
 	if muzzle and absf(muzzle.position.x) > 0.01:
