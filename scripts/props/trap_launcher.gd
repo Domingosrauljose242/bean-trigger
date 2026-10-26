@@ -149,6 +149,8 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
 	add_to_group("trap_launcher")
+	if is_final_boss:
+		add_to_group("final_boss")
 	if destructible:
 		_hull_body.add_to_group("trap_bunker")
 	_gravity = float(ProjectSettings.get_setting("physics/3d/default_gravity"))
@@ -377,6 +379,7 @@ func _destroy() -> void:
 	Fx.explosion(get_tree(), c, 3.4)
 	Fx.burst(get_tree(), c, Color(0.2, 0.2, 0.22), 14, 5.0, 0.25, 1.0)
 	_make_wreck()
+	remove_from_group("final_boss")
 	if is_final_boss:
 		_win_level()
 

@@ -166,10 +166,19 @@ func _on_enemy_died() -> void:
 	for e in get_tree().get_nodes_in_group("enemy"):
 		if e != null and is_instance_valid(e) and e.get("dead") != true and "fire_cooldown" in e:
 			e.fire_cooldown = maxf(e.fire_cooldown * 0.9, 0.5)
-	if enemies_remaining <= 0 and not _level_has_exit_door():
+	if enemies_remaining <= 0 and not _level_has_exit_door() and not _final_boss_alive():
 		game_ended = true
 		end_message = "Vitoria! Refem salvo!" if total_hostages > 0 else "Vitoria!"
 		game_won.emit()
+
+
+## Chefe final vivo (ex.: Bateria Tripla com is_final_boss): matar os outros inimigos
+## nao basta; a vitoria vem quando o chefe e destruido (ele proprio chama finish_at_door).
+func _final_boss_alive() -> bool:
+	for n in get_tree().get_nodes_in_group("final_boss"):
+		if is_instance_valid(n):
+			return true
+	return false
 
 
 ## Niveis com porta de saida so terminam quando o player chega a porta aberta
