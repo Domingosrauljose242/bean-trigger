@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://bqi5jtys3w5oa"]
 
-[ext_resource type="PackedScene" path="res://scenes/kit/kit_wall.tscn" id="1_x4h3j"]
+[ext_resource type="PackedScene" path="res://scenes/kit/structure/kit_wall.tscn" id="1_x4h3j"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2_wh57r"]
 [ext_resource type="Script" uid="uid://dbjwbfnfirusk" path="res://scripts/player/camera_follow.gd" id="3_q3aho"]
 [ext_resource type="PackedScene" uid="uid://ce18mydem7ehq" path="res://scenes/ui/touch_controls.tscn" id="4_yd5dv"]
@@ -23,7 +23,7 @@
 [ext_resource type="PackedScene" uid="uid://dvdhlksuhtrtr" path="res://scenes/enemy/enemy_medic.tscn" id="24_caegp"]
 [ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_warden.tscn" id="25_warden"]
 [ext_resource type="PackedScene" uid="uid://cxi83m4okijcw" path="res://scenes/enemy/variants/enemy_rusher.tscn" id="26_rusher"]
-[ext_resource type="PackedScene" uid="uid://bxu3hl3e5ojka" path="res://scenes/kit/kit_exit_door.tscn" id="27_door"]
+[ext_resource type="PackedScene" uid="uid://bxu3hl3e5ojka" path="res://scenes/kit/flow/kit_exit_door.tscn" id="27_door"]
 
 [sub_resource type="Environment" id="Env_1"]
 background_mode = 1
