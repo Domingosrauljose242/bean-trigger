@@ -90,9 +90,9 @@ var _levels: Array[Dictionary] = [
 	},
 	{
 		"id": "level_11", "number": 11, "name": "A Execução",
-		"tagline": "Confronto final: o Tático e o seu esquadrão.",
+		"tagline": "Dois helicópteros largam 30 inimigos. Sobrevive às vagas.",
 		"path": "res://scenes/levels/level11.tscn", "accent": Color("ff4d5e"),
-		"zones": 4, "hostage_zone": -1, "enemies": 13, "hostages": 0, "soon": false,
+		"zones": 1, "hostage_zone": -1, "enemies": 30, "hostages": 0, "soon": false,
 	},
 	{
 		"id": "level_brutal", "number": 12, "name": "Complexo Brutal",
