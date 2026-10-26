@@ -28,12 +28,15 @@ var missile_spread_deg: float = 9.0
 
 const MissileScript := preload("res://scripts/player/titan_missile.gd")
 const MINIGUN_PATH := "res://resources/weapons/titan_minigun.tres"
+const RIG_SCENE_PATH := "res://scenes/player/titan_rig.tscn"
+const MISSILE_SCENE_PATH := "res://scenes/player/titan_missile.tscn"
 const STEEL_COL := Color(0.16, 0.3, 0.45)
 
 var health: int = 0
 var player
 var _rig: Node3D
 var _steel: StandardMaterial3D
+var _steel_base: Color = STEEL_COL
 var _flash_until_ms: int = 0
 var _ending: bool = false
 var _restored: bool = false
@@ -92,7 +95,7 @@ func _physics_process(delta: float) -> void:
 	_rig.rotation.y = 0.0 if right else PI
 	# a boca do cano segue o lado para onde olha
 	player.muzzle.position = Vector3(2.0 if right else -2.0, 1.3, 0.0)
-	_steel.albedo_color = Color(1.0, 1.0, 1.0) if Time.get_ticks_msec() < _flash_until_ms else STEEL_COL
+	_steel.albedo_color = Color(1.0, 1.0, 1.0) if Time.get_ticks_msec() < _flash_until_ms else _steel_base
 
 
 # 0..1: progresso da recarga do pente (1 = pronto). Lido pelo botao da HUD.
@@ -147,7 +150,7 @@ func fire_missiles(manual: bool, vel: Vector3) -> void:
 	var n: int = maxi(missile_count, 1)
 	for i in n:
 		var off: float = (float(i) - float(n - 1) * 0.5) * missile_spread_deg
-		var m = MissileScript.new()
+		var m = _new_missile()
 		# configurar ANTES do add_child
 		m.dir = dir.rotated(Vector3.BACK, deg_to_rad(off)).normalized()
 		m.locked_z = player.locked_z
@@ -159,6 +162,15 @@ func fire_missiles(manual: bool, vel: Vector3) -> void:
 		m.global_position = spawn
 	Fx.sfx(get_tree(), "heavy", -6.0)
 	Fx.shake(get_tree(), 0.15)
+
+
+# Missil a partir da cena (modelo editavel); sem a cena, cai no script puro (visual em codigo).
+func _new_missile():
+	if ResourceLoader.exists(MISSILE_SCENE_PATH):
+		var scene := load(MISSILE_SCENE_PATH) as PackedScene
+		if scene != null:
+			return scene.instantiate()
+	return MissileScript.new()
 
 
 # ---------------------------------------------------------------- fim do Titan
@@ -289,6 +301,23 @@ func _rig_box(size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
 # Mesmo desenho do Titan inimigo, em azul/ciano para se distinguir (olha para +x;
 # roda PI quando o player olha para -x). Pes do rig em y = -0.9 do player.
 func _build_rig() -> void:
+	# Preferencia: modelo da cena titan_rig.tscn (editavel no editor). O desenho em codigo
+	# abaixo e so reserva, caso a cena nao exista.
+	if ResourceLoader.exists(RIG_SCENE_PATH):
+		var scene := load(RIG_SCENE_PATH) as PackedScene
+		if scene != null:
+			_rig = scene.instantiate() as Node3D
+			_rig.position = Vector3(0.0, 0.9, 0.0)
+			add_child(_rig)
+			for n in _rig.find_children("*", "MeshInstance3D", true, false):
+				var mi := n as MeshInstance3D
+				if mi.is_in_group("titan_flash") and mi.material_override is StandardMaterial3D:
+					_steel = mi.material_override
+					_steel_base = _steel.albedo_color
+					break
+			if _steel == null:
+				_steel = StandardMaterial3D.new() # sem peca de flash: o piscar nao afeta nada
+			return
 	_rig = Node3D.new()
 	_rig.position = Vector3(0.0, 0.9, 0.0)
 	add_child(_rig)

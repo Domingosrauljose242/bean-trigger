@@ -23,11 +23,13 @@ var _excl: Array[RID] = []
 func _ready() -> void:
 	collision_layer = 0
 	collision_mask = 0xFFFFF
-	var shape := CollisionShape3D.new()
-	var sp := SphereShape3D.new()
-	sp.radius = 0.3
-	shape.shape = sp
-	add_child(shape)
+	# a cena ja traz o CollisionShape3D; so cria por codigo se faltar
+	if get_node_or_null("CollisionShape3D") == null:
+		var shape := CollisionShape3D.new()
+		var sp := SphereShape3D.new()
+		sp.radius = 0.3
+		shape.shape = sp
+		add_child(shape)
 	body_entered.connect(_on_body_entered)
 	var p = get_tree().get_first_node_in_group("player")
 	if p != null:
@@ -93,10 +95,21 @@ func _orient() -> void:
 
 
 func _build_visual() -> void:
+	# Modelo vem da cena titan_missile.tscn (no "Visual"); o desenho em codigo abaixo e so reserva.
+	if has_node("Visual"):
+		flame = get_node_or_null("Visual/Flame") as MeshInstance3D
+		return
 	var body_mat := StandardMaterial3D.new()
 	body_mat.albedo_color = Color(0.75, 0.8, 0.85)
+	# emissao leve: o missil continua visivel em niveis com pouca ou nenhuma luz
+	body_mat.emission_enabled = true
+	body_mat.emission = Color(0.75, 0.8, 0.85)
+	body_mat.emission_energy_multiplier = 0.6
 	var nose_mat := StandardMaterial3D.new()
 	nose_mat.albedo_color = Color(0.1, 0.8, 1.0)
+	nose_mat.emission_enabled = true
+	nose_mat.emission = Color(0.1, 0.8, 1.0)
+	nose_mat.emission_energy_multiplier = 1.0
 	var fire_mat := StandardMaterial3D.new()
 	fire_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	fire_mat.albedo_color = Color(0.4, 0.9, 1.0)

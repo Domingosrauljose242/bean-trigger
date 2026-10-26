@@ -83,10 +83,21 @@ func _orient() -> void:
 
 
 func _build_visual() -> void:
+	# Modelo vem da cena (no "Visual"); o desenho em codigo abaixo e so reserva.
+	if has_node("Visual"):
+		flame = get_node_or_null("Visual/Flame") as MeshInstance3D
+		return
 	var body_mat := StandardMaterial3D.new()
 	body_mat.albedo_color = Color(0.75, 0.75, 0.8)
+	# emissao leve: o missil continua visivel em niveis com pouca ou nenhuma luz
+	body_mat.emission_enabled = true
+	body_mat.emission = Color(0.75, 0.75, 0.8)
+	body_mat.emission_energy_multiplier = 0.6
 	var nose_mat := StandardMaterial3D.new()
 	nose_mat.albedo_color = Color(0.9, 0.15, 0.1)
+	nose_mat.emission_enabled = true
+	nose_mat.emission = Color(0.9, 0.15, 0.1)
+	nose_mat.emission_energy_multiplier = 1.0
 	var fire_mat := StandardMaterial3D.new()
 	fire_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	fire_mat.albedo_color = Color(1.0, 0.6, 0.1)

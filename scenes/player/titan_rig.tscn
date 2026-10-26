@@ -1,0 +1,91 @@
+[gd_scene format=3 uid="uid://bnp2hmvg7rwi7"]
+
+[sub_resource type="StandardMaterial3D" id="mat_steel"]
+albedo_color = Color(0.16, 0.3, 0.45, 1)
+metallic = 0.6
+roughness = 0.5
+
+[sub_resource type="BoxMesh" id="m_torso"]
+size = Vector3(1.4, 2, 1)
+
+[sub_resource type="BoxMesh" id="m_leg"]
+size = Vector3(0.6, 1.1, 0.7)
+
+[sub_resource type="BoxMesh" id="m_head"]
+size = Vector3(0.8, 0.5, 0.8)
+
+[sub_resource type="StandardMaterial3D" id="mat_visor"]
+shading_mode = 0
+albedo_color = Color(0.2, 0.95, 1, 1)
+
+[sub_resource type="BoxMesh" id="m_visor"]
+size = Vector3(0.12, 0.14, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="mat_dark"]
+albedo_color = Color(0.06, 0.08, 0.12, 1)
+
+[sub_resource type="BoxMesh" id="m_shoulder"]
+size = Vector3(0.5, 0.6, 0.5)
+
+[sub_resource type="BoxMesh" id="m_gun"]
+size = Vector3(0.9, 0.45, 0.5)
+
+[sub_resource type="CylinderMesh" id="m_barrel"]
+top_radius = 0.13
+bottom_radius = 0.13
+height = 1.5
+
+[sub_resource type="StandardMaterial3D" id="mat_pod"]
+albedo_color = Color(0.1, 0.3, 0.4, 1)
+emission_enabled = true
+emission = Color(0.2, 0.7, 1, 1)
+
+[sub_resource type="BoxMesh" id="m_pod"]
+size = Vector3(0.9, 0.5, 0.7)
+
+[node name="TitanRig" type="Node3D" unique_id=1911266618]
+
+[node name="Torso" type="MeshInstance3D" parent="." unique_id=583758876 groups=["titan_flash"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+material_override = SubResource("mat_steel")
+mesh = SubResource("m_torso")
+
+[node name="LegRight" type="MeshInstance3D" parent="." unique_id=540764827 groups=["titan_flash"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.35, -1.25, 0)
+material_override = SubResource("mat_steel")
+mesh = SubResource("m_leg")
+
+[node name="LegLeft" type="MeshInstance3D" parent="." unique_id=802492113 groups=["titan_flash"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.35, -1.25, 0)
+material_override = SubResource("mat_steel")
+mesh = SubResource("m_leg")
+
+[node name="Head" type="MeshInstance3D" parent="." unique_id=77354824 groups=["titan_flash"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, 1.55, 0)
+material_override = SubResource("mat_steel")
+mesh = SubResource("m_head")
+
+[node name="Visor" type="MeshInstance3D" parent="." unique_id=2065799693]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.52, 1.58, 0)
+material_override = SubResource("mat_visor")
+mesh = SubResource("m_visor")
+
+[node name="Shoulder" type="MeshInstance3D" parent="." unique_id=425981444]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 0.7, 0)
+material_override = SubResource("mat_dark")
+mesh = SubResource("m_shoulder")
+
+[node name="GunBody" type="MeshInstance3D" parent="." unique_id=729963483]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 0.4, 0)
+material_override = SubResource("mat_dark")
+mesh = SubResource("m_gun")
+
+[node name="GunBarrel" type="MeshInstance3D" parent="." unique_id=714344601 groups=["titan_flash"]]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 1.3, 0.4, 0)
+material_override = SubResource("mat_steel")
+mesh = SubResource("m_barrel")
+
+[node name="MissilePod" type="MeshInstance3D" parent="." unique_id=1313232468]
+transform = Transform3D(0.9397, -0.342, 0, 0.342, 0.9397, 0, 0, 0, 1, -0.5, 1.35, 0)
+material_override = SubResource("mat_pod")
+mesh = SubResource("m_pod")

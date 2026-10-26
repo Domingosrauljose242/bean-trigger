@@ -1,0 +1,60 @@
+[gd_scene format=3 uid="uid://brrojkm5xbf5x"]
+
+[ext_resource type="Script" uid="uid://chnt48l0lhdvj" path="res://scripts/player/titan_missile.gd" id="1_tm"]
+
+[sub_resource type="SphereShape3D" id="shape_hit"]
+radius = 0.3
+
+[sub_resource type="StandardMaterial3D" id="mat_body"]
+albedo_color = Color(0.75, 0.8, 0.85, 1)
+emission_enabled = true
+emission = Color(0.75, 0.8, 0.85, 1)
+emission_energy_multiplier = 0.6
+
+[sub_resource type="CylinderMesh" id="mesh_body"]
+top_radius = 0.1
+bottom_radius = 0.1
+height = 0.6
+
+[sub_resource type="StandardMaterial3D" id="mat_nose"]
+albedo_color = Color(1, 0.19025528, 0.17868283, 1)
+emission_enabled = true
+
+[sub_resource type="CylinderMesh" id="mesh_nose"]
+top_radius = 0.0
+bottom_radius = 0.1
+height = 0.25
+
+[sub_resource type="StandardMaterial3D" id="mat_fire"]
+shading_mode = 0
+albedo_color = Color(0.75695944, 0, 0.12032055, 1)
+
+[sub_resource type="SphereMesh" id="mesh_fire"]
+radius = 0.14
+height = 0.28
+
+[node name="TitanMissile" type="Area3D" unique_id=1349323175]
+script = ExtResource("1_tm")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=360707094]
+shape = SubResource("shape_hit")
+
+[node name="Visual" type="Node3D" parent="." unique_id=1899942721]
+
+[node name="Body" type="MeshInstance3D" parent="Visual" unique_id=1092770181]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
+material_override = SubResource("mat_body")
+cast_shadow = 0
+mesh = SubResource("mesh_body")
+
+[node name="Nose" type="MeshInstance3D" parent="Visual" unique_id=476536117]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.42, 0, 0)
+material_override = SubResource("mat_nose")
+cast_shadow = 0
+mesh = SubResource("mesh_nose")
+
+[node name="Flame" type="MeshInstance3D" parent="Visual" unique_id=240764767]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.38, 0, 0)
+material_override = SubResource("mat_fire")
+cast_shadow = 0
+mesh = SubResource("mesh_fire")

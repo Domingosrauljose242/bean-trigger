@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="TitanConfig" format=3]
+[gd_resource type="Resource" script_class="TitanConfig" format=3 uid="uid://dj86d80j473ws"]
 
-[ext_resource type="Script" path="res://scripts/player/titan_config.gd" id="1_tc"]
+[ext_resource type="Script" uid="uid://b520p0nse0s7l" path="res://scripts/player/titan_config.gd" id="1_tc"]
 
 [resource]
 script = ExtResource("1_tc")
+missile_speed = 40.0
