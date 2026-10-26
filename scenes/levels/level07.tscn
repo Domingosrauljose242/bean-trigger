@@ -15,9 +15,7 @@
 [ext_resource type="PackedScene" uid="uid://ctoslplunqhb2" path="res://scenes/enemy/variants/enemy_gunner.tscn" id="13_gunner"]
 [ext_resource type="PackedScene" uid="uid://cxi83m4okijcw" path="res://scenes/enemy/variants/enemy_rusher.tscn" id="14_rusher"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/health_pickup.tscn" id="15_health"]
-[ext_resource type="PackedScene" path="res://scenes/pickups/ammo_pickup.tscn" id="16_ammo"]
 [ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_sniper.tscn" id="17_sniper"]
-[ext_resource type="PackedScene" path="res://scenes/pickups/sniper_pickup.tscn" id="18_snpick"]
 [ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_grenadier.tscn" id="19_grenadier"]
 [ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_bomber.tscn" id="20_bomber"]
 [ext_resource type="PackedScene" uid="uid://be5fa6wq1vqmu" path="res://scenes/enemy/variants/enemy_missileer.tscn" id="21_14j6b"]
@@ -25,6 +23,7 @@
 [ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_warden.tscn" id="23_fvcxc"]
 [ext_resource type="PackedScene" uid="uid://dvdhlksuhtrtr" path="res://scenes/enemy/enemy_medic.tscn" id="24_f2avs"]
 [ext_resource type="PackedScene" path="res://scenes/props/barrel.tscn" id="25_f2avs"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/pack_pickup.tscn" id="25_fhsfo"]
 [ext_resource type="PackedScene" uid="uid://dilmv4sggucrv" path="res://scenes/enemy/variants/enemy_sentinel.tscn" id="26_fhsfo"]
 
 [sub_resource type="Environment" id="Environment_1"]
@@ -82,7 +81,7 @@ mesh = SubResource("Deck_mesh")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 4, 0)
 
 [node name="WallRight" parent="." unique_id=-1589934581 instance=ExtResource("1_wall")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 140, 11.286835, 0)
+transform = Transform3D(1, 0, 0, 0, 1.6224538, 0, 0, 0, 1, 139.34538, 13.223183, 0)
 
 [node name="Player" parent="." unique_id=-1589934580 instance=ExtResource("2_player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 1, 0)
@@ -150,19 +149,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 103.04755, 7.6, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 108.86976, 9.8, 0)
 
 [node name="D_SniperTower" parent="." unique_id=-1589934557 instance=ExtResource("10_platform")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 134.35295, 16.916346, 0)
+transform = Transform3D(1.6030364, 0, 0, 0, 1, 0, 0, 0, 1, 138.97968, 19.629047, 0)
 
 [node name="Health1" parent="." unique_id=-1589934556 instance=ExtResource("15_health")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 4.2, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.902954, 7.5548983, 0)
 
 [node name="Health2" parent="." unique_id=-1589934555 instance=ExtResource("15_health")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 66, 8, 0)
-
-[node name="Ammo1" parent="." unique_id=-1589934554 instance=ExtResource("16_ammo")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 69, 8, 0)
-
-[node name="C_SniperPickup" parent="." unique_id=-1589934553 instance=ExtResource("18_snpick")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 62.5, 14, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61.90866, 13.482395, 0)
 
 [node name="ExitDoor" parent="." unique_id=-1589934552 instance=ExtResource("12_door")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 137.82022, 7, 0)
@@ -201,10 +194,10 @@ rest_time = 1.6
 debug_log = false
 
 [node name="Zona_D_Rusher" parent="." unique_id=-1589934547 instance=ExtResource("14_rusher")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 94.01035, 8, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 85.28931, 8, 0)
 
 [node name="MiniBoss_Sniper" parent="." unique_id=-1589934546 instance=ExtResource("17_sniper")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 134.35295, 17.916346, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 136.92992, 20.588743, 0)
 
 [node name="Zona_B_Sniper" parent="." unique_id=701230931 instance=ExtResource("17_sniper")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56, 10.9, 0)
@@ -231,7 +224,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 104.10235, 13.566895, 0.20038
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 108.74216, 8.032424, 0.20038795)
 
 [node name="EnemyWarden" parent="." unique_id=1379474252 instance=ExtResource("23_fvcxc")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 89.8179, 8.115783, 0.066737175)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 88.915726, 8.115783, 0.066737175)
 windup = 0.5
 blasts = 2
 wander_speed = 1.6
@@ -243,7 +236,7 @@ shots_per_burst = 2
 debug_log = false
 
 [node name="EnemyMedic" parent="." unique_id=2005827509 instance=ExtResource("24_f2avs")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74.25226, 8.583254, 1.0491943)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 94.68692, 7.9644775, 1.0491943)
 
 [node name="Barrel" parent="." unique_id=1955051035 instance=ExtResource("25_f2avs")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 83.99442, 7.5884857, 2.0491943)
@@ -271,3 +264,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.759575, 6.901892, 0.374946
 
 [node name="EnemyRusher2" parent="." unique_id=1183451168 instance=ExtResource("14_rusher")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.294266, 8.019061, 0.15159893)
+
+[node name="PackPickup" parent="." unique_id=1914452091 instance=ExtResource("25_fhsfo")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 70.81286, 8.565544, 0)
+modes = {
+"health": 1,
+"weapon_missile": 2,
+"weapon_sniper": 1
+}

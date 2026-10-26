@@ -1,0 +1,34 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/pickups/pack_pickup.gd" id="1_pack"]
+
+[sub_resource type="SphereShape3D" id="Shape_1"]
+radius = 0.8
+
+[sub_resource type="StandardMaterial3D" id="Mat_1"]
+albedo_color = Color(0.8, 0.35, 0.95, 1)
+emission_enabled = true
+emission = Color(0.8, 0.35, 0.95, 1)
+emission_energy_multiplier = 0.8
+
+[sub_resource type="BoxMesh" id="Mesh_1"]
+material = SubResource("Mat_1")
+size = Vector3(0.55, 0.55, 0.55)
+
+[node name="PackPickup" type="Area3D"]
+script = ExtResource("1_pack")
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+mesh = SubResource("Mesh_1")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_1")
+
+[node name="Count" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+billboard = 1
+no_depth_test = true
+pixel_size = 0.01
+font_size = 48
+outline_size = 12
+text = "x?"

@@ -22,6 +22,7 @@
 [ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_ak.tscn" id="20_ued2n"]
 [ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_bomber.tscn" id="21_glre0"]
 [ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_warden.tscn" id="22_y2pm0"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/pack_pickup.tscn" id="23_0aef1"]
 
 [sub_resource type="Environment" id="Environment_1"]
 background_mode = 1
@@ -94,7 +95,7 @@ mesh = SubResource("Floor_CD_mesh")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 4, 0)
 
 [node name="WallRight" parent="." unique_id=1705032718 instance=ExtResource("1_wall")]
-transform = Transform3D(1, 0, 0, 0, 2.6416712, 0, 0, 0, 1, 125, 8.049021, 0)
+transform = Transform3D(1, 0, 0, 0, 2.6416712, 0, 0, 0, 1, 124.02434, 10.29826, 0)
 
 [node name="Player" parent="." unique_id=1705032719 instance=ExtResource("2_player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 2.7982178, 0)
@@ -123,7 +124,7 @@ script = ExtResource("8_warmup")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 1, 0)
 
 [node name="BlockC2" parent="." unique_id=1705032729 instance=ExtResource("9_block")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 0.6, 0.18237495)
+transform = Transform3D(1.331163, 0, 0, 0, 1, 0, 0, 0, 1, 36.14572, -0.21407592, 0.18237495)
 
 [node name="PlatformD1" parent="." unique_id=1705032730 instance=ExtResource("10_platform")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 2.4, 0.6470187)
@@ -134,17 +135,20 @@ transform = Transform3D(1.8950922, 0, 0, 0, 1, 0, 0, 0, 1, 82.30877, 3.6213517, 
 [node name="PlatformD3" parent="." unique_id=893689018 instance=ExtResource("10_platform")]
 transform = Transform3D(1.8950922, 0, 0, 0, 1, 0, 0, 0, 1, 90.89496, 4.5841413, 0.2941444)
 
+[node name="PlatformD4" parent="." unique_id=253738465 instance=ExtResource("10_platform")]
+transform = Transform3D(1.8950922, 0, 0, 0, 1, 0, 0, 0, 1, 85.67415, 10.762104, 0.2941444)
+
 [node name="PlatformD5" parent="." unique_id=1772618481 instance=ExtResource("10_platform")]
-transform = Transform3D(1.8950922, 0, 0, 0, 1, 0, 0, 0, 1, 119.749115, 14.761763, 0.2941444)
+transform = Transform3D(1.8950922, 0, 0, 0, 1, 0, 0, 0, 1, 119.749115, 11.369436, 0.2941444)
 
 [node name="CoverD" parent="." unique_id=1705032732 instance=ExtResource("11_cover")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56, 1.75, 0)
 
 [node name="Ammo1" parent="." unique_id=1705032734 instance=ExtResource("16_ammo")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.14799, 1.7756639, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.977123, 1.7756639, 0)
 
 [node name="Health2" parent="." unique_id=1705032735 instance=ExtResource("15_health")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 1, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 79.97882, 1, 0)
 
 [node name="ExitDoor" parent="." unique_id=1705032736 instance=ExtResource("12_door")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 114.472565, 0, 0)
@@ -185,7 +189,7 @@ rest_time = 1.6
 debug_log = false
 
 [node name="MiniBoss_Missileer" parent="." unique_id=1705032759 instance=ExtResource("17_missileer")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 117.12622, 16.41574, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 117.12622, 12.415739, 0)
 
 [node name="Zona_D_Brute" parent="." unique_id=2132113840 instance=ExtResource("18_brute")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54.104893, 1, 0)
@@ -237,3 +241,9 @@ wait_max = 4.0
 edge_drop = 2.0
 shots_per_burst = 2
 debug_log = false
+
+[node name="PackPickup" parent="." unique_id=2039047470 instance=ExtResource("23_0aef1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.128891, -0.26420403, 0)
+modes = {
+"weapon_missile": 2
+}
