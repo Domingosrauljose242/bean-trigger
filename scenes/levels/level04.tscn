@@ -346,7 +346,7 @@ material_override = SubResource("Mat_Edge")
 mesh = SubResource("Ledge_P2_edge")
 
 [node name="Ledge_Torre" type="StaticBody3D" parent="." unique_id=569823361]
-transform = Transform3D(2.0003858, 0, 0, 0, 1, 0, 0, 0, 1, 82.7316, 5.3, 0)
+transform = Transform3D(2.0003858, 0, 0, 0, 1, 0, 0, 0, 1, 82.7316, 4.3, 0)
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Ledge_Torre" unique_id=1137072601]
 shape = SubResource("Ledge_Torre_shape")
@@ -688,7 +688,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68.87233, 3.7017202, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.20306, 1.9, 0)
 
 [node name="Barrel3" parent="." unique_id=2076452837 instance=ExtResource("17_v2kh7")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53.2, 1.9, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 55.2, 1.9, 0)
 
 [node name="Barrel4" parent="." unique_id=194203521 instance=ExtResource("17_v2kh7")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 75, 0.5, 0)
@@ -703,19 +703,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.214973, 1, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 2.4, 0)
 
 [node name="Ammo1" parent="." unique_id=1475793357 instance=ExtResource("21_0oj1m")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.5, 2.4, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 48.5, 2.4, 0)
 
 [node name="Health2" parent="." unique_id=963501583 instance=ExtResource("19_p3onq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.5, 3.8, 0)
 
 [node name="DynamitePickup" parent="." unique_id=1726396173 instance=ExtResource("22_hotfu")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.5, 2.4, 0)
-
-[node name="Ammo2" parent="." unique_id=2096816739 instance=ExtResource("21_0oj1m")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.113304, 2.4, 0)
-
-[node name="Health4" parent="." unique_id=2086867265 instance=ExtResource("19_p3onq")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 1, 0)
 
 [node name="Ammo3" parent="." unique_id=1756107194 instance=ExtResource("21_0oj1m")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 73, 1, 0)
@@ -727,7 +721,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.189293, 5.079837, 0.017627
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 71.442184, 1, 0)
 
 [node name="MiniBoss_Warden" parent="." unique_id=1168641881 instance=ExtResource("25_warden")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 82, 6.5093746, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 82, 5.5093746, 0)
 windup = 0.5
 blasts = 2
 wander_speed = 1.6
@@ -740,3 +734,18 @@ debug_log = false
 
 [node name="ExitDoor" parent="." unique_id=1683011017 instance=ExtResource("27_door")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 86.891426, 4.8996515, 0)
+
+[node name="HealthPickup" parent="." unique_id=1281881834 instance=ExtResource("19_p3onq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 62, 1, 4)
+
+[node name="EnemySentinel" parent="." unique_id=903080577 instance=ExtResource("11_aoir6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 76, 5, 6)
+pursuit_time = 4.0
+wander_radius = 2.5
+combat_radius = 3.5
+wander_speed = 1.6
+step_max = 2.0
+wait_min = 1.5
+wait_max = 4.0
+edge_drop = 2.0
+shotgun_first_delay = 0.5

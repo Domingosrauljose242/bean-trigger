@@ -53,7 +53,7 @@ shape = SubResource("Floor_shape")
 mesh = SubResource("Floor_mesh")
 
 [node name="WallLeft" parent="." unique_id=2073110097 instance=ExtResource("1_ovdkn")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 4, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 4, 0)
 
 [node name="WallRight" parent="." unique_id=425560547 instance=ExtResource("1_ovdkn")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56, 4, 0)
