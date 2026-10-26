@@ -37,8 +37,8 @@ const QUEUE_B: Array = [
 @export var gap_start_max: float = 6.5
 @export var gap_end_min: float = 2.5
 @export var gap_end_max: float = 4.0
-## so larga quando esta a menos de isto (em x) do player: larga onde ha acao
-@export var drop_range: float = 15.0
+## so larga quando esta a menos de isto (em x) do player; a horda corre ate ele (hunt)
+@export var drop_range: float = 30.0
 ## maximo de inimigos vivos ao mesmo tempo (as largadas esperam)
 @export var max_alive: int = 7
 ## de quanto em quanto tempo acorda os inimigos que ficaram parados

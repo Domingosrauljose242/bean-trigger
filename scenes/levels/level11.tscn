@@ -98,11 +98,21 @@ script = ExtResource("8_warmup")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 11.5, 0)
 script = ExtResource("40_heli")
 hover_y = 11.5
+patrol_speed = 5.0
+wait_min = 0.6
+wait_max = 2.2
+player_bias = 0.3
+other_path = NodePath("../HeliB")
 
 [node name="HeliB" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80, 14, 0)
 script = ExtResource("40_heli")
 hover_y = 14.0
+patrol_speed = 7.5
+wait_min = 0.3
+wait_max = 1.2
+player_bias = 0.1
+other_path = NodePath("../HeliA")
 
 [node name="HordeDirector" type="Node" parent="."]
 script = ExtResource("41_horde")

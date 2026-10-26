@@ -18,7 +18,13 @@ signal dropped(enemy: Node)
 @export var wait_min: float = 0.4
 @export var wait_max: float = 1.8
 ## probabilidade de o proximo waypoint ser por cima do player (o resto e aleatorio)
-@export var player_bias: float = 0.4
+@export var player_bias: float = 0.3
+## outro helicoptero: serve para NAO voarem juntos (afasta os waypoints) e para o cruzamento ocasional
+@export var other_path: NodePath
+## distancia minima (em x) a que os waypoints normais ficam do outro helicoptero
+@export var separation: float = 16.0
+## probabilidade de o proximo voo ser de proposito por cima do outro (sobrevoo)
+@export var cross_chance: float = 0.2
 @export var bob_amount: float = 0.25
 ## aviso (luz a piscar) entre o pedido e a largada: da tempo de olhar para cima
 @export var telegraph_time: float = 0.7
@@ -33,6 +39,8 @@ var _vx: float = 0.0
 var _target_x: float = 0.0
 var _wait: float = 0.0
 var _face: float = 0.0
+var _speed: float = 6.0
+var _other: Node3D
 var _pending: PackedScene
 var _telegraph: float = 0.0
 var _tilt: Node3D
@@ -45,6 +53,7 @@ var _beacon_mat: StandardMaterial3D
 func _ready() -> void:
 	_phase = randf() * TAU
 	_target_x = global_position.x
+	_speed = patrol_speed
 	_build_visual()
 	_pick_waypoint()
 
@@ -85,7 +94,7 @@ func _patrol(delta: float) -> void:
 			_wait = randf_range(wait_min, wait_max)
 			_pick_waypoint()
 		else:
-			desired = signf(dx) * clampf(absf(dx) * 1.2, 1.2, patrol_speed)
+			desired = signf(dx) * clampf(absf(dx) * 1.2, 1.2, _speed)
 	_vx = move_toward(_vx, desired, accel * delta)
 	global_position.x = clampf(global_position.x + _vx * delta, min_x, max_x)
 	if absf(_vx) > 0.8:
@@ -93,14 +102,24 @@ func _patrol(delta: float) -> void:
 
 
 func _pick_waypoint() -> void:
-	if is_instance_valid(_player) and randf() < player_bias:
-		_target_x = clampf(_player.global_position.x + randf_range(-10.0, 10.0), min_x, max_x)
-	else:
-		_target_x = randf_range(min_x, max_x)
-	# evita micro-voos: o proximo ponto fica sempre a uma boa distancia
-	if absf(_target_x - global_position.x) < 8.0:
-		var dir := 1.0 if randf() < 0.5 else -1.0
-		_target_x = clampf(global_position.x + dir * randf_range(8.0, 24.0), min_x, max_x)
+	if not is_instance_valid(_other) and not other_path.is_empty():
+		_other = get_node_or_null(other_path) as Node3D
+	# cada voo tem a sua velocidade: os dois nunca ficam sincronizados
+	_speed = patrol_speed * randf_range(0.7, 1.3)
+	# de vez em quando voa de proposito por cima do outro (alturas diferentes: sobrevoam-se)
+	if is_instance_valid(_other) and randf() < cross_chance:
+		_target_x = clampf(_other.global_position.x + randf_range(-4.0, 4.0), min_x, max_x)
+		return
+	# nos restantes voos mantem-se afastado do outro e longe do ponto onde esta
+	for _i in 8:
+		if is_instance_valid(_player) and randf() < player_bias:
+			_target_x = clampf(_player.global_position.x + randf_range(-10.0, 10.0), min_x, max_x)
+		else:
+			_target_x = randf_range(min_x, max_x)
+		var far_enough := absf(_target_x - global_position.x) >= 8.0
+		var away := not is_instance_valid(_other) or absf(_target_x - _other.global_position.x) >= separation
+		if far_enough and away:
+			return
 
 
 func _update_drop(delta: float) -> void:
