@@ -2,9 +2,10 @@ class_name Explosion
 extends RefCounted
 # Dano em area generico. Granadas, barris (e no futuro foguetes) usam isto.
 # "source" diz de que lado veio a explosao e decide quem leva dano:
-#   PLAYER  -> inimigos e barris        (o player nao se fere)
-#   ENEMY   -> player e barris          (inimigos nao se ferem)
+#   PLAYER  -> inimigos, barris e bunkers  (o player nao se fere)
+#   ENEMY   -> player e barris          (inimigos e bunkers nao se ferem)
 #   NEUTRAL -> todos (ex: barril)
+# Bunkers = casco da Bateria Tripla (grupo "trap_bunker", ver trap_launcher.gd).
 # O dano cai com a distancia (100% no centro, 50% na borda). Alvos precisam de take_damage(int).
 
 const PLAYER: int = 0
@@ -27,6 +28,7 @@ static func detonate(tree: SceneTree, pos: Vector3, radius: float, damage: int, 
 	var groups: Array[String] = ["explosive", "hostage"]
 	if source != ENEMY:
 		groups.append("enemy")
+		groups.append("trap_bunker")
 	if source != PLAYER and not shielded:
 		groups.append("player")
 	var space: PhysicsDirectSpaceState3D = tree.root.get_world_3d().direct_space_state

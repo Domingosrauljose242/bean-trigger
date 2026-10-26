@@ -14,6 +14,10 @@ extends Node3D
 # trava flechas e misseis, mas as granadas passam por cima. hurt_enemies = true: o
 # lancador nao escolhe lados (flechas, misseis e granadas tambem ferem inimigos).
 # O node fica no CHAO, no centro do bunker. Visuais grey-box criados por codigo.
+# CASCO DESTRUTIVEL: o bunker tem vida (max_hp) e leva dano de balas, sniper, explosoes
+# e golpes. Fora do sobreaquecimento so leva normal_damage_mult do dano (picos de
+# faisca); durante as luzes azuis leva o dano todo. Destruido, a armadilha desliga para
+# sempre e fica um escombro baixo.
 
 enum Volley { ARROWS, GRENADES, MISSILE }
 enum Stage { WAIT, WARN, FIRE }
@@ -21,6 +25,7 @@ enum Stage { WAIT, WARN, FIRE }
 const ArrowScript := preload("res://scripts/props/trap_arrow.gd")
 const MISSILE_PATH: String = "res://scenes/enemy/enemy_missile.tscn"
 const GRENADE_PATH: String = "res://scenes/weapons/grenade.tscn"
+const HullScript := preload("res://scripts/props/trap_bunker_hull.gd")
 
 const COL_OFF := Color(0.22, 0.18, 0.2)
 const COL_ARROW := Color(1.0, 0.85, 0.2)
@@ -29,6 +34,8 @@ const COL_MISSILE := Color(1.0, 0.25, 0.1)
 const COL_COOL := Color(0.4, 0.75, 1.0)
 const COL_TRACK := Color(0.95, 0.55, 0.15)
 const COL_LOCK := Color(1.0, 0.1, 0.05)
+const COL_HULL := Color(0.13, 0.12, 0.15)
+const COL_WRECK := Color(0.06, 0.055, 0.065)
 
 # bicos dos canos: (avanco a partir do centro, altura a partir do chao)
 const M_ARROW := Vector2(1.85, 2.5)
@@ -36,6 +43,8 @@ const M_MISSILE := Vector2(2.2, 1.75)
 const M_MORTAR := Vector2(1.5, 1.1)
 const BODY := Vector3(1.8, 3.0, 1.6)
 const MAX_RINGS: int = 5
+# largura da barra de vida por cima do bunker
+const BAR_W: float = 1.6
 
 @export var facing: float = -1.0
 # ordem das salvas: 0 flechas, 1 granadas, 2 missil
@@ -75,6 +84,20 @@ const MAX_RINGS: int = 5
 @export var missile_damage: int = 60
 @export var missile_radius: float = 2.8
 
+@export_group("Casco")
+# Vulneravel SEMPRE; fora do sobreaquecimento so leva normal_damage_mult do dano.
+# Pistola = 10 por bala, granada 30, missil 80 (antes da multiplicacao).
+@export var destructible: bool = true
+@export var max_hp: float = 600.0
+@export var normal_damage_mult: float = 0.1
+@export var overheat_damage_mult: float = 1.0
+# altura (m) do escombro que fica depois de destruido; 0 = desaparece de vez
+@export var wreck_height: float = 0.9
+# Inimigo final: destruir o bunker termina o nivel com vitoria direta (so liga nas
+# cenas onde ele e o chefe; nas outras fica falso e e so uma armadilha destrutivel).
+@export var is_final_boss: bool = false
+@export var win_message: String = "Vitória!"
+
 var _stage: int = Stage.WAIT
 var _timer: float = 0.0
 var _clock: float = 0.0
@@ -101,14 +124,33 @@ var _rings: Array[MeshInstance3D] = []
 var _line_mat: StandardMaterial3D
 var _ring_mat: StandardMaterial3D
 var _ring_mesh: BoxMesh
+var _hp: float = 0.0
+var _destroyed: bool = false
+# fim da janela de sobreaquecimento (relogio interno)
+var _cool_until: float = 0.0
+var _hull_body: StaticBody3D
+var _hull_shape: BoxShape3D
+var _hull_mesh: BoxMesh
+var _hull_mi: MeshInstance3D
+var _hull_mat: StandardMaterial3D
+var _hull_flash_until: float = 0.0
+var _hull_flash_col: Color = Color.WHITE
+# tudo o que e cano/luz: some quando o bunker e destruido
+var _decor: Array[Node3D] = []
+var _bar_root: Node3D
+var _bar_fill: MeshInstance3D
+var _bar_mat: StandardMaterial3D
 
 
 func _ready() -> void:
 	_build()
 	_leds_off()
+	_hp = max_hp
 	if Engine.is_editor_hint():
 		return
 	add_to_group("trap_launcher")
+	if destructible:
+		_hull_body.add_to_group("trap_bunker")
 	_gravity = float(ProjectSettings.get_setting("physics/3d/default_gravity"))
 	_missile_scene = load(MISSILE_PATH) as PackedScene
 	_grenade_scene = load(GRENADE_PATH) as PackedScene
@@ -142,12 +184,16 @@ func _unshaded(c: Color) -> StandardMaterial3D:
 func _build() -> void:
 	var f: float = facing
 	var dark := StandardMaterial3D.new()
-	dark.albedo_color = Color(0.13, 0.12, 0.15)
+	dark.albedo_color = COL_HULL
+	_hull_mat = dark
 	var steel := StandardMaterial3D.new()
 	steel.albedo_color = Color(0.3, 0.29, 0.34)
 
 	# bunker solido: tapa projeteis e ninguem o atravessa
+	# (o casco reencaminha o dano ao lancador: trap_bunker_hull.gd)
 	var body := StaticBody3D.new()
+	body.set_script(HullScript)
+	body.set("trap", self)
 	body.position = Vector3(0.0, BODY.y * 0.5, 0.0)
 	var cs := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
@@ -155,11 +201,15 @@ func _build() -> void:
 	cs.shape = shape
 	body.add_child(cs)
 	add_child(body)
-	add_child(_mesh(_box(BODY), dark, Vector3(0.0, BODY.y * 0.5, 0.0)))
+	_hull_body = body
+	_hull_shape = shape
+	_hull_mesh = _box(BODY)
+	_hull_mi = _mesh(_hull_mesh, dark, Vector3(0.0, BODY.y * 0.5, 0.0))
+	add_child(_hull_mi)
 
 	# calha das flechas + arco vertical (besta)
-	add_child(_mesh(_box(Vector3(1.0, 0.16, 0.45)), steel, Vector3(f * 1.4, M_ARROW.y, 0.0)))
-	add_child(_mesh(_box(Vector3(0.12, 1.0, 0.16)), steel, Vector3(f * 1.7, M_ARROW.y, 0.0)))
+	_add_decor(_mesh(_box(Vector3(1.0, 0.16, 0.45)), steel, Vector3(f * 1.4, M_ARROW.y, 0.0)))
+	_add_decor(_mesh(_box(Vector3(0.12, 1.0, 0.16)), steel, Vector3(f * 1.7, M_ARROW.y, 0.0)))
 
 	# tubo do missil (cilindro deitado)
 	var tube := CylinderMesh.new()
@@ -168,7 +218,7 @@ func _build() -> void:
 	tube.height = 1.3
 	var tube_mi := _mesh(tube, steel, Vector3(f * 1.55, M_MISSILE.y, 0.0))
 	tube_mi.rotation_degrees = Vector3(0.0, 0.0, 90.0)
-	add_child(tube_mi)
+	_add_decor(tube_mi)
 
 	# morteiro inclinado 30 graus da vertical, a apontar para a frente
 	var mortar := CylinderMesh.new()
@@ -177,7 +227,7 @@ func _build() -> void:
 	mortar.height = 1.0
 	var mortar_mi := _mesh(mortar, steel, Vector3(f * 1.25, 0.65, 0.0))
 	mortar_mi.rotation_degrees = Vector3(0.0, 0.0, -f * 30.0)
-	add_child(mortar_mi)
+	_add_decor(mortar_mi)
 
 	# luzes: uma por cano, na face virada para a camara + brilho no bico do cano
 	var lamp_y: Array[float] = [2.75, 2.05, 0.9]
@@ -188,11 +238,11 @@ func _build() -> void:
 		var lamp := SphereMesh.new()
 		lamp.radius = 0.16
 		lamp.height = 0.32
-		add_child(_mesh(lamp, m, Vector3(0.0, lamp_y[i], BODY.z * 0.5)))
+		_add_decor(_mesh(lamp, m, Vector3(0.0, lamp_y[i], BODY.z * 0.5)))
 		var glow := SphereMesh.new()
 		glow.radius = 0.11
 		glow.height = 0.22
-		add_child(_mesh(glow, m, Vector3(f * tips[i].x, tips[i].y, 0.0)))
+		_add_decor(_mesh(glow, m, Vector3(f * tips[i].x, tips[i].y, 0.0)))
 
 	# linhas de aviso (flechas: 2 bordas do leque + centro; missil: 1) em coordenadas globais
 	_line_mat = _unshaded(COL_TRACK)
@@ -214,6 +264,16 @@ func _build() -> void:
 		rg.visible = false
 		add_child(rg)
 		_rings.append(rg)
+
+	# barra de vida do casco: so aparece depois do primeiro dano
+	_bar_root = Node3D.new()
+	_bar_root.position = Vector3(0.0, BODY.y + 0.55, BODY.z * 0.5 + 0.05)
+	_bar_root.visible = false
+	add_child(_bar_root)
+	_bar_root.add_child(_mesh(_box(Vector3(BAR_W + 0.1, 0.2, 0.04)), _unshaded(Color(0.05, 0.05, 0.06)), Vector3.ZERO))
+	_bar_mat = _unshaded(COL_TRACK)
+	_bar_fill = _mesh(_box(Vector3(BAR_W, 0.12, 0.05)), _bar_mat, Vector3(0.0, 0.0, 0.03))
+	_bar_root.add_child(_bar_fill)
 
 
 func _leds_off() -> void:
@@ -243,6 +303,8 @@ func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
 	_clock += delta
+	if _destroyed:
+		return
 	if not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group("player") as Node3D
 	if _rings_on and _clock >= _ring_hide_at:
@@ -257,6 +319,104 @@ func _physics_process(delta: float) -> void:
 	# clarao branco no cano que acabou de disparar
 	if _clock < _flash_until and _leds.size() == 3:
 		_leds[_last_v].albedo_color = Color(1.0, 1.0, 1.0)
+	# casco: clarao curto ao levar dano; a barra acompanha o estado (azul = vulneravel)
+	_hull_mat.albedo_color = _hull_flash_col if _clock < _hull_flash_until else COL_HULL
+	if _bar_root.visible:
+		_update_bar()
+
+
+# ---------------------------------------------------------------- casco
+
+func _add_decor(n: Node3D) -> void:
+	_decor.append(n)
+	add_child(n)
+
+
+# Sobreaquecido = janela das luzes azuis (rest_time depois da ultima salva). Conta pelo
+# relogio: sem player por perto as luzes apagam e o casco volta ao dano normal.
+func _is_overheated() -> bool:
+	return _resting and _stage == Stage.WAIT and _clock < _cool_until
+
+
+# Chamado pelo casco (trap_bunker_hull.gd) quando bala, sniper, explosao ou golpe o fere.
+func hit_bunker(amount: int) -> void:
+	if _destroyed or not destructible or amount <= 0:
+		return
+	var hot: bool = _is_overheated()
+	_hp -= float(amount) * (overheat_damage_mult if hot else normal_damage_mult)
+	_hull_flash_until = _clock + 0.08
+	_hull_flash_col = Color(0.6, 0.3, 0.2) if hot else Color(0.28, 0.27, 0.32)
+	_bar_root.visible = true
+	_update_bar()
+	if _hp <= 0.0:
+		_destroy()
+
+
+# Barra azul durante o sobreaquecimento (agora doi), laranja no resto.
+func _update_bar() -> void:
+	var k: float = clampf(_hp / maxf(max_hp, 0.01), 0.0, 1.0)
+	_bar_fill.scale.x = maxf(k, 0.001)
+	_bar_fill.position.x = -BAR_W * 0.5 * (1.0 - k)
+	_bar_mat.albedo_color = COL_COOL if _is_overheated() else COL_TRACK
+
+
+# Vida a zero: explode, a armadilha desliga para sempre e o casco vira escombro.
+func _destroy() -> void:
+	_destroyed = true
+	_stage = Stage.WAIT
+	_resting = false
+	_hide_lines()
+	_set_rings_visible(false)
+	_leds_off()
+	for n in _decor:
+		n.visible = false
+	_bar_root.visible = false
+	if _hull_body.is_in_group("trap_bunker"):
+		_hull_body.remove_from_group("trap_bunker")
+	var c: Vector3 = global_position + Vector3(0.0, BODY.y * 0.5, 0.0)
+	Fx.explosion(get_tree(), c, 3.4)
+	Fx.burst(get_tree(), c, Color(0.2, 0.2, 0.22), 14, 5.0, 0.25, 1.0)
+	_make_wreck()
+	if is_final_boss:
+		_win_level()
+
+
+# Vitoria direta: usa o mesmo caminho da porta de saida (GameManager.finish_at_door).
+func _win_level() -> void:
+	var gm: Node = null
+	var scene := get_tree().current_scene
+	if scene != null:
+		gm = scene.get_node_or_null("GameManager")
+	if gm == null:
+		gm = _find_manager(get_tree().root)
+	if gm != null and gm.has_method("finish_at_door"):
+		gm.call("finish_at_door", win_message)
+
+
+func _find_manager(n: Node) -> Node:
+	if n.has_signal("game_won") and n.has_signal("game_over"):
+		return n
+	for c in n.get_children():
+		var r := _find_manager(c)
+		if r:
+			return r
+	return null
+
+
+# Escombro baixo (da para saltar por cima) ou nada, se wreck_height = 0.
+# Mexer nas formas de fisica e adiado: o dano pode chegar a meio de um passo de fisica.
+func _make_wreck() -> void:
+	_hull_mat.albedo_color = COL_WRECK
+	if wreck_height <= 0.05:
+		_hull_mi.visible = false
+		(_hull_body.get_child(0) as CollisionShape3D).set_deferred("disabled", true)
+		return
+	var h: float = minf(wreck_height, BODY.y)
+	var size := Vector3(BODY.x, h, BODY.z)
+	_hull_shape.set_deferred("size", size)
+	_hull_body.set_deferred("position", Vector3(0.0, h * 0.5, 0.0))
+	_hull_mesh.size = size
+	_hull_mi.position.y = h * 0.5
 
 
 func _volley() -> int:
@@ -274,7 +434,7 @@ func _awake() -> bool:
 
 
 func _tick_wait(delta: float) -> void:
-	if _resting:
+	if _is_overheated():
 		_cool_leds()
 	else:
 		_leds_off()
@@ -365,6 +525,7 @@ func _end_volley() -> void:
 		_idx = 0
 		_resting = true
 		_timer = rest_time
+		_cool_until = _clock + rest_time
 	else:
 		_resting = false
 		_timer = gap_time

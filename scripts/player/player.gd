@@ -651,7 +651,7 @@ func request_melee() -> void:
 	melee_cd = melee_cooldown
 	var facing: float = 1.0 if facing_right else -1.0
 	var hit_any := false
-	for group in ["enemy", "explosive"]:
+	for group in ["enemy", "explosive", "trap_bunker"]:
 		for t in get_tree().get_nodes_in_group(group):
 			if not (t is Node3D) or not is_instance_valid(t):
 				continue
@@ -1094,6 +1094,14 @@ func _hitscan_scope(origin: Vector3, dir: Vector3, max_range: float, pierces: in
 		if col != null and col.is_in_group("hostage"):
 			if col.has_method("take_damage"):
 				col.take_damage(damage)
+			end = r.position
+			break
+		# bunker da Bateria Tripla: o casco para o tiro e leva dano (ver trap_launcher.gd)
+		if col != null and col.is_in_group("trap_bunker"):
+			if col.has_method("take_damage"):
+				col.take_damage(damage)
+			Fx.spark(get_tree(), r.position)
+			Fx.sfx(get_tree(), "hit", -10.0, 0.7)
 			end = r.position
 			break
 		if col != null and (col.is_in_group("enemy") or col.is_in_group("explosive")):

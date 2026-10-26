@@ -51,6 +51,12 @@ func _physics_process(delta: float) -> void:
 			Fx.sfx(get_tree(), "hit", -10.0)
 			queue_free()
 			return
+		# bunker da Bateria Tripla: o casco leva dano (pouco fora do sobreaquecimento, ver
+		# trap_launcher.gd) e a bala segue a regra normal de parede (quica ou some)
+		if collider and collider.is_in_group("trap_bunker") and collider.has_method("take_damage"):
+			collider.take_damage(damage)
+			Fx.spark(get_tree(), global_position)
+			Fx.sfx(get_tree(), "hit", -12.0, 0.7)
 		if collider and not collider.is_in_group("enemy") and not collider.is_in_group("player") and not collider.is_in_group("explosive"):
 			if bounces_left > 0:
 				var normal: Vector3 = ray.get_collision_normal()
