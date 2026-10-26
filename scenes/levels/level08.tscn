@@ -34,6 +34,8 @@
 [ext_resource type="PackedScene" path="res://scenes/kit/traps/kit_trap_tripwire_barrels.tscn" id="32_efivd"]
 [ext_resource type="PackedScene" path="res://scenes/kit/traps/kit_trap_spikes.tscn" id="33_iaotb"]
 [ext_resource type="PackedScene" uid="uid://dvdhlksuhtrtr" path="res://scenes/enemy/enemy_medic.tscn" id="34_iaotb"]
+[ext_resource type="PackedScene" path="res://scenes/kit/traps/kit_trap_launcher.tscn" id="35_launcher"]
+[ext_resource type="PackedScene" path="res://scenes/kit/structure/kit_cover.tscn" id="36_cover"]
 
 [sub_resource type="Environment" id="Environment_1"]
 background_mode = 1
@@ -350,3 +352,14 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 88.957, 11.125213, 0)
 
 [node name="EnemyMissileer2" parent="." unique_id=1497987172 instance=ExtResource("26_7uwhu")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 150.74649, 12.403679, 2.6635742)
+
+[node name="Final_TrapLauncher" parent="." instance=ExtResource("35_launcher")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 164, 11.52, 0)
+facing = -1.0
+hurt_enemies = true
+
+[node name="Final_Cover" parent="." instance=ExtResource("36_cover")]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0, 0, 0, 1, 155, 12.395, 0)
+
+[node name="Health_F" parent="." instance=ExtResource("15_health")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 153.3, 12.2, 0)

@@ -19,6 +19,10 @@ var locked_z: float = 0.0
 var age: float = 0.0
 var exploded: bool = false
 var flame: MeshInstance3D
+# Bateria Tripla (trap_launcher.gd): explosao NEUTRAL e explode tambem ao tocar inimigos.
+# Os valores por omissao mantem o comportamento do missil dos inimigos lancadores.
+var blast_source: int = Explosion.ENEMY
+var hit_enemies: bool = false
 
 
 func _ready() -> void:
@@ -50,7 +54,7 @@ func _physics_process(delta: float) -> void:
 	var hit := space.intersect_ray(q)
 	if not hit.is_empty():
 		var col = hit.collider
-		if col != null and (col is StaticBody3D or col.is_in_group("player")):
+		if col != null and (col is StaticBody3D or col.is_in_group("player") or (hit_enemies and col.is_in_group("enemy"))):
 			global_position = hit.position - dir * 0.1
 			_explode()
 			return
@@ -65,7 +69,7 @@ func _physics_process(delta: float) -> void:
 func _on_body_entered(body: Node3D) -> void:
 	if exploded:
 		return
-	if body.is_in_group("player") or body is StaticBody3D:
+	if body.is_in_group("player") or body is StaticBody3D or (hit_enemies and body.is_in_group("enemy")):
 		_explode()
 
 
@@ -73,7 +77,7 @@ func _explode() -> void:
 	if exploded:
 		return
 	exploded = true
-	Explosion.detonate(get_tree(), global_position, blast_radius, damage, Explosion.ENEMY)
+	Explosion.detonate(get_tree(), global_position, blast_radius, damage, blast_source)
 	Fx.shake(get_tree(), 0.3)
 	queue_free()
 

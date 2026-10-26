@@ -27,6 +27,7 @@
 [ext_resource type="PackedScene" path="res://scenes/kit/traps/kit_trap_laser.tscn" id="t_laser"]
 [ext_resource type="PackedScene" path="res://scenes/kit/traps/kit_trap_mine.tscn" id="t_mine"]
 [ext_resource type="PackedScene" path="res://scenes/kit/traps/kit_trap_tripwire_barrels.tscn" id="t_tripwire"]
+[ext_resource type="PackedScene" path="res://scenes/kit/traps/kit_trap_launcher.tscn" id="t_launcher"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/titan_pickup.tscn" id="p_titan"]
 
 [node name="KitCatalog" type="Node3D" unique_id=71852765]
@@ -138,6 +139,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0.25, 0)
 
 [node name="TripwireBarrels" parent="Traps" instance=ExtResource("t_tripwire")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33, 0, 0)
+
+[node name="Launcher" parent="Traps" instance=ExtResource("t_launcher")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0, 0)
+
+[node name="LauncherVsEnemies" parent="Traps" instance=ExtResource("t_launcher")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 0, 0)
+hurt_enemies = true
 
 [node name="Checkpoints" type="Node3D" parent="." unique_id=2156384791]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 20)

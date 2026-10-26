@@ -11,8 +11,8 @@
 [ext_resource type="PackedScene" path="res://scenes/kit/structure/kit_cover.tscn" id="9_cover"]
 [ext_resource type="PackedScene" uid="uid://bxu3hl3e5ojka" path="res://scenes/kit/flow/kit_exit_door.tscn" id="10_door"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/health_pickup.tscn" id="13_health"]
-[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_titan.tscn" id="13_k43ob"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/ammo_pickup.tscn" id="14_ammo"]
+[ext_resource type="PackedScene" path="res://scenes/kit/traps/kit_trap_launcher.tscn" id="14_xu3m2"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/titan_pickup.tscn" id="15_titan"]
 
 [sub_resource type="Environment" id="Environment_1"]
@@ -100,10 +100,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 1, 0)
 [node name="ExitDoor" parent="." unique_id=1131624171 instance=ExtResource("10_door")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31, 0, 0)
 
-[node name="TitanPickup" parent="." instance=ExtResource("15_titan")]
+[node name="TitanPickup" parent="." unique_id=1389412828 instance=ExtResource("15_titan")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 1, 0)
 
-[node name="EnemyTitan" parent="." unique_id=476686706 instance=ExtResource("13_k43ob")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.703745, 0.7, 0.17804718)
-missile_spawn_x = 0.5
-missile_spawn_y = 1.95
+[node name="KitTrapLauncher" parent="." unique_id=1868879776 instance=ExtResource("14_xu3m2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.707, 2.369, 0)
