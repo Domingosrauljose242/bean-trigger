@@ -8,11 +8,10 @@ script = ExtResource("1_wd")
 display_name = "M134 Minigun"
 icon = ExtResource("2_ic")
 max_ammo = -1
-# 2.000 tiros/minuto: a cadencia mais baixa configuravel de uma M134 real.
-# Em 33,3 tiros/s, 4 de dano mantem ~133 DPS: proximo da SMG (143 DPS),
-# sem deixar a blindagem e os misseis do Titan apagarem encontros inteiros.
-fire_cooldown = 0.03
-damage = 4
+# A cadencia e controlada diretamente pelo Titan (60 tiros/s); este valor so
+# documenta o ritmo para a HUD e para qualquer uso fora do traje.
+fire_cooldown = 0.0166667
+damage = 2
 # 60 m/s e o teto balistico seguro do jogo (igual a sniper); o raycast da
 # bala impede tunelamento e comunica a velocidade extrema sem usar 853 m/s.
 bullet_speed = 60.0

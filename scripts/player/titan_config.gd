@@ -10,6 +10,18 @@ extends Resource
 # tempo (s) invulneravel depois que o traje acaba
 @export var end_invulnerability: float = 2.0
 
+@export_group("M134 Minigun")
+# Tempo para os canos chegarem a velocidade de disparo a partir de parados.
+@export var m134_spin_up_time: float = 0.8
+# Tempo que os canos levam a parar depois de largar o gatilho.
+@export var m134_spin_down_time: float = 0.65
+# Calor ganho por segundo durante a rajada (1.0 = sobreaquecida).
+@export var m134_heat_per_second: float = 0.18
+# Calor perdido por segundo enquanto nao dispara.
+@export var m134_cool_per_second: float = 0.33
+# Bloqueio minimo depois de atingir o limite; a arma so volta ao esfriar.
+@export var m134_overheat_lock_time: float = 2.5
+
 @export_group("Misseis")
 # misseis por pente; ao gastar o ultimo, recarrega
 @export var missile_clip: int = 3

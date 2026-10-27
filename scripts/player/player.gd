@@ -485,7 +485,9 @@ func _physics_process(delta: float) -> void:
 		var wants_fire: bool = Input.is_action_pressed("shoot") or ((touch_ready or tap_release) and not fire_cancel)
 		if not touch_held:
 			fire_cancel = false
-		if wants_fire and not special_active and not reloading and fire_timer <= 0.0:
+		# O Titan processa a sua M134 no titan_suit.gd; este caminho continua a
+		# servir exclusivamente as armas normais do jogador.
+		if titan == null and wants_fire and not special_active and not reloading and fire_timer <= 0.0:
 			if _consume_shot(current_weapon()):
 				fire_timer = current_weapon().fire_cooldown
 				fire_touch_shot = true
@@ -849,16 +851,20 @@ func _remove_weapon(weapon: WeaponData) -> void:
 	_emit_weapon()
 
 
-func _spawn_bullet(weapon: WeaponData, bounces: int, pierces: int, manual_dir: Vector3 = Vector3.ZERO) -> void:
+func _spawn_bullet(weapon: WeaponData, bounces: int, pierces: int, manual_dir: Vector3 = Vector3.ZERO, silent: bool = false) -> void:
 	# Mira 100 % manual: direcao arrastada (ou memorizada) ou horizontal.
 	# Sem auto-mira no tiro do player desde a decisao de mira manual total.
 	var facing: float = 1.0 if facing_right else -1.0
 	var aim_dir: Vector3 = Vector3(facing, 0.0, 0.0)
 	if manual_dir != Vector3.ZERO:
 		aim_dir = manual_dir.normalized()
-	Fx.muzzle_flash(get_tree(), muzzle.global_position)
-	Fx.sfx(get_tree(), "heavy" if weapon.damage >= 3 else "shot", -8.0)
-	Fx.shake(get_tree(), 0.03 + 0.02 * weapon.damage)
+	if not silent:
+		Fx.muzzle_flash(get_tree(), muzzle.global_position)
+		Fx.sfx(get_tree(), "heavy" if weapon.damage >= 3 else "shot", -8.0)
+	# A M134 despeja muitos tiros pequenos: treme de modo continuo, sem acumular
+	# uma sacudida de arma pesada por projétil.
+	if not silent:
+		Fx.shake(get_tree(), 0.03 + 0.02 * weapon.damage)
 	# Shotgun: N projeteis em leque (1 municao por disparo, nao por projetil).
 	var n := maxi(weapon.pellets, 1)
 	for i in n:

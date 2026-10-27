@@ -25,6 +25,11 @@ var missile_damage: int = 55
 var missile_blast_radius: float = 2.6
 var missile_lifetime: float = 3.0
 var missile_spread_deg: float = 9.0
+var m134_spin_up_time: float = 0.8
+var m134_spin_down_time: float = 0.65
+var m134_heat_per_second: float = 0.18
+var m134_cool_per_second: float = 0.33
+var m134_overheat_lock_time: float = 2.5
 
 const MissileScript := preload("res://scripts/player/titan_missile.gd")
 const MINIGUN_PATH := "res://resources/weapons/titan_minigun.tres"
@@ -34,7 +39,8 @@ const STEEL_COL := Color(0.16, 0.3, 0.45)
 # O rotor da M134 chega a 6.000 RPM; 3.600 da uma leitura clara no jogo sem
 # contrariar a cadencia configurada de 2.000 RPM (cada cano dispara alternado).
 const M134_SPIN_RPS: float = 60.0
-const M134_SPIN_ACCEL: float = TAU * 180.0
+const M134_SHOTS_PER_SECOND: float = 60.0
+const M134_SOUND_INTERVAL: float = 0.10
 
 var health: int = 0
 var player
@@ -44,6 +50,12 @@ var _steel: StandardMaterial3D
 var _steel_base: Color = STEEL_COL
 var _flash_until_ms: int = 0
 var _barrel_spin_speed: float = 0.0
+var _m134_shot_timer: float = 0.0
+var _m134_sound_timer: float = 0.0
+var _m134_stream: MeshInstance3D
+var _m134_heat: float = 0.0
+var _m134_overheated: bool = false
+var _m134_overheat_left: float = 0.0
 var _ending: bool = false
 var _restored: bool = false
 var _weapon: WeaponData
@@ -68,6 +80,7 @@ func _ready() -> void:
 	_equip_weapon()
 	_swap_body()
 	_build_rig()
+	_build_m134_stream()
 	player.model.visible = false
 	# a HUD troca para o modo Titan (barra de vida do Titan + botao de misseis)
 	player.titan_changed.emit(true, health, max_titan_health)
@@ -91,6 +104,11 @@ func _apply_config() -> void:
 	missile_blast_radius = config.missile_blast_radius
 	missile_lifetime = config.missile_lifetime
 	missile_spread_deg = config.missile_spread_deg
+	m134_spin_up_time = config.m134_spin_up_time
+	m134_spin_down_time = config.m134_spin_down_time
+	m134_heat_per_second = config.m134_heat_per_second
+	m134_cool_per_second = config.m134_cool_per_second
+	m134_overheat_lock_time = config.m134_overheat_lock_time
 
 
 func _physics_process(delta: float) -> void:
@@ -106,6 +124,7 @@ func _physics_process(delta: float) -> void:
 	# A linha de fogo cruza o centro dos inimigos normais (capsula de 1,8 m).
 	# Em 1,3 m, a minigun passava por cima deles ao disparar reto.
 	player.muzzle.position = Vector3(2.0 if right else -2.0, 0.9, 0.0)
+	_update_m134_fire(delta)
 	_steel.albedo_color = Color(1.0, 1.0, 1.0) if Time.get_ticks_msec() < _flash_until_ms else _steel_base
 
 
@@ -115,10 +134,103 @@ func _physics_process(delta: float) -> void:
 func _update_m134_spin(delta: float) -> void:
 	if _barrel_cluster == null:
 		return
-	var trigger_held: bool = Input.is_action_pressed("shoot") or player.touch_fire_held or player.mouse_held
-	var target_speed: float = TAU * M134_SPIN_RPS if trigger_held and not player.is_dead and not player.special_active else 0.0
-	_barrel_spin_speed = move_toward(_barrel_spin_speed, target_speed, M134_SPIN_ACCEL * delta)
+	var max_speed: float = TAU * M134_SPIN_RPS
+	var target_speed: float = max_speed if _m134_can_spin_up() else 0.0
+	var duration: float = m134_spin_up_time if target_speed > _barrel_spin_speed else m134_spin_down_time
+	var acceleration: float = max_speed / maxf(duration, 0.01)
+	_barrel_spin_speed = move_toward(_barrel_spin_speed, target_speed, acceleration * delta)
 	_barrel_cluster.rotation.x = fposmod(_barrel_cluster.rotation.x + _barrel_spin_speed * delta, TAU)
+
+
+func _m134_wants_fire() -> bool:
+	return (Input.is_action_pressed("shoot") or player.touch_fire_held or player.mouse_held) and not player.is_dead and not player.special_active
+
+
+func _m134_can_spin_up() -> bool:
+	return _m134_wants_fire() and not _m134_overheated
+
+
+# A M134 e disparada aqui, separada por completo do temporizador das armas
+# normais. Primeiro os canos aceleram; disparar continuamente enche a barra
+# de calor e bloqueia a arma ate ela arrefecer.
+func _update_m134_fire(delta: float) -> void:
+	var wants_fire := _m134_wants_fire()
+	if _m134_overheated:
+		_m134_heat = maxf(_m134_heat - m134_cool_per_second * delta, 0.0)
+		_m134_overheat_left = maxf(_m134_overheat_left - delta, 0.0)
+		if _m134_heat <= 0.01 and _m134_overheat_left <= 0.0:
+			_m134_overheated = false
+		if _m134_stream != null:
+			_m134_stream.visible = false
+		return
+	var spin_ready: bool = wants_fire and _barrel_spin_speed >= TAU * M134_SPIN_RPS * 0.95
+	if _m134_stream != null:
+		_m134_stream.visible = spin_ready
+	if not spin_ready:
+		_m134_heat = maxf(_m134_heat - m134_cool_per_second * delta, 0.0)
+		_m134_shot_timer = 0.0
+		_m134_sound_timer = 0.0
+		return
+	var aim: Vector3 = player._current_fire_dir()
+	_update_m134_stream(aim)
+	_m134_heat = minf(_m134_heat + m134_heat_per_second * delta, 1.0)
+	if _m134_heat >= 1.0:
+		_m134_overheated = true
+		_m134_overheat_left = m134_overheat_lock_time
+		_m134_shot_timer = 0.0
+		_m134_stream.visible = false
+		Fx.sfx(get_tree(), "hurt", -4.0, 0.65)
+		Fx.shake(get_tree(), 0.18)
+		GameFlow.haptic(80)
+		return
+	_m134_shot_timer -= delta
+	_m134_sound_timer -= delta
+	var shots: int = 0
+	while _m134_shot_timer <= 0.0 and shots < 6:
+		var spread := deg_to_rad(randf_range(-_weapon.spread_deg, _weapon.spread_deg))
+		var shot_dir := aim.rotated(Vector3.FORWARD, spread).normalized()
+		player._spawn_bullet(_weapon, 0, _weapon.pierces, shot_dir, true)
+		_m134_shot_timer += 1.0 / M134_SHOTS_PER_SECOND
+		shots += 1
+	if _m134_sound_timer <= 0.0:
+		Fx.sfx(get_tree(), "minigun", -8.0)
+		Fx.muzzle_flash(get_tree(), player.muzzle.global_position)
+		Fx.shake(get_tree(), 0.06)
+		_m134_sound_timer = M134_SOUND_INTERVAL
+
+
+func minigun_heat_frac() -> float:
+	return _m134_heat
+
+
+func minigun_overheated() -> bool:
+	return _m134_overheated
+
+
+func _build_m134_stream() -> void:
+	_m134_stream = MeshInstance3D.new()
+	var beam := BoxMesh.new()
+	beam.size = Vector3(3.5, 0.055, 0.055)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(0.35, 0.9, 1.0, 0.72)
+	mat.emission_enabled = true
+	mat.emission = Color(0.15, 0.72, 1.0)
+	_m134_stream.mesh = beam
+	_m134_stream.material_override = mat
+	_m134_stream.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_m134_stream.top_level = true
+	_m134_stream.visible = false
+	add_child(_m134_stream)
+
+
+func _update_m134_stream(dir: Vector3) -> void:
+	if _m134_stream == null or dir.length_squared() < 0.001:
+		return
+	var d := dir.normalized()
+	_m134_stream.global_position = player.muzzle.global_position + d * 1.75
+	_m134_stream.global_rotation = Vector3(0.0, 0.0, atan2(d.y, d.x))
 
 
 # 0..1: progresso da recarga do pente (1 = pronto). Lido pelo botao da HUD.

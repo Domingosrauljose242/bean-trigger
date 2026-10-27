@@ -5,8 +5,10 @@ const MARGIN: float = 16.0
 @onready var weapon_button: TouchScreenButton = $WeaponButton
 @onready var ring: Node2D = $WeaponButton/Ring
 @onready var special_bar: ProgressBar = $SpecialBar
+@onready var heat_label: Label = $HeatLabel
 
 var player: Node = null
+var titan_active: bool = false
 
 
 func _ready() -> void:
@@ -39,10 +41,39 @@ func _on_weapon_changed(weapon: WeaponData, mag: int, reserve: int, reloading: b
 
 # Titan: a minigun fica fixa (trocar de arma e bloqueado), o circulo ganha tom ciano.
 func _on_titan_changed(active: bool, _current: int, _max_hp: int) -> void:
+	titan_active = active
 	weapon_button.modulate = Color(0.55, 0.9, 1.0) if active else Color(1, 1, 1)
+	heat_label.visible = active
+	if active:
+		special_bar.max_value = 1.0
+		special_bar.value = 0.0
+	else:
+		special_bar.tint_progress = Color(1, 1, 1)
+
+
+func _process(_delta: float) -> void:
+	if not titan_active or player == null:
+		return
+	var suit = player.get("titan")
+	if suit == null or not is_instance_valid(suit):
+		return
+	var heat: float = suit.minigun_heat_frac()
+	special_bar.max_value = 1.0
+	special_bar.value = heat
+	if suit.minigun_overheated():
+		special_bar.tint_progress = Color(1.0, 0.16, 0.08)
+		heat_label.text = "SOBREAQUECIDA"
+	elif heat >= 0.65:
+		special_bar.tint_progress = Color(1.0, 0.55, 0.08)
+		heat_label.text = "CALOR"
+	else:
+		special_bar.tint_progress = Color(0.25, 0.85, 1.0)
+		heat_label.text = "CALOR"
 
 
 func _on_special_changed(current: int, max_value: int) -> void:
+	if titan_active:
+		return
 	special_bar.max_value = max_value
 	special_bar.value = current
 

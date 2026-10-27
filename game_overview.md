@@ -94,7 +94,7 @@ O arsenal é orientado a dados através da classe `WeaponData` (`resources/weapo
 | **Sniper** | 5 / 10 | 1.00 s | 40 | 60 (Hitscan) | 2 alvos | 1.8 s | Mira manual ao segurar: câmara recua com zoom 2.0x e estende linha laser cortada na borda do ecrã. Dispara ao soltar ou ao esticar o arrasto ao limite. Knockback 8.0. |
 | **Shotgun** | 4 / 12 | 0.90 s | 10 × 6 (60) | 22 m/s | 0 | 1.5 s | Dispara um leque simultâneo de 6 bagos (abertura 24°). Devastadora à queima-roupa. Knockback 7.0. |
 | **Míssil** | 8 / 0 (Sem reserva) | 0.90 s | 80 (Área) | 40 m/s | 0 | 1.0 s | Mira manual como a sniper (zoom 1.8x, alcance 40 m, snap 6°). Dispara projétil explosivo de impacto (raio 3,0 m). Única arma capaz de danificar helicópteros de combate. Pickups entregam 4 mísseis direto ao pente. |
-| **M134 Minigun (Titan)** | $\infty$ | 0.03 s | 4 | 60 m/s | 0 | — | Exclusiva do traje robótico Titan. 2.000 tiros/min (33,3/s), seis canos rotativos e espalhamento de 4°. Substitui o arsenal temporariamente. |
+| **M134 Minigun (Titan)** | $\infty$ | 0.0167 s | 2 | 60 m/s | 0 | — | Exclusiva do traje robótico Titan. 3.600 tiros/min (60/s), seis canos rotativos, espalhamento de 4° e feixe contínuo que mostra a rajada. Substitui o arsenal temporariamente. |
 
 ### Física de Balas (`bullet.gd`)
 - As balas do jogador pertencem ao grupo `player_bullet`.
@@ -141,7 +141,7 @@ O **Titan Suit** (`scripts/player/titan_suit.gd` e `titan_pickup.tscn`) é uma m
 ### Funcionamento do Traje
 - **Coleta:** Adquirido ao passar pelo pickup do Titan no cenário (`titan_pickup.tscn`).
 - **Blindagem Separada (`max_titan_health = 400`):** Todo e qualquer dano recebido pelo jogador durante o uso do traje é subtraído exclusivamente da vida do Titan. A vida biológica do jogador permanece intacta. A HUD superior exibe uma barra de vida ciano dedicada ao robô.
-- **M134 Minigun Acoplada:** O arsenal é temporariamente substituído por uma M134 de seis canos rotativos (dano 4, cooldown 0,03 s, 60 m/s e espalhamento de 4°). São 2.000 tiros/minuto, mas o dano por segundo permanece próximo ao da SMG; a vantagem do Titan continua a ser a blindagem e os mísseis. A troca de armas fica bloqueada enquanto o traje estiver ativo.
+- **M134 Minigun Acoplada:** O Titan controla diretamente uma M134 de seis canos rotativos (dano 2, 60 tiros/s, 60 m/s e espalhamento de 4°). Os canos levam 0,8 s para ganhar velocidade; ao largar o gatilho, continuam a rodar durante 0,65 s. Uma barra **CALOR** enche durante o fogo contínuo; ao chegar ao limite, a arma bloqueia e só volta depois de arrefecer. O dano por segundo permanece abaixo da SMG; a vantagem do Titan continua a ser a blindagem e os mísseis. A troca de armas fica bloqueada enquanto o traje estiver ativo.
 - **Salva de Mísseis no Botão de Explosivo:** Pressionar o comando de explosivo (G/F ou botão na HUD) dispara uma salva de mísseis balísticos pesados (`missile_count = 1` a cada 0,25 s, pente de 3 mísseis com recarga de 2,0 s; dano 55, raio 2,6 m, velocidade 40 m/s).
 - **Destruição e Saída do Traje:** Quando a vida do Titan chega a zero:
   - O robô detona com uma massiva onda de choque visual de **knockback 14 num raio de 7 metros** (afasta todos os inimigos sem causar dano acidental ao jogador).
