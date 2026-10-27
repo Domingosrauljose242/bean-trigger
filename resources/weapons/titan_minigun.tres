@@ -9,10 +9,16 @@ display_name = "M134 Minigun"
 icon = ExtResource("2_ic")
 max_ammo = -1
 # 2.000 tiros/minuto: a cadencia mais baixa configuravel de uma M134 real.
+# Em 33,3 tiros/s, 4 de dano mantem ~133 DPS: proximo da SMG (143 DPS),
+# sem deixar a blindagem e os misseis do Titan apagarem encontros inteiros.
 fire_cooldown = 0.03
-damage = 8
-bullet_speed = 32.0
-spread_deg = 2.5
-knockback_force = 0.3
+damage = 4
+# 60 m/s e o teto balistico seguro do jogo (igual a sniper); o raycast da
+# bala impede tunelamento e comunica a velocidade extrema sem usar 853 m/s.
+bullet_speed = 60.0
+# Rajada sustentada precisa de controle: abre o cone o bastante para punir
+# fogo continuo a longa distancia, mas continua precisa de perto.
+spread_deg = 4.0
+knockback_force = 0.2
 mag_size = -1
 reload_time = 1.6
