@@ -31,13 +31,19 @@ const MINIGUN_PATH := "res://resources/weapons/titan_minigun.tres"
 const RIG_SCENE_PATH := "res://scenes/player/titan_rig.tscn"
 const MISSILE_SCENE_PATH := "res://scenes/player/titan_missile.tscn"
 const STEEL_COL := Color(0.16, 0.3, 0.45)
+# O rotor da M134 chega a 6.000 RPM; 3.600 da uma leitura clara no jogo sem
+# contrariar a cadencia configurada de 2.000 RPM (cada cano dispara alternado).
+const M134_SPIN_RPS: float = 60.0
+const M134_SPIN_ACCEL: float = TAU * 180.0
 
 var health: int = 0
 var player
 var _rig: Node3D
+var _barrel_cluster: Node3D
 var _steel: StandardMaterial3D
 var _steel_base: Color = STEEL_COL
 var _flash_until_ms: int = 0
+var _barrel_spin_speed: float = 0.0
 var _ending: bool = false
 var _restored: bool = false
 var _weapon: WeaponData
@@ -96,10 +102,23 @@ func _physics_process(delta: float) -> void:
 		_missiles_left = missile_clip
 	var right: bool = player.facing_right
 	_rig.rotation.y = 0.0 if right else PI
+	_update_m134_spin(delta)
 	# A linha de fogo cruza o centro dos inimigos normais (capsula de 1,8 m).
 	# Em 1,3 m, a minigun passava por cima deles ao disparar reto.
 	player.muzzle.position = Vector3(2.0 if right else -2.0, 0.9, 0.0)
 	_steel.albedo_color = Color(1.0, 1.0, 1.0) if Time.get_ticks_msec() < _flash_until_ms else _steel_base
+
+
+# O motor eletrico acelera os seis canos antes e durante o disparo; ao soltar,
+# o conjunto perde rotacao gradualmente. Cada cano ocupa uma fase diferente do
+# ciclo Gatling, distribuindo calor e permitindo a alta cadencia.
+func _update_m134_spin(delta: float) -> void:
+	if _barrel_cluster == null:
+		return
+	var trigger_held: bool = Input.is_action_pressed("shoot") or player.touch_fire_held or player.mouse_held
+	var target_speed: float = TAU * M134_SPIN_RPS if trigger_held and not player.is_dead and not player.special_active else 0.0
+	_barrel_spin_speed = move_toward(_barrel_spin_speed, target_speed, M134_SPIN_ACCEL * delta)
+	_barrel_cluster.rotation.x = fposmod(_barrel_cluster.rotation.x + _barrel_spin_speed * delta, TAU)
 
 
 # 0..1: progresso da recarga do pente (1 = pronto). Lido pelo botao da HUD.
@@ -224,9 +243,14 @@ func _restore() -> void:
 	player.titan_changed.emit(false, 0, max_titan_health)
 	player.model.visible = true
 	# O Titan usa uma lista exclusiva de armas; devolve o arsenal original intacto.
-	player.arsenal = _stored_arsenal
-	player.mag = _stored_mag
-	player.ammo = _stored_ammo
+	# `arsenal` e um Array[WeaponData] tipado no Player. Preencher a colecao
+	# existente evita atribuir um Array generico em runtime.
+	player.arsenal.clear()
+	player.arsenal.append_array(_stored_arsenal)
+	player.mag.clear()
+	player.mag.merge(_stored_mag)
+	player.ammo.clear()
+	player.ammo.merge(_stored_ammo)
 	player.current_index = clampi(_prev_index, 0, player.arsenal.size() - 1)
 	player.reloading = false
 	player.clear_fire_aim()
@@ -271,7 +295,8 @@ func _equip_weapon() -> void:
 	_stored_ammo = player.ammo.duplicate()
 	# Nao acrescentar ao inventario normal: enquanto o traje durar, minigun e
 	# misseis sao o unico arsenal possivel, em qualquer metodo de troca.
-	player.arsenal = [_weapon]
+	player.arsenal.clear()
+	player.arsenal.append(_weapon)
 	player.mag.clear()
 	player.ammo.clear()
 	player.mag[_weapon] = _weapon.mag_size
@@ -323,6 +348,7 @@ func _build_rig() -> void:
 			_rig = scene.instantiate() as Node3D
 			_rig.position = Vector3(0.0, 0.9, 0.0)
 			add_child(_rig)
+			_barrel_cluster = _rig.get_node_or_null("M134BarrelCluster") as Node3D
 			for n in _rig.find_children("*", "MeshInstance3D", true, false):
 				var mi := n as MeshInstance3D
 				if mi.is_in_group("titan_flash") and mi.material_override is StandardMaterial3D:
@@ -357,15 +383,29 @@ func _build_rig() -> void:
 	# cabeca e visor
 	_rig_box(Vector3(0.8, 0.5, 0.8), Vector3(0.1, 1.55, 0.0), _steel)
 	_rig_box(Vector3(0.12, 0.14, 0.5), Vector3(0.52, 1.58, 0.0), visor)
-	# metralhadora: ombro, corpo e cano
+	# M134: ombro, corpo e seis canos em torno de um eixo motorizado.
 	_rig_box(Vector3(0.5, 0.6, 0.5), Vector3(0.7, 0.7, 0.0), dark)
 	_rig_box(Vector3(0.9, 0.45, 0.5), Vector3(0.9, 0.4, 0.0), dark)
-	var barrel := CylinderMesh.new()
-	barrel.top_radius = 0.13
-	barrel.bottom_radius = 0.13
-	barrel.height = 1.5
-	var bi := _rig_mesh(barrel, _steel, Vector3(1.3, 0.4, 0.0))
-	bi.rotation = Vector3(0.0, 0.0, PI * 0.5)
+	_build_m134_fallback(dark)
 	# lancador de misseis no ombro de tras
 	var pod_mi := _rig_box(Vector3(0.9, 0.5, 0.7), Vector3(-0.5, 1.35, 0.0), pod)
 	pod_mi.rotation = Vector3(0.0, 0.0, deg_to_rad(20.0))
+
+
+func _build_m134_fallback(barrel_mat: Material) -> void:
+	_barrel_cluster = Node3D.new()
+	_barrel_cluster.name = "M134BarrelCluster"
+	_barrel_cluster.position = Vector3(1.32, 0.4, 0.0)
+	_rig.add_child(_barrel_cluster)
+	var barrel := CylinderMesh.new()
+	barrel.top_radius = 0.07
+	barrel.bottom_radius = 0.07
+	barrel.height = 1.45
+	for i in 6:
+		var angle := TAU * float(i) / 6.0
+		var tube := MeshInstance3D.new()
+		tube.mesh = barrel
+		tube.material_override = barrel_mat
+		tube.position = Vector3(0.0, cos(angle) * 0.19, sin(angle) * 0.19)
+		tube.rotation.z = PI * 0.5
+		_barrel_cluster.add_child(tube)
