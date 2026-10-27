@@ -38,17 +38,23 @@
 [ext_resource type="PackedScene" path="res://scenes/pickups/magnum_pickup.tscn" id="40_magnum"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/sniper_pickup.tscn" id="41_snpick"]
 
-[sub_resource type="Sky" id="Sky_hhgpn"]
-
 [sub_resource type="Environment" id="Environment_4c83q"]
-sky = SubResource("Sky_hhgpn")
-ambient_light_color = Color(0.20728776, 0.3565138, 0.5720576, 1)
-reflected_light_source = 2
+background_mode = 1
+background_color = Color(0.11, 0.06, 0.05, 1)
+ambient_light_source = 2
+ambient_light_color = Color(1, 0.82, 0.7, 1)
+ambient_light_energy = 0.8
 
 [node name="Level10ChainReaction" type="Node3D" unique_id=1501637447]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=449014398]
 environment = SubResource("Environment_4c83q")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1999375790]
+transform = Transform3D(0.8, -0.5, 0.33, 0, 0.55, 0.83, -0.6, -0.66, 0.44, 0, 8, 0)
+light_color = Color(1, 0.92, 0.82, 1)
+light_energy = 1.2
+shadow_enabled = true
 
 [node name="Player" parent="." unique_id=289352302 instance=ExtResource("2_player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
@@ -76,10 +82,10 @@ script = ExtResource("8_warmup")
 transform = Transform3D(47.19704, 0, 0, 0, 4.6505632, 0, 0, 0, 1, 89.813835, -0.31430817, -0.17976686)
 
 [node name="KitPlatform3" parent="." unique_id=1320989939 instance=ExtResource("10_platform")]
-transform = Transform3D(47.19704, 0, 0, 0, 4.6505632, 0, 0, 0, 1, 282.6136, -0.31430817, -0.17976686)
+transform = Transform3D(25.45, 0, 0, 0, 4.6505632, 0, 0, 0, 1, 239.1, -0.31430817, -0.17976686)
 
 [node name="KitPlatform4" parent="." unique_id=1154843506 instance=ExtResource("10_platform")]
-transform = Transform3D(7.993706, 0, 0, 0, 4.6505632, 0, 0, 0, 1, 288.5265, 7.461071, -0.17976686)
+transform = Transform3D(3.375, 0, 0, 0, 4.6505632, 0, 0, 0, 1, 279.25, 7.461071, -0.17976686)
 
 [node name="EnemyGunner" parent="." unique_id=819556750 instance=ExtResource("14_gunner")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.09866, 1.8114004, -0.47418785)
@@ -209,8 +215,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 230.6687, 1.8339691, -0.36034
 [node name="EnemyRamrunner" parent="." unique_id=1080757870 instance=ExtResource("22_k056o")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 232.50671, 1.6706644, 0.021614075)
 
-[node name="EnemyMissileer3" parent="." unique_id=230872135 instance=ExtResource("14_1se4v")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 297.17352, 9.546155, 0.47851563)
+
 
 [node name="EnemySentinel" parent="." unique_id=1168641881 instance=ExtResource("33_sentinel")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 274.27716, 9.785913, 0.47851563)
@@ -228,7 +233,7 @@ shotgun_first_delay = 0.5
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 279.14874, 9.78591, 0.47851563)
 
 [node name="EnemyBrute2" parent="." unique_id=1222449685 instance=ExtResource("31_brute")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 288.89185, 9.904838, 0.47851563)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 283.5, 9.904838, 0.47851563)
 knockback_resist = 0.35
 fan_count = 3
 fan_spread_deg = 12.0
@@ -239,27 +244,19 @@ rage_speed_mul = 1.35
 rage_extra_bullets = 2
 rage_tint = Color(0.85, 0.28, 0.1, 1)
 
-[node name="EnemyTitan3" parent="." unique_id=1118110923 instance=ExtResource("15_ysxgg")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 355.60864, 1.5021882, -0.26545715)
-missile_spawn_x = 0.5
-missile_spawn_y = 1.95
 
-[node name="EnemyTitan4" parent="." unique_id=45657392 instance=ExtResource("15_ysxgg")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 364.12155, 0.6914358, -0.26545715)
-missile_spawn_x = 0.5
-missile_spawn_y = 1.95
 
-[node name="EnemyAK4" parent="." unique_id=1079382053 instance=ExtResource("10_s4x5n")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 350.71085, 1.8594594, -0.22286987)
 
-[node name="EnemyMedic2" parent="." unique_id=168931294 instance=ExtResource("34_medic")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 357.6988, 1.5318999, -0.22286987)
+
+
+
+
 
 [node name="ExitDoor" parent="." unique_id=1424413818 instance=ExtResource("12_door")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 375.28848, 0.83396006, 0.4042511)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 288.1, 0.83396006, 0.4042511)
 
 [node name="KitWall" parent="." unique_id=551828878 instance=ExtResource("1_wall")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 377.15573, 2.8216867, 0.46443176)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 290, 2.8216867, 0.46443176)
 
 [node name="ExplosivePickup" parent="." unique_id=1521360306 instance=ExtResource("28_dynamite")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 243.75534, 1.5, 0)
@@ -270,16 +267,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 253.15363, 1.5, 0)
 [node name="GrenadePickup" parent="." unique_id=1340619963 instance=ExtResource("27_grenade")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.073425, 1.9937382, 0.13931274)
 
-[node name="Hostage2" parent="." unique_id=1795992928 instance=ExtResource("21_4ji8w")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 366.3098, 1.4461614, -0.14916205)
 
-[node name="Barrel8" parent="." unique_id=449803289 instance=ExtResource("29_barrel")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 368.10263, 1.2697855, -0.19124413)
 
-[node name="KitTrapSpikes" parent="." unique_id=1116011047 instance=ExtResource("30_w0e1c")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 310.95984, 0.93963337, 0.005096674)
-collision_layer = 0
-collision_mask = 1048575
+
+
+
 
 [node name="TitanPickup" parent="." unique_id=247902771 instance=ExtResource("31_hhgpn")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 98, 1.5, 0)
@@ -296,8 +288,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 145, 1.5, 0)
 [node name="HealthPickup3" parent="." unique_id=1049627090 instance=ExtResource("36_health")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 214, 1.5, 0)
 
-[node name="HealthPickup4" parent="." unique_id=721223228 instance=ExtResource("36_health")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 340, 1.5, 0)
+
 
 [node name="CheckpointBooth1" parent="." unique_id=1139758281 instance=ExtResource("37_booth")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 150, 0.6494072, 0)
@@ -305,8 +296,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 150, 0.6494072, 0)
 [node name="CheckpointBooth2" parent="." unique_id=480441497 instance=ExtResource("37_booth")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 265, 0.65, 0)
 
-[node name="CheckpointBooth3" parent="." unique_id=1934810720 instance=ExtResource("37_booth")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 335, 0.9, 0)
+
 
 [node name="SmgPickup" parent="." unique_id=1577408241 instance=ExtResource("38_smg")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 1.5, 0)
@@ -321,7 +311,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 185, 1.5, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 220, 1.5, 0)
 
 [node name="AmmoPickup2" parent="." unique_id=1650267591 instance=ExtResource("22_ammo")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 290, 1.5, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 272, 1.5, 0)
 
-[node name="AmmoPickup3" parent="." unique_id=2088580354 instance=ExtResource("22_ammo")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 328, 1.5, 0)
+

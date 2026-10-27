@@ -22,7 +22,7 @@
 [ext_resource type="PackedScene" path="res://scenes/props/barrel.tscn" id="29_barrel"]
 [ext_resource type="Script" uid="uid://dwrvykwbgqp07" path="res://scripts/enemy/heli_dropper.gd" id="40_heli"]
 [ext_resource type="Script" uid="uid://7kmvu3jtwjay" path="res://scripts/game/horde_director.gd" id="41_horde"]
-[ext_resource type="Script" path="res://scripts/enemy/mig_jet.gd" id="42_mig"]
+[ext_resource type="PackedScene" path="res://scenes/enemy/mig_jet.tscn" id="42_mig"]
 
 [sub_resource type="Environment" id="Environment_1"]
 background_mode = 1
@@ -116,9 +116,8 @@ player_bias = 0.1
 other_path = NodePath("../HeliA")
 attack_hover_y = 9.6
 
-[node name="MigJet" type="Node3D" parent="." unique_id=1894300017]
+[node name="MigJet" parent="." unique_id=1894300017 instance=ExtResource("42_mig")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 16, 0)
-script = ExtResource("42_mig")
 
 [node name="HordeDirector" type="Node" parent="." unique_id=2147327214]
 script = ExtResource("41_horde")
@@ -214,7 +213,7 @@ pixel_size = 0.014
 billboard = 1
 no_depth_test = true
 modulate = Color(1, 0.3, 0.3, 1)
-text = "ARENA (x 0-100): 2 helicopteros (HeliA y 11.5 / HeliB y 14) patrulham o campo e cruzam-se; cada um larga inimigos por conta propria (25 na fase 1). Ao morrerem os 25 comeca a FASE FINAL: os helicopteros descem (y 8 / 9.6) e atacam (metralhadora + misseis), largam os 5 finais (2 portadores de caixa ao acaso -> pickup de MISSIL x4). So o missil os derruba (3 acertos cada). MiG (scripts/enemy/mig_jet.gd): estritamente 2 passagens (1 no inicio + 1 a meio da fase 1, sem disparar); quando os 2 helicopteros caem, ronda o ecra e e o ultimo alvo. Filas em scripts/game/horde_director.gd"
+text = "ARENA (x 0-100): 2 helicopteros (HeliA y 11.5 / HeliB y 14) patrulham o campo e cruzam-se; cada um larga inimigos por conta propria (25 na fase 1). Ao morrerem os 25 comeca a FASE FINAL: os helicopteros descem (y 8 / 9.6) e atacam (metralhadora + misseis), largam os 5 finais (2 portadores de caixa ao acaso -> pickup de MISSIL x4). So o missil os derruba (3 acertos cada). MiG (scripts/enemy/mig_jet.gd): estritamente 2 passagens (1 no inicio + 1 a meio da fase 1, sem disparar); quando os 2 helicopteros caem, ronda o campo todo (so passa pelo ecra) e e o ultimo alvo. Filas em scripts/game/horde_director.gd"
 font_size = 40
 
 [node name="Nota_Arsenal" type="Label3D" parent="Guias_Editor" unique_id=1872318966]

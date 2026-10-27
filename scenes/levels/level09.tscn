@@ -34,6 +34,8 @@
 [ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_brute.tscn" id="34_4ibu3"]
 [ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_titan.tscn" id="34_y63rb"]
 [ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_flamethrower.tscn" id="35_y63rb"]
+[ext_resource type="PackedScene" path="res://scenes/kit/traps/kit_trap_spikes.tscn" id="36_stx3l"]
+[ext_resource type="PackedScene" path="res://scenes/kit/traps/kit_trap_flame.tscn" id="37_5kury"]
 [ext_resource type="PackedScene" path="res://scenes/hostage/hostage.tscn" id="40_hostage"]
 
 [sub_resource type="Environment" id="Environment_1"]
@@ -59,7 +61,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 4, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.517071, -3.960032, 0)
 
 [node name="WallRight" parent="." unique_id=832888601 instance=ExtResource("1_wall")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 164.4707, 5.164014, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 200, 5.164014, 0)
 
 [node name="Player" parent="." unique_id=289352301 instance=ExtResource("2_player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 1, 0)
@@ -127,7 +129,7 @@ transform = Transform3D(0.45125726, 0, 0, 0, 10.118294, 0, 0, 0, 1, 144.16125, -
 transform = Transform3D(1, 0, 0, 0, 0.6, 0, 0, 0, 1, 152.36246, -7.65448, 0)
 
 [node name="D_GunnerBlock" parent="." unique_id=1587351113 instance=ExtResource("9_block")]
-transform = Transform3D(4.8493295, 0, 0, 0, 1, 0, 0, 0, 1, 156.67416, 0.6, 0)
+transform = Transform3D(13.25, 0, 0, 0, 1, 0, 0, 0, 1, 173.5, 0.6, 0)
 
 [node name="Zona_A_Rusher" parent="." unique_id=1481422020 instance=ExtResource("15_rusher")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.280224, -6.848524, 0)
@@ -164,7 +166,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 113.03028, -9.727747, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 129.36246, -7.704479, 0)
 
 [node name="Zona_D_Gunner" parent="." unique_id=1270020641 instance=ExtResource("14_gunner")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 149.0761, 2.2, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 160, 2.2, 0)
 chase_speed = 4.0
 sight_range = 12.0
 fire_range = 10.0
@@ -220,10 +222,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 147.36246, -7.704479, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 93.36246, -8.887785, 0)
 
 [node name="Checkpoint_2" parent="." unique_id=1609022973 instance=ExtResource("13_booth")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 138.36246, -8.704479, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 138.36246, -8.819765, 0)
 
 [node name="ExitDoor" parent="." unique_id=1893932891 instance=ExtResource("12_door")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 164.4707, 1.1640139, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 200, 1.1640139, 0)
 
 [node name="Zona_B_Showman" parent="." unique_id=1127530326 instance=ExtResource("31_showman")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 66.59254, -8.319519, 0)
@@ -298,12 +300,27 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 109.06773, -9.820417, 0.30056
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 144.25296, 0.8600161, 1.747055)
 
 [node name="EnemyAK3" parent="." unique_id=348003112 instance=ExtResource("29_ak")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 151.8063, 2.1975892, 1.747055)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 172, 2.1975892, 1.747055)
 
 [node name="EnemyTitan" parent="." unique_id=1048259383 instance=ExtResource("34_y63rb")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 157.53221, 1.8919566, -0.33473587)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 190, 1.8919566, -0.33473587)
 missile_spawn_x = 0.5
 missile_spawn_y = 1.95
 
-[node name="Hostage_C" parent="." instance=ExtResource("40_hostage")]
+[node name="EnemyTitan2" parent="." unique_id=1292369049 instance=ExtResource("34_y63rb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 187.57207, 1.8919566, -0.33473587)
+missile_spawn_x = 0.5
+missile_spawn_y = 1.95
+
+[node name="Hostage_C" parent="." unique_id=1565230595 instance=ExtResource("40_hostage")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 98, -9.8, 0)
+
+[node name="KitTrapSpikes" parent="." unique_id=1973666584 instance=ExtResource("36_stx3l")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 148.45728, 1.5171704, 0)
+collision_layer = 0
+collision_mask = 1048575
+
+[node name="KitTrapFlame" parent="." unique_id=119118011 instance=ExtResource("37_5kury")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 134.32219, -4.4600983, 0)
+collision_layer = 0
+collision_mask = 1048575

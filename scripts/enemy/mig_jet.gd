@@ -4,12 +4,15 @@ extends Node3D
 ## 1) PASSAGENS (queue_flybys, pedido pelo HordeDirector): 1 no inicio e 1 a meio da fase 1
 ##    (estritamente 2 no total). Cruza o ecra de lado a lado a grande velocidade, invulneravel e
 ##    SEM DISPARAR. Entre passagens fica escondido e com o _process desligado (zero custo).
-## 2) COMBATE (start_combat, quando cai o ultimo helicoptero): entra no ecra e RONDA-O de lado a
-##    lado SEM NUNCA SAIR DA VISTA (os limites vem da camera), para o player o poder seguir.
+## 2) COMBATE (start_combat, quando cai o ultimo helicoptero): RONDA O CAMPO TODO (limites do mundo,
+##    world_min_x..world_max_x), NAO o ecra nem o player. Sai da vista, faz os loops nas pontas do
+##    nivel e volta: so e visivel/vulneravel quando cruza o ecra. Antes de entrar aparece uma seta de
+##    aviso na borda. So ataca de passagem (quando a ronda o traz perto do player). Se o ferirem, faz
+##    uma passagem de ataque rasante na volta seguinte (com cooldown), sem nunca o perseguir.
 ##
 ## MOVIMENTO PROPRIO DE JATO: nao ha inversao de velocidade nem "flips". O MiG voa sempre para a
 ## frente a velocidade constante e o nariz aponta sempre para onde vai (_heading). Em voo nivelado
-## sobe/desce inclinando o nariz (pitch suave). Nas pontas do ecra faz MEIO LOOP no plano do ecra:
+## sobe/desce inclinando o nariz (pitch suave). Nas pontas do campo faz MEIO LOOP no plano do ecra:
 ##  - Immelmann (puxa para cima, sai invertido a rolar para voo normal, ganha 2 raios de altura);
 ##  - Split-S (rola e puxa para baixo, perde 2 raios de altura).
 ## Escolhe o que cabe no ecra. Ao atacar, mergulha por cima do player (rajada) ou lanca missil.
@@ -24,12 +27,21 @@ extends Node3D
 ## Vida a 0: cai a arder e explode no chao. Conta para o contador do GameManager (tree_exited).
 ## Mesma interface do heli_dropper.gd (grupo "helicopter" so em combate, corpo na layer 8, take_hit,
 ## take_missile_hit, is_vulnerable, dead), por isso a bala, o missil e o hitscan da sniper do player
-## funcionam sem mexer. Visual feito em codigo (formas primitivas escuras), sem modelos nem texturas.
+## funcionam sem mexer.
+##
+## MODELO SUBSTITUIVEL: o MiG e a cena scenes/enemy/mig_jet.tscn. Para por o modelo final basta trocar os
+## filhos de Tilt/Model (nariz em +X) mantendo estes nos: Tilt (roda com a trajetoria), Tilt/Model (rola
+## sobre o eixo do nariz), Tilt/Muzzle (opcional: de onde saem as rajadas e misseis), HitBody (StaticBody3D
+## + CollisionShape3D: ajustar ao novo tamanho) e, opcionais, MeshInstance3D chamados Beacon (luz de aviso)
+## e Burner (pos-combustao). O clarao de dano e posto em todas as malhas de Tilt/Model. Sem a cena
+## (so o script num Node3D) desenha o jato em codigo, com formas primitivas.
 
 signal flyby_incoming
 signal combat_started
 signal nuke_incoming
 signal crashing(jet: Node)
+## o MiG vai entrar no ecra por este lado (-1 esquerda, 1 direita): a seta de aviso nasce aqui
+signal entering_screen(side: int)
 
 const MODE_HIDDEN := 0
 const MODE_FLYBY := 1
@@ -50,15 +62,20 @@ const NukeMissile = preload("res://scripts/enemy/nuke_missile.gd")
 @export var pass_below_top: float = 2.5
 
 @export_group("Movimento (combate)")
-@export var patrol_speed: float = 13.0
-## raio do meio loop (m). Dura PI * raio / velocidade (~0.8 s)
-@export var turn_radius: float = 3.2
-## distancia (m) da borda do ecra ao nariz/cauda no ponto mais extremo (o jato tem ~10 m)
+## velocidade de ronda (m/s): o campo tem ~100 m, por isso e bem mais rapido que o antigo ronda-ecra
+@export var patrol_speed: float = 24.0
+## raio do meio loop (m). Dura PI * raio / velocidade (~0.5 s)
+@export var turn_radius: float = 4.0
+## distancia (m) da parede do NIVEL (world_min_x / world_max_x) ao nariz/cauda no ponto mais extremo do loop
 @export var edge_margin: float = 5.5
-## altitude de ronda: distancia abaixo do topo do ecra (da folga para o Immelmann)
-@export var cruise_below_top: float = 7.5
+## altitude de ronda alta: distancia abaixo do topo do ecra (sobrevoa alto, bem acima do player)
+@export var cruise_below_top: float = 4.0
+## altitude (y absoluto) das passagens mais baixas (continua acima do player)
+@export var low_pass_alt: float = 9.0
+## chance de cada volta ser rasante (depois de ferido, a volta seguinte e sempre rasante)
+@export var low_pass_chance: float = 0.5
 ## altitude de ataque: acima do player
-@export var dive_above_player: float = 6.5
+@export var dive_above_player: float = 8.0
 ## altitude minima das manobras (nao rasa o chao)
 @export var ground_clear: float = 4.5
 ## folga ao topo do ecra para escolher o Immelmann
@@ -74,32 +91,42 @@ const NukeMissile = preload("res://scripts/enemy/nuke_missile.gd")
 @export var missile_hit_damage: int = 300
 ## multiplicador do dano das outras armas contra o jato
 @export var normal_damage_mult: float = 3.0
-## so ataca com o player a esta distancia (em x) e a voar na direcao dele
+## so ataca com o player a esta distancia (em x) e a voar na direcao dele; a rajada/missil dura
+## ~0.6 s (~15 m a esta velocidade), por isso o ataque comeca entre min e range e acaba por cima dele
 @export var attack_range_x: float = 22.0
-@export var attack_min_dx: float = 6.0
+@export var attack_min_dx: float = 10.0
 ## pausa entre ataques (mais larga que a dos helicopteros: o MiG e mais rapido)
 @export var attack_gap_min: float = 2.8
 @export var attack_gap_max: float = 4.2
 @export var first_attack_delay: float = 3.0
 @export var burst_shots: int = 4
-@export var burst_interval: float = 0.12
+@export var burst_interval: float = 0.1
 ## aviso (luz a piscar) antes da rajada
-@export var burst_warmup: float = 0.5
+@export var burst_warmup: float = 0.3
 @export var bullet_damage: int = 8
 @export var bullet_speed: float = 20.0
 @export var bullet_spread_deg: float = 3.5
 ## chance de o ataque ser um missil (o resto e rajada)
 @export var missile_chance: float = 0.3
-@export var missile_windup: float = 0.8
+@export var missile_windup: float = 0.6
 @export var missile_damage: int = 40
 @export var missile_speed: float = 15.0
 @export var missile_blast_radius: float = 2.2
 ## queda: explosao no chao (NEUTRAL: fere player, inimigos e barris)
 @export var crash_blast_radius: float = 5.0
 @export var crash_blast_damage: int = 70
-## limites do mundo em x durante a queda (paredes do nivel 11 em -5 e 105)
+## limites do mundo em x (paredes do nivel 11 em -5 e 105): a ronda do MiG vai de uma ponta a outra
+## e a queda tambem fica dentro deles
 @export var world_min_x: float = -3.0
 @export var world_max_x: float = 103.0
+
+@export_group("Ronda e aviso")
+## so e visivel, vulneravel e ataca (rajada/missil) dentro do ecra mais esta folga (m)
+@export var screen_margin: float = 3.0
+## a seta de aviso aparece quando faltam menos de X segundos para ele entrar no ecra
+@export var entry_warn_time: float = 1.5
+## depois de ferido faz uma passagem de ataque na volta seguinte; pausa (s) ate poder reagir de novo
+@export var revenge_cooldown: float = 8.0
 
 @export_group("Missil nuclear")
 ## o N-esimo ataque de cada ciclo e nuclear (3 = 1 em cada 3)
@@ -107,12 +134,15 @@ const NukeMissile = preload("res://scripts/enemy/nuke_missile.gd")
 ## maximo de misseis nucleares por combate
 @export var nuke_max: int = 3
 ## aviso (luz a piscar + mensagem) antes de lancar
-@export var nuke_windup: float = 1.4
+@export var nuke_windup: float = 0.9
 ## pausa extra depois do lancamento
 @export var nuke_recovery: float = 2.5
-## so lanca com o player a menos disto (em x)
-@export var nuke_range_x: float = 26.0
-@export var nuke_speed: float = 10.0
+## missil nuclear: larga-se SEMPRE a esta distancia do player (min..range, em x), para ele ter tempo
+## de fugir. O jato continua a voar durante o aviso, por isso conta-se a distancia no lancamento:
+## a aproximar-se (distancia atual menos o que voa no aviso) ou a afastar-se (mais o que voa)
+@export var nuke_range_x: float = 60.0
+@export var nuke_min_dx: float = 35.0
+@export var nuke_speed: float = 36
 ## raio da explosao (m): quase o ecra inteiro; a cobertura tapa
 @export var nuke_radius: float = 20.0
 ## dano no centro (50% na borda)
@@ -124,6 +154,10 @@ const BAR_W := 4.35
 const BAR_H := 0.4
 ## layer propria do corpo (igual ao heli_dropper.gd): so liga em combate
 const HIT_LAYER := 8
+## setas de aviso na borda do ecra (apontam para o lado de onde o MiG vai entrar); var porque
+## PackedVector2Array(...) nao e expressao constante no GDScript
+var _arrow_left := PackedVector2Array([Vector2(-20.0, 0.0), Vector2(16.0, -24.0), Vector2(16.0, 24.0)])
+var _arrow_right := PackedVector2Array([Vector2(20.0, 0.0), Vector2(-16.0, -24.0), Vector2(-16.0, 24.0)])
 
 ## true a partir do primeiro frame da queda
 var dead: bool = false
@@ -152,7 +186,17 @@ var _pass_t: float = 0.0
 var _boomed: bool = false
 # combate
 var _combat_pending: bool = false
+## dentro dos limites do MUNDO (nao do ecra): a partir daqui ja pode fazer o loop na ponta do campo
 var _inside: bool = false
+## dentro do ecra (+ screen_margin): so entao e visivel/vulneravel/ataca
+var _on_screen: bool = false
+## a volta atual e rasante (low_pass_alt) em vez de alta
+var _alt_low: bool = false
+## foi ferido: a proxima passagem e de ataque rasante (e _revenge_cd impede abuso)
+var _revenge: bool = false
+var _revenge_cd: float = 0.0
+## a seta de aviso ja foi mostrada nesta entrada no ecra
+var _entry_warned: bool = false
 var _dir: int = 1
 var _turn_rem: float = 0.0
 var _turn_sign: float = 1.0
@@ -178,6 +222,9 @@ var _trail_t: float = 0.0
 # visual
 var _tilt: Node3D
 var _model: Node3D
+var _muzzle: Node3D
+var _flash_mat: StandardMaterial3D
+var _flash_meshes: Array = []
 var _beacon_mat: StandardMaterial3D
 var _burner_mat: StandardMaterial3D
 var _dark_mat: StandardMaterial3D
@@ -185,18 +232,20 @@ var _hit_body: StaticBody3D
 var _bar_root: Node3D
 var _bar_fill: MeshInstance3D
 var _bar_fill_mat: StandardMaterial3D
+var _warn_layer: CanvasLayer
+var _warn_arrow: Polygon2D
 
 
 func _ready() -> void:
-	# o grupo "helicopter" so entra em combate (_enter_combat): nas passagens a mira magnetica
-	# do missil e o hitscan nao o veem
+	# o grupo "helicopter" so tem o MiG enquanto esta DENTRO DO ECRA em combate (_update_screen_state):
+	# nas passagens e fora da vista a mira magnetica do missil e o hitscan nao o veem
 	hp = max_hp
 	_nukes_left = nuke_max
 	_bullet_scene = load("res://scenes/enemy/enemy_bullet.tscn")
 	_missile_scene = load("res://scenes/enemy/enemy_missile.tscn")
-	_build_visual()
-	_build_hit_body()
+	_setup_visual()
 	_build_bar()
+	_build_warning()
 	_set_hittable(false)
 	visible = false
 	# escondido nao gasta nada: o _process so liga nas passagens e no combate
@@ -224,9 +273,10 @@ func start_combat() -> void:
 		_enter_combat()
 
 
-## true se o tiro normal/sniper do player o fere (so em combate; nas passagens atravessa-o)
+## true se o tiro normal/sniper do player o fere (so em combate e DENTRO DO ECRA; nas passagens e
+## fora da vista atravessa-o)
 func is_vulnerable() -> bool:
-	return _mode == MODE_COMBAT and not dead
+	return _mode == MODE_COMBAT and not dead and _on_screen
 
 
 ## Atalho para o hitscan da sniper (que chama take_damage nos alvos).
@@ -251,8 +301,11 @@ func take_missile_hit() -> void:
 
 func _apply_damage(amount: int, heavy: bool) -> void:
 	hp = maxi(hp - amount, 0)
+	# ferido: a proxima passagem e de ataque (nao o persegue: so antecipa e forca o ataque, com cooldown)
+	if _mode == MODE_COMBAT and _revenge_cd <= 0.0 and _burst_left <= 0 and _windup <= 0.0 and _nuke_windup_t <= 0.0:
+		_revenge = true
 	_flash = 0.12 if heavy else 0.05
-	_dark_mat.albedo_color = Color(0.9, 0.15, 0.1)
+	_set_flash(true)
 	_refresh_bar()
 	# tiro rapido (SMG): som com limite de cadencia para nao saturar
 	if heavy or _sfx_cd <= 0.0:
@@ -395,9 +448,14 @@ func _enter_combat() -> void:
 	_inside = false
 	set_process(true)
 	_update_view_rect()
-	# entra por um dos lados, a voar para dentro do ecra
-	_dir = 1 if randf() < 0.5 else -1
-	global_position = Vector3((_left - pass_margin) if _dir > 0 else (_right + pass_margin), _top - cruise_below_top, 0.0)
+	# nasce na ponta do campo MAIS LONGE do player e voa em direcao a ele (fora do ecra: aparece a seguir)
+	var far_dir: int = 1 if _player_x() < (world_min_x + world_max_x) * 0.5 else -1
+	_dir = -far_dir
+	var spawn_x: float = _turn_x(far_dir)
+	if spawn_x > _left - pass_margin and spawn_x < _right + pass_margin:
+		# o ecra apanha essa ponta (nivel pequeno): entra pela borda do ecra
+		spawn_x = (_left - pass_margin) if _dir > 0 else (_right + pass_margin)
+	global_position = Vector3(spawn_x, _top - cruise_below_top, 0.0)
 	_heading = 0.0 if _dir > 0 else PI
 	_roll = 0.0 if _dir > 0 else PI
 	_speed = patrol_speed
@@ -410,23 +468,31 @@ func _enter_combat() -> void:
 	_nuke_windup_t = 0.0
 	_attacks = 0
 	_nukes_left = nuke_max
+	_alt_low = false
+	_revenge = false
+	_revenge_cd = 0.0
+	_entry_warned = false
 	_atk_timer = first_attack_delay
 	hp = max_hp
-	_bar_root.visible = true
+	_bar_root.visible = false
 	_refresh_bar()
 	_apply_pose()
-	_set_hittable(true)
-	add_to_group("helicopter")
+	# fora do ecra: nao se ve, nao se acerta e a mira magnetica nao o escolhe (ver _update_screen_state)
+	_on_screen = false
+	_set_hittable(false)
+	if is_in_group("helicopter"):
+		remove_from_group("helicopter")
 	visible = true
 	Fx.sfx(get_tree(), "heavy", -4.0, 0.5)
-	Fx.shake(get_tree(), 0.4)
 	combat_started.emit()
 
 
 func _update_combat(delta: float) -> void:
 	var x: float = global_position.x
 	var y: float = global_position.y
-	if not _inside and x > _left + 1.5 and x < _right - 1.5:
+	_revenge_cd = maxf(_revenge_cd - delta, 0.0)
+	# dentro dos limites do MUNDO (nao do ecra): a ronda faz os loops nas pontas do campo
+	if not _inside and x > world_min_x + 1.5 and x < world_max_x - 1.5:
 		_inside = true
 	if _turn_rem > 0.0:
 		# meio loop em curso: roda o nariz a velocidade constante (raio = turn_radius)
@@ -437,14 +503,16 @@ func _update_combat(delta: float) -> void:
 			_dir = -_dir
 			_heading = 0.0 if _dir > 0 else PI
 	else:
-		# o loop ocupa um raio para o lado: comeca-o antes da ponta para o nariz nao sair do ecra
-		var edge_x: float = (_right - edge_margin - turn_radius) if _dir > 0 else (_left + edge_margin + turn_radius)
+		# o loop ocupa um raio para o lado: comeca-o antes da ponta do campo para o nariz nao bater na parede
+		var edge_x: float = _turn_x(_dir)
 		if _inside and (edge_x - x) * float(_dir) <= 0.0:
 			_begin_turn(y)
 		else:
 			# voo nivelado: sobe e desce inclinando o nariz (ronda alto; mergulha ao atacar)
 			var cruise: float = _top - cruise_below_top
 			var target: float = cruise
+			if _alt_low:
+				target = minf(low_pass_alt, cruise - 2.0)
 			if _diving and is_instance_valid(_player):
 				target = clampf(_player.global_position.y + dive_above_player, minf(ground_clear, cruise), cruise)
 			var pitch: float = clampf((target - y) * pitch_gain, -max_pitch, max_pitch)
@@ -456,6 +524,68 @@ func _update_combat(delta: float) -> void:
 	global_position.y = maxf(y + _vy * delta, ground_clear - 2.0)
 	global_position.z = 0.0
 	_update_attack(delta)
+	_update_screen_state()
+	_update_entry_warning()
+
+
+# x onde comeca o meio loop na ponta do campo "dir" (dir > 0: ponta direita). O loop alcanca mais
+# um raio para a frente e o nariz mais edge_margin: o jato fica dentro de world_min_x/world_max_x.
+func _turn_x(dir: int) -> float:
+	if dir > 0:
+		return world_max_x - edge_margin - turn_radius
+	return world_min_x + edge_margin + turn_radius
+
+
+# Visivel/vulneravel/atacavel so quando esta dentro do ecra (+ folga). Fora dele nao ha corpo de
+# colisao nem barra, e sai do grupo "helicopter" (a mira magnetica do missil nao o escolhe).
+func _update_screen_state() -> void:
+	var p: Vector3 = global_position
+	var on: bool = p.x > _left - screen_margin and p.x < _right + screen_margin \
+			and p.y < _top + 2.0 and p.y > _bottom - 4.0
+	if on == _on_screen:
+		return
+	_on_screen = on
+	_set_hittable(on)
+	_bar_root.visible = on
+	if on:
+		add_to_group("helicopter")
+	elif is_in_group("helicopter"):
+		remove_from_group("helicopter")
+
+
+# Seta vermelha na borda do ecra + ronco quando faltam entry_warn_time s para ele entrar.
+func _update_entry_warning() -> void:
+	var warn: bool = false
+	var side: int = 0
+	var x: float = global_position.x
+	if not _on_screen and not dead:
+		if x < _left - screen_margin:
+			side = -1
+		elif x > _right + screen_margin:
+			side = 1
+	if side != 0:
+		# velocidade em direcao ao ecra (positiva quando se aproxima)
+		var closing: float = _vx * float(-side)
+		var dist: float = (_left - screen_margin - x) if side < 0 else (x - _right - screen_margin)
+		warn = closing > 1.0 and dist / closing <= entry_warn_time
+	if not warn:
+		_entry_warned = false
+		_warn_arrow.visible = false
+		return
+	var cam := AimMath.gameplay_camera(get_tree())
+	if cam != null and not cam.is_position_behind(global_position):
+		var vp: Vector2 = cam.get_viewport().get_visible_rect().size
+		var sp: Vector2 = cam.unproject_position(global_position)
+		_warn_arrow.polygon = _arrow_left if side < 0 else _arrow_right
+		_warn_arrow.position = Vector2(30.0 if side < 0 else vp.x - 30.0, clampf(sp.y, 70.0, vp.y - 70.0))
+		_warn_arrow.modulate.a = 0.4 + 0.6 * absf(sin(_t * 16.0))
+		_warn_arrow.visible = true
+	else:
+		_warn_arrow.visible = false
+	if not _entry_warned:
+		_entry_warned = true
+		entering_screen.emit(side)
+		Fx.sfx(get_tree(), "heavy", -6.0, 0.6)
 
 
 # Escolhe Immelmann (para cima) ou Split-S (para baixo) conforme o que cabe no ecra.
@@ -474,6 +604,8 @@ func _begin_turn(y: float) -> void:
 	_turn_sign = (1.0 if up else -1.0) * (1.0 if _dir > 0 else -1.0)
 	_turn_rem = (PI - p) if up else (PI + p)
 	_turn_rem = clampf(_turn_rem, 0.5, TAU)
+	# a volta seguinte: rasante se foi ferido (passagem de ataque), senao ao acaso
+	_alt_low = _revenge or randf() < low_pass_chance
 
 
 # ---------------------------------------------------------------- ataques
@@ -485,6 +617,12 @@ func _update_attack(delta: float) -> void:
 		_diving = false
 		_beacon_mat.emission_energy_multiplier = GLOW_IDLE
 		return
+	# saiu do ecra a meio do aviso/rajada: cancela (nada de disparar a quem nao o ve)
+	if not _on_screen and (_burst_left > 0 or _windup > 0.0):
+		_burst_left = 0
+		_windup = 0.0
+		_diving = false
+		_atk_timer = randf_range(attack_gap_min, attack_gap_max)
 	var glow := false
 	if _nuke_windup_t > 0.0:
 		glow = true
@@ -517,24 +655,33 @@ func _update_attack(delta: float) -> void:
 			_diving = false
 	else:
 		_atk_timer -= delta
-		if _atk_timer <= 0.0 and _inside and _turn_rem <= 0.0:
+		# ferido: a pausa encurta (ate metade do minimo) para fazer a passagem de ataque na volta seguinte
+		var can_attack: bool = _atk_timer <= 0.0 or (_revenge and _atk_timer <= attack_gap_min * 0.5)
+		if can_attack and _inside and _turn_rem <= 0.0:
 			var dx: float = _player.global_position.x - global_position.x
 			var d: float = absf(dx)
-			# so ataca quando vem na direcao do player (o jato passa por cima dele)
-			if dx * float(_dir) > 0.0 and d <= nuke_range_x and d >= attack_min_dx:
-				_attacks += 1
-				if _nukes_left > 0 and nuke_every > 0 and _attacks % nuke_every == 0:
+			var approaching: bool = dx * float(_dir) > 0.0
+			var nuke_turn: bool = _nukes_left > 0 and nuke_every > 0 and (_attacks + 1) % nuke_every == 0
+			if nuke_turn:
+				# distancia a que o missil sai: o jato voa nuke_windup s durante o aviso
+				var d_launch: float = (d - nuke_windup * _speed) if approaching else (d + nuke_windup * _speed)
+				if d_launch >= nuke_min_dx and d_launch <= nuke_range_x:
+					_attacks += 1
 					_nukes_left -= 1
 					_nuke_windup_t = nuke_windup
 					nuke_incoming.emit()
-				elif d > attack_range_x:
-					_attacks -= 1
+			# so ataca de passagem: o jato vem na direcao do player e passa por cima dele
+			elif approaching and _on_screen and d <= attack_range_x and d >= attack_min_dx:
+				_attacks += 1
+				if _revenge:
+					# passagem de ataque pedida pelo dano: sempre rajada, e fica em cooldown
+					_revenge = false
+					_revenge_cd = revenge_cooldown
+					_start_burst()
 				elif randf() < missile_chance:
 					_windup = missile_windup
 				else:
-					_burst_left = burst_shots
-					_warm = burst_warmup
-					_burst_t = 0.0
+					_start_burst()
 	if glow:
 		var rate: float = 0.04 if _nuke_windup_t > 0.0 else 0.02
 		_beacon_mat.emission_energy_multiplier = GLOW_IDLE + 4.0 * absf(sin(Time.get_ticks_msec() * rate))
@@ -542,8 +689,17 @@ func _update_attack(delta: float) -> void:
 		_beacon_mat.emission_energy_multiplier = GLOW_IDLE
 
 
+# Rajada: aviso (luz a piscar) e depois burst_shots tiros.
+func _start_burst() -> void:
+	_burst_left = burst_shots
+	_warm = burst_warmup
+	_burst_t = 0.0
+
+
 # Canhao no nariz, a frente do corpo de colisao.
 func _gun_pos() -> Vector3:
+	if _muzzle != null:
+		return _muzzle.global_position
 	return global_position + Vector3(cos(_heading), sin(_heading), 0.0) * 5.6
 
 
@@ -618,11 +774,13 @@ func _fire_nuke() -> void:
 func _apply_pose() -> void:
 	_tilt.rotation.z = _heading
 	_model.rotation.x = _roll
+	_hit_body.rotation.z = _heading
 
 
 func _update_visual(delta: float) -> void:
 	# o nariz segue exatamente a trajetoria; ao rodar de cabeca para baixo rola para voo normal
 	_tilt.rotation.z = _heading
+	_hit_body.rotation.z = _heading
 	var upright: float = 0.0 if cos(_heading) >= 0.0 else PI
 	_roll = lerp_angle(_roll, upright, clampf(9.0 * delta, 0.0, 1.0))
 	_model.rotation.x = _roll
@@ -635,7 +793,7 @@ func _update_damage_fx(delta: float) -> void:
 	if _flash > 0.0:
 		_flash -= delta
 		if _flash <= 0.0:
-			_dark_mat.albedo_color = DARK_COLOR
+			_set_flash(false)
 	if _mode != MODE_COMBAT or hp >= max_hp:
 		return
 	# danificado: fumo; com 1/3 da vida ou menos, fogo
@@ -658,6 +816,7 @@ func _begin_crash() -> void:
 	_nuke_windup_t = 0.0
 	_set_hittable(false)
 	_bar_root.visible = false
+	_warn_arrow.visible = false
 	_beacon_mat.emission_energy_multiplier = GLOW_IDLE
 	var nose_sign: float = 1.0 if cos(_heading) > 0.0 else -1.0
 	# continua na direcao em que ia e pica de nariz, a rodar
@@ -744,14 +903,34 @@ func _refresh_bar() -> void:
 	_bar_fill_mat.albedo_color = col
 
 
+# Seta de aviso: triangulo vermelho colado a borda do ecra (CanvasLayer), escondido por defeito.
+func _build_warning() -> void:
+	_warn_layer = CanvasLayer.new()
+	_warn_layer.layer = 20
+	add_child(_warn_layer)
+	_warn_arrow = Polygon2D.new()
+	_warn_arrow.polygon = _arrow_left
+	_warn_arrow.color = Color(1.0, 0.18, 0.1)
+	_warn_arrow.visible = false
+	_warn_layer.add_child(_warn_arrow)
+
+
 # ---------------------------------------------------------------- corpo e visual
 func _set_hittable(on: bool) -> void:
 	if _hit_body != null:
 		_hit_body.set_deferred("collision_layer", HIT_LAYER if on else 0)
 
 
-# O corpo vai dentro de _tilt: acompanha a inclinacao nos loops (a barra de vida nao).
+# O corpo e FILHO DIRETO do MiG (nao de _tilt): a bala, o missil e a sniper chamam take_hit no PAI do
+# corpo que acertam (como no heli_dropper.gd); dentro de _tilt o pai nao tinha take_hit e as balas
+# atravessavam-no. A inclinacao acompanha-se a mao (_hit_body.rotation.z = _heading).
 func _build_hit_body() -> void:
+	# na cena o corpo ja la esta (HitBody): so o procura; sem cena cria-o em codigo
+	_hit_body = get_node_or_null("HitBody") as StaticBody3D
+	if _hit_body != null:
+		_hit_body.collision_layer = 0
+		_hit_body.collision_mask = 0
+		return
 	_hit_body = StaticBody3D.new()
 	_hit_body.collision_layer = 0
 	_hit_body.collision_mask = 0
@@ -760,7 +939,50 @@ func _build_hit_body() -> void:
 	bs.size = Vector3(7.4, 1.6, 2.2)
 	cs.shape = bs
 	_hit_body.add_child(cs)
-	_tilt.add_child(_hit_body)
+	add_child(_hit_body)
+
+
+# Visual: usa os nos da cena (Tilt, Tilt/Model, Tilt/Muzzle, Beacon, Burner) para o modelo final poder
+# substitui-los sem tocar no codigo; sem Tilt/Model desenha o jato em codigo (_build_visual).
+func _setup_visual() -> void:
+	_tilt = get_node_or_null("Tilt") as Node3D
+	_model = get_node_or_null("Tilt/Model") as Node3D
+	if _tilt == null or _model == null:
+		_build_visual()
+	else:
+		_beacon_mat = _material_of("Beacon")
+		_burner_mat = _material_of("Burner")
+		_muzzle = get_node_or_null("Tilt/Muzzle") as Node3D
+	# clarao de dano: material sobreposto a todas as malhas do modelo (qualquer modelo serve)
+	_flash_mat = StandardMaterial3D.new()
+	_flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_flash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_flash_mat.albedo_color = Color(1.0, 0.15, 0.1, 0.65)
+	_flash_meshes.clear()
+	for n in _model.find_children("*", "MeshInstance3D", true, false):
+		_flash_meshes.append(n)
+	_build_hit_body()
+
+
+# Material proprio (copia) do MeshInstance3D com este nome, para o script lhe animar a emissao sem
+# mexer no recurso partilhado. Se o modelo nao tiver esse no devolve um material solto: nada pisca.
+func _material_of(node_name: String) -> StandardMaterial3D:
+	var mi := find_child(node_name, true, false) as MeshInstance3D
+	if mi != null:
+		var m := mi.material_override as StandardMaterial3D
+		if m == null:
+			m = mi.get_active_material(0) as StandardMaterial3D
+		if m != null:
+			var own := m.duplicate() as StandardMaterial3D
+			mi.material_override = own
+			return own
+	return StandardMaterial3D.new()
+
+
+func _set_flash(on: bool) -> void:
+	for mi in _flash_meshes:
+		if is_instance_valid(mi):
+			(mi as MeshInstance3D).material_overlay = _flash_mat if on else null
 
 
 func _build_visual() -> void:

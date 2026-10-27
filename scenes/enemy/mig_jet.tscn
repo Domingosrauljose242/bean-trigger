@@ -1,0 +1,131 @@
+[gd_scene format=3 uid="uid://diouafns8npia"]
+
+[ext_resource type="Script" uid="uid://b1fci8bagpiff" path="res://scripts/enemy/mig_jet.gd" id="1_mig"]
+[ext_resource type="PackedScene" uid="uid://ca85ppxgbr6m5" path="res://models/enemy/mig/mikoyan_mig-31_ussr.glb" id="2_ji5w8"]
+
+[sub_resource type="StandardMaterial3D" id="mat_dark"]
+albedo_color = Color(0.05, 0.05, 0.07, 1)
+
+[sub_resource type="BoxMesh" id="mesh_fuselage"]
+size = Vector3(7, 0.9, 0.9)
+
+[sub_resource type="BoxMesh" id="mesh_nose"]
+size = Vector3(1.8, 0.6, 0.6)
+
+[sub_resource type="BoxMesh" id="mesh_tip"]
+size = Vector3(0.9, 0.35, 0.35)
+
+[sub_resource type="StandardMaterial3D" id="mat_glass"]
+albedo_color = Color(0.8, 0.15, 0.1, 1)
+emission_enabled = true
+emission = Color(0.8, 0.15, 0.1, 1)
+emission_energy_multiplier = 0.9
+
+[sub_resource type="BoxMesh" id="mesh_canopy"]
+size = Vector3(1.8, 0.4, 0.5)
+
+[sub_resource type="BoxMesh" id="mesh_intake"]
+size = Vector3(1.6, 0.5, 1.4)
+
+[sub_resource type="BoxMesh" id="mesh_wing"]
+size = Vector3(3.2, 0.12, 5.2)
+
+[sub_resource type="BoxMesh" id="mesh_fin"]
+size = Vector3(1.5, 1.7, 0.12)
+
+[sub_resource type="BoxMesh" id="mesh_stab"]
+size = Vector3(1.6, 0.1, 2.6)
+
+[sub_resource type="StandardMaterial3D" id="mat_burner"]
+albedo_color = Color(1, 0.55, 0.15, 1)
+emission_enabled = true
+emission = Color(1, 0.55, 0.15, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="BoxMesh" id="mesh_burner"]
+size = Vector3(0.8, 0.7, 0.7)
+
+[sub_resource type="StandardMaterial3D" id="mat_beacon"]
+albedo_color = Color(1, 0.25, 0.1, 1)
+emission_enabled = true
+emission = Color(1, 0.25, 0.1, 1)
+emission_energy_multiplier = 0.4
+
+[sub_resource type="SphereMesh" id="mesh_beacon"]
+radius = 0.22
+height = 0.44
+
+[sub_resource type="BoxShape3D" id="shape_hit"]
+size = Vector3(7.4, 1.6, 2.2)
+
+[node name="MigJet" type="Node3D" unique_id=62582711]
+script = ExtResource("1_mig")
+patrol_speed = 32.0
+max_hp = 1800
+
+[node name="Tilt" type="Node3D" parent="." unique_id=1260553307]
+
+[node name="Model" type="Node3D" parent="Tilt" unique_id=474350989]
+visible = false
+
+[node name="Fuselage" type="MeshInstance3D" parent="Tilt/Model" unique_id=120141637]
+material_override = SubResource("mat_dark")
+mesh = SubResource("mesh_fuselage")
+
+[node name="Nose" type="MeshInstance3D" parent="Tilt/Model" unique_id=979954119]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.3, -0.05, 0)
+material_override = SubResource("mat_dark")
+mesh = SubResource("mesh_nose")
+
+[node name="Tip" type="MeshInstance3D" parent="Tilt/Model" unique_id=1677612067]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, -0.05, 0)
+material_override = SubResource("mat_dark")
+mesh = SubResource("mesh_tip")
+
+[node name="Canopy" type="MeshInstance3D" parent="Tilt/Model" unique_id=674588286]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 0.6, 0)
+material_override = SubResource("mat_glass")
+mesh = SubResource("mesh_canopy")
+
+[node name="Intake" type="MeshInstance3D" parent="Tilt/Model" unique_id=114659655]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, -0.55, 0)
+material_override = SubResource("mat_dark")
+mesh = SubResource("mesh_intake")
+
+[node name="Wings" type="MeshInstance3D" parent="Tilt/Model" unique_id=728136154]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, -0.1, 0)
+material_override = SubResource("mat_dark")
+mesh = SubResource("mesh_wing")
+
+[node name="Fin" type="MeshInstance3D" parent="Tilt/Model" unique_id=957107489]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 1.15, 0)
+material_override = SubResource("mat_dark")
+mesh = SubResource("mesh_fin")
+
+[node name="Stabilizers" type="MeshInstance3D" parent="Tilt/Model" unique_id=188908436]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.4, 0, 0)
+material_override = SubResource("mat_dark")
+mesh = SubResource("mesh_stab")
+
+[node name="Burner" type="MeshInstance3D" parent="Tilt/Model" unique_id=1113016000]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.9, 0, 0)
+material_override = SubResource("mat_burner")
+mesh = SubResource("mesh_burner")
+
+[node name="Beacon" type="MeshInstance3D" parent="Tilt/Model" unique_id=1809533655]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.6, 0)
+material_override = SubResource("mat_beacon")
+mesh = SubResource("mesh_beacon")
+
+[node name="Muzzle" type="Marker3D" parent="Tilt" unique_id=2023833036]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.6, 0, 0)
+
+[node name="Sketchfab_Scene" parent="Tilt" unique_id=1936924772 instance=ExtResource("2_ji5w8")]
+transform = Transform3D(0.05, 0, 0, 0, 0.05, 0, 0, 0, 0.05, 0, 0, 0)
+
+[node name="HitBody" type="StaticBody3D" parent="." unique_id=1212496890]
+collision_layer = 0
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="HitBody" unique_id=1393510140]
+shape = SubResource("shape_hit")

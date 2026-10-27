@@ -56,6 +56,8 @@ func _physics_process(delta: float) -> void:
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	if not hit.is_empty():
 		var col = hit.collider
+		if col != null and _hit_jet(col, hit.position):
+			return
 		if col != null and _is_target(col):
 			global_position = hit.position - dir * 0.1
 			_explode()
@@ -74,8 +76,25 @@ func _is_target(body: Node) -> bool:
 	return body.is_in_group("enemy") and body.get("dead") != true
 
 
+# MiG / helicoptero (corpo na layer 8, pai com take_missile_hit): o missil fere-o em vez de so detonar
+# (o corpo e um StaticBody3D e, sem isto, caia em _is_target e explodia sem lhe tirar vida).
+func _hit_jet(col: Node, pos: Vector3) -> bool:
+	var p: Node = col.get_parent()
+	if p == null or not p.has_method("take_missile_hit"):
+		return false
+	exploded = true
+	global_position = pos - dir * 0.1
+	p.take_missile_hit()
+	Fx.explosion(get_tree(), global_position, 1.6)
+	Fx.shake(get_tree(), 0.3)
+	queue_free()
+	return true
+
+
 func _on_body_entered(body: Node3D) -> void:
 	if exploded:
+		return
+	if _hit_jet(body, global_position):
 		return
 	if _is_target(body):
 		_explode()

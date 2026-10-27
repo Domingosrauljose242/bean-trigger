@@ -8,7 +8,7 @@ extends Node
 ##    (fogem de ti com uma caixa e largam um pickup de missil ao morrer);
 ##  - o missil (4 por pickup) e a unica arma que afeta os helicopteros (3 acertos cada).
 ## MiG (opcional, mig_path): estritamente 2 passagens (1 no inicio, 1 a meio da fase 1; so passa, sem disparar);
-## quando cai o ultimo helicoptero entra em combate e ronda o ecra (scripts/enemy/mig_jet.gd).
+## quando cai o ultimo helicoptero entra em combate e ronda o campo todo (scripts/enemy/mig_jet.gd).
 ## O MiG tambem conta para o contador (quota +1) e e o ultimo alvo do nivel.
 ## Os 2 helicopteros contam no contador do GameManager: o nivel so acaba quando os
 ## 25 + 5 inimigos E os 2 helicopteros estiverem destruidos (quota = 32).
@@ -327,7 +327,7 @@ func _on_mig_nuke() -> void:
 
 
 func _on_mig_combat() -> void:
-	_announce("O MIG VOLTA!\nRonda o ecra: segue-o e abate-o")
+	_announce("O MIG VOLTA!\nRonda o campo todo: espera a seta vermelha, ele so passa por cima de ti")
 
 
 func _announce(text: String) -> void:
