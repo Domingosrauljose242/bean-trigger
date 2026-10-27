@@ -7,6 +7,9 @@ extends Node
 ##  - largam os 5 inimigos finais (FINAL_POOL), 2 deles ao acaso sao PORTADORES
 ##    (fogem de ti com uma caixa e largam um pickup de missil ao morrer);
 ##  - o missil (4 por pickup) e a unica arma que afeta os helicopteros (3 acertos cada).
+## MiG (opcional, mig_path): 2 passagens no inicio e 2 a meio da fase 1 (so passa, invulneravel);
+## quando cai o ultimo helicoptero entra em combate e ronda o ecra (scripts/enemy/mig_jet.gd).
+## O MiG tambem conta para o contador (quota +1) e e o ultimo alvo do nivel.
 ## Os 2 helicopteros contam no contador do GameManager: o nivel so acaba quando os
 ## 25 + 5 inimigos E os 2 helicopteros estiverem destruidos (quota = 32).
 ## Liga cada inimigo ao GameManager (contador do HUD, combo e vitoria). Nao altera o GameManager.
@@ -42,6 +45,11 @@ const FINAL_CARRIER_SLOTS: Array = ["rusher", "gunner"]
 
 @export var heli_a_path: NodePath
 @export var heli_b_path: NodePath
+## MiG do nivel (opcional): passagens no inicio e a meio, combate depois dos helicopteros
+@export var mig_path: NodePath
+## atraso (s) ate a primeira passagem do inicio / a primeira da metade da fase 1
+@export var mig_start_delay: float = 2.5
+@export var mig_mid_delay: float = 1.0
 ## SO PARA TESTE: > 0 corta a fase 1 para este numero de inimigos (0 = normal, 25).
 ## Exemplo: 2 -> larga 2 inimigos, depois arranca logo a fase final dos helicopteros.
 @export var test_phase1_count: int = 0
@@ -76,6 +84,9 @@ var _normal_total: int = 0
 var _kills: int = 0
 var _final_started: bool = false
 var _started: bool = false
+var _mig = null
+var _mid_flybys_done: bool = false
+var _mig_combat_started: bool = false
 
 
 func _ready() -> void:
@@ -98,7 +109,16 @@ func _ready() -> void:
 			heli_count += 1
 		_helis.append(h)
 	# 25 normais + 5 finais + helicopteros (a vitoria exige abate-los)
-	_quota = _normal_total + FINAL_POOL.size() + heli_count
+	# o MiG tambem conta: a vitoria exige abate-lo
+	_mig = get_node_or_null(mig_path) if not mig_path.is_empty() else null
+	var mig_count := 0
+	if _mig != null:
+		_mig.connect("flyby_incoming", _on_mig_flyby)
+		_mig.connect("combat_started", _on_mig_combat)
+		mig_count = 1
+	elif not mig_path.is_empty():
+		push_warning("HordeDirector: MiG nao encontrado")
+	_quota = _normal_total + FINAL_POOL.size() + heli_count + mig_count
 	# o GameManager regista no frame 1 (e acha 0 inimigos no grupo): so depois defino a quota
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -111,7 +131,12 @@ func _ready() -> void:
 		for h in _helis:
 			if is_instance_valid(h):
 				h.tree_exited.connect(_gm._on_enemy_died)
+		if _mig != null and is_instance_valid(_mig):
+			_mig.tree_exited.connect(_gm._on_enemy_died)
 	_started = true
+	# as 2 primeiras passagens do MiG, logo no inicio
+	if _mig != null and is_instance_valid(_mig):
+		_mig.queue_flybys(2, mig_start_delay)
 
 
 ## Sorteia a ordem dentro de cada escalao e reparte a sequencia entre os 2 helicopteros.
@@ -196,6 +221,11 @@ func _on_enemy_gone(was_final: bool) -> void:
 	if was_final or _final_started or not is_inside_tree():
 		return
 	_kills += 1
+	# a meio da fase 1: mais 2 passagens do MiG
+	if not _mid_flybys_done and _kills >= ceili(_normal_total * 0.5):
+		_mid_flybys_done = true
+		if _mig != null and is_instance_valid(_mig):
+			_mig.queue_flybys(2, mig_mid_delay)
 	if _kills >= _normal_total:
 		_start_final()
 
@@ -222,6 +252,9 @@ func _start_final() -> void:
 		if is_instance_valid(h) and not bool(h.get("dead")):
 			live.append(i)
 			h.start_attack()
+	# sem helicopteros vivos o MiG entra ja em combate
+	if live.is_empty():
+		_check_mig_trigger()
 	for n in keys.size():
 		if live.is_empty():
 			_drop_direct(keys[n])
@@ -234,8 +267,14 @@ func _start_final() -> void:
 	_announce("OS HELICOPTEROS ATACAM!\nCaca os portadores de caixa: o MISSIL e a unica arma que os derruba")
 
 
-## Um helicoptero caiu com largadas por fazer: passa-as ao outro (ou larga-as diretamente).
+## Um helicoptero caiu: passa as largadas por fazer ao outro e, se foi o ultimo, chama o MiG.
 func _on_heli_crashing(h: Node) -> void:
+	_pass_queue_on(h)
+	_check_mig_trigger()
+
+
+## Um helicoptero caiu com largadas por fazer: passa-as ao outro (ou larga-as diretamente).
+func _pass_queue_on(h: Node) -> void:
 	var i := _helis.find(h)
 	if i < 0 or _queues[i].is_empty():
 		return
@@ -265,6 +304,25 @@ func _drop_direct(key: String) -> void:
 		(e as CharacterBody3D).velocity = Vector3(0.0, -3.0, 0.0)
 	get_tree().current_scene.add_child(e)
 	_on_dropped(e)
+
+
+## Todos os helicopteros abatidos: o MiG acaba a passagem em curso e comeca as rondas de combate.
+func _check_mig_trigger() -> void:
+	if _mig_combat_started or _mig == null or not is_instance_valid(_mig):
+		return
+	for h in _helis:
+		if is_instance_valid(h) and not bool(h.get("dead")):
+			return
+	_mig_combat_started = true
+	_mig.start_combat()
+
+
+func _on_mig_flyby() -> void:
+	_announce("MIG A CAMINHO!\nAbriga-te: ele metralha ao passar")
+
+
+func _on_mig_combat() -> void:
+	_announce("O MIG VOLTA!\nRonda o ecra: segue-o e abate-o")
 
 
 func _announce(text: String) -> void:
