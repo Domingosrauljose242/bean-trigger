@@ -2,10 +2,10 @@ extends Node3D
 # Missil do player (arma "Missil", nivel 11).
 #  - Sai do Muzzle na direcao da mira manual (arrasto, como a sniper) e voa em linha reta.
 #  - Um raycast por tick (do ponto anterior ao novo) detecta o primeiro obstaculo:
-#      * helicoptero (corpo na layer 8, pai com take_missile_hit) -> conta 1 acerto;
+#      * helicoptero (corpo na layer 8, pai com take_missile_hit) -> tira missile_hit_damage de vida;
 #      * inimigo / barril / parede / chao -> explode em area (Explosion.PLAYER: fere
 #        inimigos e barris, nunca o player).
-#  - O tiro normal e a sniper NAO afetam helicopteros: so este missil.
+#  - Balas e sniper tambem ferem helicopteros, mas so na fase de ataque (ver heli_dropper.gd).
 #  - Passado "lifetime" apaga-se sem explodir.
 
 @export var missile_speed: float = 40.0

@@ -184,7 +184,7 @@ rest_time = 1.6
 debug_log = false
 
 [node name="EnemyGrenadier" parent="." unique_id=2018239324 instance=ExtResource("17_grenadier")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 133.41447, 1.8166776, -0.31292725)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 136.55656, 1.8166776, -0.31292725)
 
 [node name="EnemySniper2" parent="." unique_id=240878937 instance=ExtResource("16_sniper")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 192.29906, 1.650548, 0.4315796)
@@ -262,10 +262,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 375.28848, 0.83396006, 0.4042
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 377.15573, 2.8216867, 0.46443176)
 
 [node name="ExplosivePickup" parent="." unique_id=1521360306 instance=ExtResource("28_dynamite")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 243.75534, 5.2885137, 0.9953766)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 243.75534, 1.5, 0)
 
 [node name="AmmoPickup" parent="." unique_id=1477546589 instance=ExtResource("22_ammo")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 253.15363, 6.734404, 0.9953766)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 253.15363, 1.5, 0)
 
 [node name="GrenadePickup" parent="." unique_id=1340619963 instance=ExtResource("27_grenade")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.073425, 1.9937382, 0.13931274)
@@ -282,7 +282,7 @@ collision_layer = 0
 collision_mask = 1048575
 
 [node name="TitanPickup" parent="." unique_id=247902771 instance=ExtResource("31_hhgpn")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.828857, 1.5, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 98, 1.5, 0)
 
 [node name="WallLeft" parent="." unique_id=1860418774 instance=ExtResource("1_wall")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5736732, 4, 0)
@@ -319,3 +319,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 185, 1.5, 0)
 
 [node name="SniperPickup" parent="." unique_id=1426926500 instance=ExtResource("41_snpick")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 220, 1.5, 0)
+
+[node name="AmmoPickup2" parent="." unique_id=1650267591 instance=ExtResource("22_ammo")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 290, 1.5, 0)
+
+[node name="AmmoPickup3" parent="." unique_id=2088580354 instance=ExtResource("22_ammo")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 328, 1.5, 0)

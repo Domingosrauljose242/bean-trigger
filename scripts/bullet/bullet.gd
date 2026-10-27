@@ -12,6 +12,11 @@ var direction: Vector3 = Vector3.RIGHT
 var lifetime: float = 3.0
 var bounces_left: int
 var pierces_left: int
+# helicopteros ja atravessados por esta bala (com pierce nao fere o mesmo duas vezes)
+var _heli_hit: Array = []
+
+# layer do corpo do helicoptero (heli_dropper.gd: HIT_LAYER); o RayCast/Area normal nao o ve
+const HELI_MASK := 8
 
 @onready var ray: RayCast3D = $RayCast3D
 
@@ -40,6 +45,10 @@ func _physics_process(delta: float) -> void:
 
 	ray.target_position = direction.normalized() * (bullet_speed * delta + 0.15)
 	ray.force_raycast_update()
+
+	# helicoptero: fere-o so se estiver em ataque; invulneravel = a bala atravessa-o
+	if _hit_heli(direction.normalized() * (bullet_speed * delta + 0.15)):
+		return
 
 	if ray.is_colliding():
 		var collider = ray.get_collider()
@@ -73,6 +82,29 @@ func _physics_process(delta: float) -> void:
 	lifetime -= delta
 	if lifetime <= 0.0:
 		queue_free()
+
+
+func _hit_heli(reach: Vector3) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(global_position, global_position + reach)
+	q.collision_mask = HELI_MASK
+	q.collide_with_areas = false
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return false
+	var col = hit.collider
+	var heli = (col as Node).get_parent() if col is Node else null
+	if heli == null or _heli_hit.has(heli) or not heli.has_method("take_hit"):
+		return false
+	if not heli.take_hit(damage):
+		return false
+	Fx.spark(get_tree(), hit.position)
+	Fx.sfx(get_tree(), "hit", -10.0)
+	if pierces_left > 0:
+		pierces_left -= 1
+		_heli_hit.append(heli)
+		return false
+	queue_free()
+	return true
 
 
 func _on_body_entered(body: Node3D) -> void:

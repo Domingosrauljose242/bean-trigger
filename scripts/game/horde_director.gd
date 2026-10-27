@@ -25,21 +25,26 @@ const ENEMY_PATHS := {
 	"carrier": "res://scenes/enemy/variants/enemy_carrier.tscn",
 }
 
-## Fila de cada helicoptero na FASE 1, na ordem em que larga (13 + 12 = 25). Edita a vontade.
-const QUEUE_A: Array = [
-	"rusher", "gunner", "rusher", "ak", "grenadier", "gunner", "bomber", "rusher",
-	"detonator", "ak", "sentinel", "gunner", "grenadier",
+## FASE 1: 25 inimigos em 3 escaloes de dificuldade crescente. A ordem e sorteada
+## DENTRO de cada escalao (muda a cada partida) mas os escaloes seguem sempre 1 -> 2 -> 3.
+## A sequencia final e repartida a meias pelos 2 helicopteros (A = posicoes pares, 13; B = impares, 12).
+const TIER_1: Array = ["gunner", "gunner", "gunner", "rusher", "rusher", "rusher", "rusher"]
+const TIER_2: Array = [
+	"ak", "ak", "ak", "grenadier", "grenadier", "bomber", "bomber",
+	"detonator", "detonator", "sentinel", "sentinel",
 ]
-const QUEUE_B: Array = [
-	"gunner", "rusher", "ak", "gunner", "rusher", "bomber", "grenadier", "ak",
-	"rusher", "detonator", "missileer", "gunner",
-]
-## Os 5 inimigos finais. FINAL_CARRIERS deles (ao acaso) sao trocados por portadores.
+const TIER_3: Array = ["missileer", "missileer", "ramrunner", "ramrunner", "brute", "ak", "ak"]
+## Os 5 inimigos finais. Rusher e gunner viram portadores (ver FINAL_CARRIER_SLOTS).
 const FINAL_POOL: Array = ["brute", "ramrunner", "ak", "rusher", "gunner"]
 const FINAL_CARRIERS: int = 2
+## so estes tipos podem virar portador: o brute e o ramrunner aparecem sempre
+const FINAL_CARRIER_SLOTS: Array = ["rusher", "gunner"]
 
 @export var heli_a_path: NodePath
 @export var heli_b_path: NodePath
+## SO PARA TESTE: > 0 corta a fase 1 para este numero de inimigos (0 = normal, 25).
+## Exemplo: 2 -> larga 2 inimigos, depois arranca logo a fase final dos helicopteros.
+@export var test_phase1_count: int = 0
 ## tempo ate cada helicoptero poder largar o primeiro (B entra um pouco depois)
 @export var first_delay_a: float = 5.0
 @export var first_delay_b: float = 8.0
@@ -74,10 +79,10 @@ var _started: bool = false
 
 
 func _ready() -> void:
-	_queues = [QUEUE_A.duplicate(), QUEUE_B.duplicate()]
-	_sizes = [QUEUE_A.size(), QUEUE_B.size()]
+	_queues = _build_queues()
+	_sizes = [_queues[0].size(), _queues[1].size()]
 	_timers = [first_delay_a, first_delay_b]
-	_normal_total = QUEUE_A.size() + QUEUE_B.size()
+	_normal_total = _queues[0].size() + _queues[1].size()
 	# carrega tudo ja (evita soluco ao largar o primeiro de cada tipo)
 	for key in ENEMY_PATHS:
 		_scenes[key] = load(ENEMY_PATHS[key])
@@ -107,6 +112,25 @@ func _ready() -> void:
 			if is_instance_valid(h):
 				h.tree_exited.connect(_gm._on_enemy_died)
 	_started = true
+
+
+## Sorteia a ordem dentro de cada escalao e reparte a sequencia entre os 2 helicopteros.
+func _build_queues() -> Array:
+	var seq: Array = []
+	for tier in [TIER_1, TIER_2, TIER_3]:
+		var t: Array = tier.duplicate()
+		t.shuffle()
+		seq.append_array(t)
+	if test_phase1_count > 0:
+		seq = seq.slice(0, mini(test_phase1_count, seq.size()))
+	var a: Array = []
+	var b: Array = []
+	for i in seq.size():
+		if i % 2 == 0:
+			a.append(seq[i])
+		else:
+			b.append(seq[i])
+	return [a, b]
 
 
 func _process(delta: float) -> void:
@@ -183,9 +207,12 @@ func _start_final() -> void:
 	_final_started = true
 	# 5 finais, 2 ao acaso passam a portadores
 	var keys: Array = FINAL_POOL.duplicate()
-	var idx: Array = range(keys.size())
+	var idx: Array = []
+	for i in keys.size():
+		if keys[i] in FINAL_CARRIER_SLOTS:
+			idx.append(i)
 	idx.shuffle()
-	for n in mini(FINAL_CARRIERS, keys.size()):
+	for n in mini(FINAL_CARRIERS, idx.size()):
 		keys[idx[n]] = "carrier"
 	keys.shuffle()
 	# helicopteros vivos: passam a atacar e repartem as largadas finais

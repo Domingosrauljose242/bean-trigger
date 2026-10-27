@@ -13,14 +13,15 @@
 [ext_resource type="PackedScene" path="res://scenes/kit/structure/kit_cover.tscn" id="11_cover"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/health_pickup.tscn" id="21_health"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/ammo_pickup.tscn" id="22_ammo"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/titan_pickup.tscn" id="22_uq8av"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/shotgun_pickup.tscn" id="23_shotgun"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/smg_pickup.tscn" id="25_smg"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/magnum_pickup.tscn" id="26_magnum"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/grenade_pickup.tscn" id="27_grenade"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/explosive_pickup.tscn" id="28_dynamite"]
 [ext_resource type="PackedScene" path="res://scenes/props/barrel.tscn" id="29_barrel"]
-[ext_resource type="Script" path="res://scripts/enemy/heli_dropper.gd" id="40_heli"]
-[ext_resource type="Script" path="res://scripts/game/horde_director.gd" id="41_horde"]
+[ext_resource type="Script" uid="uid://dwrvykwbgqp07" path="res://scripts/enemy/heli_dropper.gd" id="40_heli"]
+[ext_resource type="Script" uid="uid://7kmvu3jtwjay" path="res://scripts/game/horde_director.gd" id="41_horde"]
 
 [sub_resource type="Environment" id="Environment_1"]
 background_mode = 1
@@ -47,65 +48,63 @@ func _ready() -> void:
 	queue_free()
 "
 
-[node name="Level11TheExecution" type="Node3D"]
+[node name="Level11TheExecution" type="Node3D" unique_id=1778419144]
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=2042155991]
 environment = SubResource("Environment_1")
 
-[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=432708893]
 transform = Transform3D(0.8, -0.5, 0.33, 0, 0.55, 0.83, -0.6, -0.66, 0.44, 0, 8, 0)
 shadow_enabled = true
 
-[node name="Ground" type="StaticBody3D" parent="."]
+[node name="Ground" type="StaticBody3D" parent="." unique_id=1225156074]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, -0.5, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground" unique_id=1264474385]
 shape = SubResource("Ground_shape")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Ground"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Ground" unique_id=1169968725]
 mesh = SubResource("Ground_mesh")
 
-[node name="WallLeft" parent="." instance=ExtResource("1_wall")]
+[node name="WallLeft" parent="." unique_id=528540089 instance=ExtResource("1_wall")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 4, 0)
 
-[node name="WallRight" parent="." instance=ExtResource("1_wall")]
+[node name="WallRight" parent="." unique_id=1217429855 instance=ExtResource("1_wall")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 105, 4, 0)
 
-[node name="Player" parent="." instance=ExtResource("2_player")]
+[node name="Player" parent="." unique_id=124480264 instance=ExtResource("2_player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 1, 0)
+max_health = 2000
 
-[node name="CameraRig" type="Node3D" parent="." node_paths=PackedStringArray("target")]
+[node name="CameraRig" type="Node3D" parent="." unique_id=877180500 node_paths=PackedStringArray("target")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 0, 0)
 script = ExtResource("3_cam")
 target = NodePath("../Player")
 
-[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+[node name="Camera3D" type="Camera3D" parent="CameraRig" unique_id=1959417486]
 transform = Transform3D(1, 0, 0, 0, 0.9962, 0.0872, 0, -0.0872, 0.9962, 0, 2, 10)
 current = true
 
-[node name="TouchControls" parent="." instance=ExtResource("4_touch")]
+[node name="TouchControls" parent="." unique_id=402464690 instance=ExtResource("4_touch")]
 
-[node name="GameManager" parent="." instance=ExtResource("5_gm")]
+[node name="GameManager" parent="." unique_id=1850284180 instance=ExtResource("5_gm")]
 
-[node name="HUD" parent="." instance=ExtResource("6_hud")]
+[node name="HUD" parent="." unique_id=703702253 instance=ExtResource("6_hud")]
 
-[node name="WeaponHUD" parent="." instance=ExtResource("7_whud")]
+[node name="WeaponHUD" parent="." unique_id=1699857813 instance=ExtResource("7_whud")]
 
-[node name="Warmup" type="Node" parent="."]
+[node name="Warmup" type="Node" parent="." unique_id=1169608755]
 script = ExtResource("8_warmup")
 
-[node name="HeliA" type="Node3D" parent="."]
+[node name="HeliA" type="Node3D" parent="." unique_id=1438906996]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 11.5, 0)
 script = ExtResource("40_heli")
-hover_y = 11.5
 patrol_speed = 5.0
 wait_min = 0.6
 wait_max = 2.2
-player_bias = 0.3
-attack_hover_y = 8.0
 other_path = NodePath("../HeliB")
 
-[node name="HeliB" type="Node3D" parent="."]
+[node name="HeliB" type="Node3D" parent="." unique_id=970594382]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80, 14, 0)
 script = ExtResource("40_heli")
 hover_y = 14.0
@@ -113,96 +112,97 @@ patrol_speed = 7.5
 wait_min = 0.3
 wait_max = 1.2
 player_bias = 0.1
-attack_hover_y = 9.6
 other_path = NodePath("../HeliA")
+attack_hover_y = 9.6
 
-[node name="HordeDirector" type="Node" parent="."]
+[node name="HordeDirector" type="Node" parent="." unique_id=2147327214]
 script = ExtResource("41_horde")
 heli_a_path = NodePath("../HeliA")
 heli_b_path = NodePath("../HeliB")
+test_phase1_count = 1
 
-[node name="Cover_1" parent="." instance=ExtResource("11_cover")]
+[node name="Cover_1" parent="." unique_id=417686204 instance=ExtResource("11_cover")]
 transform = Transform3D(1, 0, 0, 0, 0.6, 0, 0, 0, 1, 14, 1.05, 0)
 
-[node name="Cover_2" parent="." instance=ExtResource("11_cover")]
+[node name="Cover_2" parent="." unique_id=233314924 instance=ExtResource("11_cover")]
 transform = Transform3D(1, 0, 0, 0, 0.6, 0, 0, 0, 1, 40, 1.05, 0)
 
-[node name="Cover_3" parent="." instance=ExtResource("11_cover")]
+[node name="Cover_3" parent="." unique_id=1618442840 instance=ExtResource("11_cover")]
 transform = Transform3D(1, 0, 0, 0, 0.6, 0, 0, 0, 1, 60, 1.05, 0)
 
-[node name="Cover_4" parent="." instance=ExtResource("11_cover")]
+[node name="Cover_4" parent="." unique_id=468922248 instance=ExtResource("11_cover")]
 transform = Transform3D(1, 0, 0, 0, 0.6, 0, 0, 0, 1, 86, 1.05, 0)
 
-[node name="L_Block" parent="." instance=ExtResource("9_block")]
+[node name="L_Block" parent="." unique_id=101686017 instance=ExtResource("9_block")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0.6, 0)
 
-[node name="L_PlatA" parent="." instance=ExtResource("10_platform")]
+[node name="L_PlatA" parent="." unique_id=1967704882 instance=ExtResource("10_platform")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 2.9, 0)
 
-[node name="L_PlatB" parent="." instance=ExtResource("10_platform")]
+[node name="L_PlatB" parent="." unique_id=278369612 instance=ExtResource("10_platform")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 2.9, 0)
 
-[node name="R_Block" parent="." instance=ExtResource("9_block")]
+[node name="R_Block" parent="." unique_id=1683119512 instance=ExtResource("9_block")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 78, 0.6, 0)
 
-[node name="R_PlatA" parent="." instance=ExtResource("10_platform")]
+[node name="R_PlatA" parent="." unique_id=420379187 instance=ExtResource("10_platform")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72, 2.9, 0)
 
-[node name="R_PlatB" parent="." instance=ExtResource("10_platform")]
+[node name="R_PlatB" parent="." unique_id=509820930 instance=ExtResource("10_platform")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68, 2.9, 0)
 
-[node name="Barrel_1" parent="." instance=ExtResource("29_barrel")]
+[node name="Barrel_1" parent="." unique_id=1560212579 instance=ExtResource("29_barrel")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0.5, 0)
 
-[node name="Barrel_2" parent="." instance=ExtResource("29_barrel")]
+[node name="Barrel_2" parent="." unique_id=1162111543 instance=ExtResource("29_barrel")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.5, 0.5, 0)
 
-[node name="Barrel_3" parent="." instance=ExtResource("29_barrel")]
+[node name="Barrel_3" parent="." unique_id=1571604902 instance=ExtResource("29_barrel")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.7, 0.5, 0)
 
-[node name="Barrel_4" parent="." instance=ExtResource("29_barrel")]
+[node name="Barrel_4" parent="." unique_id=1194606318 instance=ExtResource("29_barrel")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63.3, 0.5, 0)
 
-[node name="Barrel_5" parent="." instance=ExtResource("29_barrel")]
+[node name="Barrel_5" parent="." unique_id=1071566863 instance=ExtResource("29_barrel")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64.5, 0.5, 0)
 
-[node name="Barrel_6" parent="." instance=ExtResource("29_barrel")]
+[node name="Barrel_6" parent="." unique_id=248630153 instance=ExtResource("29_barrel")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 92, 0.5, 0)
 
-[node name="SMG_Start" parent="." instance=ExtResource("25_smg")]
+[node name="SMG_Start" parent="." unique_id=1282494809 instance=ExtResource("25_smg")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44, 1, 0)
 
-[node name="Shotgun_Start" parent="." instance=ExtResource("23_shotgun")]
+[node name="Shotgun_Start" parent="." unique_id=861816817 instance=ExtResource("23_shotgun")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 1, 0)
 
-[node name="Grenade_Start" parent="." instance=ExtResource("27_grenade")]
+[node name="Grenade_Start" parent="." unique_id=1763918481 instance=ExtResource("27_grenade")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 48, 1, 0)
 
-[node name="Magnum_Start" parent="." instance=ExtResource("26_magnum")]
+[node name="Magnum_Start" parent="." unique_id=1882510174 instance=ExtResource("26_magnum")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 1, 0)
 
-[node name="Dynamite_Start" parent="." instance=ExtResource("28_dynamite")]
+[node name="Dynamite_Start" parent="." unique_id=57437936 instance=ExtResource("28_dynamite")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54, 1, 0)
 
-[node name="Ammo_Start" parent="." instance=ExtResource("22_ammo")]
+[node name="Ammo_Start" parent="." unique_id=331005074 instance=ExtResource("22_ammo")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56, 1, 0)
 
-[node name="Ammo_L" parent="." instance=ExtResource("22_ammo")]
+[node name="Ammo_L" parent="." unique_id=1315860955 instance=ExtResource("22_ammo")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 1, 0)
 
-[node name="Ammo_R" parent="." instance=ExtResource("22_ammo")]
+[node name="Ammo_R" parent="." unique_id=872078309 instance=ExtResource("22_ammo")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 84, 1, 0)
 
-[node name="Health_L" parent="." instance=ExtResource("21_health")]
+[node name="Health_L" parent="." unique_id=311948034 instance=ExtResource("21_health")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 3.8, 0)
 
-[node name="Health_R" parent="." instance=ExtResource("21_health")]
+[node name="Health_R" parent="." unique_id=1046947892 instance=ExtResource("21_health")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 70, 3.8, 0)
 
-[node name="Guias_Editor" type="Node3D" parent="."]
+[node name="Guias_Editor" type="Node3D" parent="." unique_id=2112567209]
 script = SubResource("Guides_script")
 
-[node name="Banner_Arena" type="Label3D" parent="Guias_Editor"]
+[node name="Banner_Arena" type="Label3D" parent="Guias_Editor" unique_id=460603174]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 11, 0)
 pixel_size = 0.014
 billboard = 1
@@ -211,7 +211,7 @@ modulate = Color(1, 0.3, 0.3, 1)
 text = "ARENA (x 0-100): 2 helicopteros (HeliA y 11.5 / HeliB y 14) patrulham o campo e cruzam-se; cada um larga inimigos por conta propria (25 na fase 1). Ao morrerem os 25 comeca a FASE FINAL: os helicopteros descem (y 8 / 9.6) e atacam (metralhadora + misseis), largam os 5 finais (2 portadores de caixa ao acaso -> pickup de MISSIL x4). So o missil os derruba (3 acertos cada). Filas em scripts/game/horde_director.gd"
 font_size = 40
 
-[node name="Nota_Arsenal" type="Label3D" parent="Guias_Editor"]
+[node name="Nota_Arsenal" type="Label3D" parent="Guias_Editor" unique_id=1872318966]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 5, 0)
 pixel_size = 0.012
 billboard = 1
@@ -221,3 +221,6 @@ Plataformas y 3.1: x 26-34 e x 66-74. Barris x 8, 35.5, 36.7, 63.3, 64.5, 92.
 Sem checkpoints: o nivel e curto. Vence ao matar os 25 + 5 finais e abater os 2 helicopteros (contador = 32)."
 font_size = 34
 outline_size = 8
+
+[node name="TitanPickup" parent="." unique_id=1659794123 instance=ExtResource("22_uq8av")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53, 0, 0)

@@ -34,6 +34,7 @@
 [ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_brute.tscn" id="34_4ibu3"]
 [ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_titan.tscn" id="34_y63rb"]
 [ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_flamethrower.tscn" id="35_y63rb"]
+[ext_resource type="PackedScene" path="res://scenes/hostage/hostage.tscn" id="40_hostage"]
 
 [sub_resource type="Environment" id="Environment_1"]
 background_mode = 1
@@ -303,3 +304,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 151.8063, 2.1975892, 1.747055
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 157.53221, 1.8919566, -0.33473587)
 missile_spawn_x = 0.5
 missile_spawn_y = 1.95
+
+[node name="Hostage_C" parent="." instance=ExtResource("40_hostage")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 98, -9.8, 0)

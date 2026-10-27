@@ -1104,6 +1104,21 @@ func _hitscan_scope(origin: Vector3, dir: Vector3, max_range: float, pierces: in
 			Fx.sfx(get_tree(), "hit", -10.0, 0.7)
 			end = r.position
 			break
+		# helicoptero (corpo na layer propria): so e alvo na fase de ataque; antes o tiro atravessa-o
+		var heli: Node = _heli_of(col)
+		if heli != null:
+			if heli.has_method("is_vulnerable") and heli.is_vulnerable():
+				if targets.is_empty():
+					first_pos = r.position
+				targets.append(heli)
+				targets_pos.append(r.position)
+				if left <= 0:
+					end = r.position
+					break
+				left -= 1
+			excl.append(r.rid)
+			p = r.position + dir * 0.05
+			continue
 		if col != null and (col.is_in_group("enemy") or col.is_in_group("explosive")):
 			if targets.is_empty():
 				first_pos = r.position
@@ -1117,6 +1132,15 @@ func _hitscan_scope(origin: Vector3, dir: Vector3, max_range: float, pierces: in
 		end = r.position
 		break
 	return {"end": end, "targets": targets, "targets_pos": targets_pos, "first_pos": first_pos, "points": targets_pos}
+
+
+# Helicoptero dono deste corpo de colisao (o StaticBody3D e filho do heli_dropper), ou null.
+func _heli_of(col) -> Node:
+	if col is Node:
+		var p: Node = (col as Node).get_parent()
+		if p != null and p.is_in_group("helicopter"):
+			return p
+	return null
 
 
 func _spawn_tracer(origin: Vector3, end: Vector3, first_pos: Vector3) -> void:

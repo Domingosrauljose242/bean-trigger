@@ -6,8 +6,9 @@ extends Node3D
 ##
 ## FASE FINAL (start_attack, chamado pelo diretor): desce a altitude de ataque, persegue
 ## o player por cima e dispara — metralhadora na maior parte das vezes, missil de vez em
-## quando (a luz pisca antes). So o missil do player o afeta (take_missile_hit): aguenta
-## max_hits acertos, depois cai a arder e explode no chao com dano em area.
+## quando (a luz pisca antes). Nesta fase tem vida (max_hp) e leva dano de todas as armas
+## do player (take_hit, x normal_damage_mult); o missil (take_missile_hit) e o mais forte.
+## Vida a 0: cai a arder e explode no chao com dano em area. Na fase 1 e invulneravel.
 ## Visual feito em codigo (formas primitivas escuras), sem modelos nem texturas.
 
 signal dropped(enemy: Node)
@@ -39,8 +40,13 @@ signal crashing(heli: Node)
 @export_group("Combate (fase final)")
 ## altitude em ataque (mais baixo que a patrulha: da para os ver e eles ver-te)
 @export var attack_hover_y: float = 8.0
-## acertos de missil ate cair
-@export var max_hits: int = 3
+## vida na fase de ataque (na fase 1 e invulneravel)
+@export var max_hp: int = 900
+## dano de cada missil do player (max_hp / isto = acertos de missil para o derrubar)
+@export var missile_hit_damage: int = 300
+## multiplicador do dano das outras armas (balas, shotgun, sniper) contra o helicoptero
+## (pistola/SMG/pelete = 1 de dano base -> 3 de vida por tiro; sniper 40 -> 120)
+@export var normal_damage_mult: float = 3.0
 ## so ataca com o player a menos disto (em x)
 @export var attack_range_x: float = 24.0
 ## rajada da metralhadora
@@ -68,14 +74,19 @@ signal crashing(heli: Node)
 
 const ROTOR_SPEED := 28.0
 const IDLE_GLOW := 0.4
+## barra de vida: largura/altura do enchimento (m)
+const BAR_W := 4.35
+const BAR_H := 0.4
 const DARK_COLOR := Color(0.05, 0.05, 0.07)
-## layer propria do corpo do helicoptero: balas normais (mask 1) atravessam-no;
-## so o missil do player (raycast em todas as layers) o acerta
+## layer propria do corpo do helicoptero (bitmask 8 = layer 4): o raycast/Area da bala (mask 1)
+## nao o ve, por isso a bala faz uma query propria a esta layer (bullet.gd); o missil e o
+## hitscan da sniper (raycast em todas as layers) acertam-no directamente
 const HIT_LAYER := 8
 
 ## true a partir do primeiro frame da queda (a mira magnetica e o diretor ignoram-no)
 var dead: bool = false
-var hits_left: int = 3
+var hp: int = 900
+var _sfx_cd: float = 0.0
 
 var _player: Node3D
 var _t: float = 0.0
@@ -112,15 +123,15 @@ var _crash_vx: float = 0.0
 var _crash_vy: float = 0.0
 var _spin: float = 0.0
 var _trail_t: float = 0.0
-# barra de vida (so em ataque): fundo + 1 segmento por acerto
+# barra de vida (so em ataque): fundo + barra de enchimento proporcional a vida
 var _bar_root: Node3D
-var _bar_segs: Array[MeshInstance3D] = []
-var _bar_mats: Array[StandardMaterial3D] = []
+var _bar_fill: MeshInstance3D
+var _bar_fill_mat: StandardMaterial3D
 
 
 func _ready() -> void:
 	add_to_group("helicopter")
-	hits_left = max_hits
+	hp = max_hp
 	_hover_now = hover_y
 	_phase = randf() * TAU
 	_target_x = global_position.x
@@ -155,16 +166,42 @@ func start_attack() -> void:
 	_pick_waypoint()
 
 
-## Chamado pelo missil do player. Cada acerto tira 1 de max_hits; o ultimo derruba-o.
+## true se o tiro normal/sniper do player o fere (so na fase de ataque; antes atravessa-o)
+func is_vulnerable() -> bool:
+	return _attacking and not dead
+
+
+## Atalho para o hitscan da sniper (que chama take_damage nos alvos).
+func take_damage(amount: int) -> void:
+	take_hit(amount)
+
+
+## Balas normais, shotgun e sniper do player. So ferem na fase de ataque: devolve true se o
+## tiro foi absorvido (quem dispara gasta a bala); false = invulneravel, o tiro atravessa-o.
+func take_hit(amount: int) -> bool:
+	if dead or not _attacking:
+		return false
+	_apply_damage(maxi(int(round(float(amount) * normal_damage_mult)), 1), false)
+	return true
+
+
+## Chamado pelo missil do player (funciona sempre). Tira missile_hit_damage de vida.
 func take_missile_hit() -> void:
 	if dead:
 		return
-	hits_left -= 1
-	_flash = 0.12
+	_apply_damage(missile_hit_damage, true)
+
+
+func _apply_damage(amount: int, heavy: bool) -> void:
+	hp = maxi(hp - amount, 0)
+	_flash = 0.12 if heavy else 0.05
 	_dark_mat.albedo_color = Color(0.9, 0.15, 0.1)
 	_refresh_bar()
-	Fx.sfx(get_tree(), "hit", -4.0, 0.6)
-	if hits_left <= 0:
+	# tiro rapido (SMG): som com limite de cadencia para nao saturar
+	if heavy or _sfx_cd <= 0.0:
+		_sfx_cd = 0.12
+		Fx.sfx(get_tree(), "hit", -4.0 if heavy else -12.0, 0.6)
+	if hp <= 0:
 		_begin_crash()
 
 
@@ -359,16 +396,17 @@ func _fire_missile() -> void:
 
 # ---------------------------------------------------------------- dano e queda
 func _update_damage_fx(delta: float) -> void:
+	_sfx_cd = maxf(_sfx_cd - delta, 0.0)
 	if _flash > 0.0:
 		_flash -= delta
 		if _flash <= 0.0:
 			_dark_mat.albedo_color = DARK_COLOR
-	if hits_left >= max_hits:
+	if hp >= max_hp:
 		return
-	# danificado: fumo; com 1 acerto a cair, fogo
+	# danificado: fumo; com 1/3 da vida ou menos, fogo
 	_smoke_t -= delta
 	if _smoke_t <= 0.0:
-		var critical: bool = hits_left <= 1
+		var critical: bool = hp * 3 <= max_hp
 		_smoke_t = 0.2 if critical else 0.35
 		var p := global_position + Vector3(randf_range(-1.5, 1.0), randf_range(-0.6, 0.6), 0.0)
 		if critical:
@@ -436,7 +474,7 @@ func _build_bar() -> void:
 	add_child(_bar_root)
 	var bg := MeshInstance3D.new()
 	var bgm := QuadMesh.new()
-	bgm.size = Vector2(1.45 * max_hits + 0.2, 0.62)
+	bgm.size = Vector2(BAR_W + 0.2, 0.62)
 	bg.mesh = bgm
 	var bg_mat := StandardMaterial3D.new()
 	bg_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -444,31 +482,31 @@ func _build_bar() -> void:
 	bg_mat.albedo_color = Color(0.05, 0.05, 0.05)
 	bg.material_override = bg_mat
 	_bar_root.add_child(bg)
-	for i in max_hits:
-		var seg := MeshInstance3D.new()
-		var sm := QuadMesh.new()
-		sm.size = Vector2(1.3, 0.4)
-		seg.mesh = sm
-		seg.position = Vector3((float(i) - float(max_hits - 1) * 0.5) * 1.45, 0.0, 0.01)
-		var mat := StandardMaterial3D.new()
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-		mat.albedo_color = Color(0.2, 0.9, 0.2)
-		seg.material_override = mat
-		_bar_root.add_child(seg)
-		_bar_segs.append(seg)
-		_bar_mats.append(mat)
+	_bar_fill = MeshInstance3D.new()
+	_bar_fill.mesh = QuadMesh.new()
+	_bar_fill_mat = StandardMaterial3D.new()
+	_bar_fill_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_bar_fill_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	_bar_fill_mat.albedo_color = Color(0.2, 0.9, 0.2)
+	_bar_fill.material_override = _bar_fill_mat
+	_bar_fill.position = Vector3(0.0, 0.0, 0.01)
+	_bar_root.add_child(_bar_fill)
+	_refresh_bar()
 
 
 func _refresh_bar() -> void:
+	if _bar_fill == null:
+		return
+	var frac := clampf(float(hp) / float(maxi(max_hp, 1)), 0.0, 1.0)
 	var col := Color(0.2, 0.9, 0.2)
-	if hits_left <= 1:
+	if frac <= 0.34:
 		col = Color(0.9, 0.2, 0.15)
-	elif hits_left <= 2:
+	elif frac <= 0.67:
 		col = Color(0.95, 0.85, 0.2)
-	for i in _bar_segs.size():
-		_bar_segs[i].visible = i < hits_left
-		_bar_mats[i].albedo_color = col
+	# a barra encolhe para a esquerda: muda o tamanho da malha (o billboard ignora a escala do no)
+	(_bar_fill.mesh as QuadMesh).size = Vector2(maxf(BAR_W * frac, 0.001), BAR_H)
+	_bar_fill.position.x = -BAR_W * 0.5 * (1.0 - frac)
+	_bar_fill_mat.albedo_color = col
 
 
 # ---------------------------------------------------------------- visual
