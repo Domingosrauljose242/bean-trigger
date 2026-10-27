@@ -10,5 +10,6 @@ func _ready() -> void:
 
 func _on_body_entered(body: Node3D) -> void:
 	if weapon and body.is_in_group("player"):
-		body.add_weapon(weapon)
-		queue_free()
+		# O Titan nao consome armas normais: elas ficam disponiveis no chao.
+		if body.add_weapon(weapon):
+			queue_free()

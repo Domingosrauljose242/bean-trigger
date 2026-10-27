@@ -5,18 +5,20 @@
 
 [node name="EnemyMedic" unique_id=2005827509 instance=ExtResource("1")]
 script = ExtResource("2")
-flee_speed = 3.2
-calm_speed = 2.0
-sight_range = 11.0
-fire_range = 9.0
-comfort_min = 5.0
-comfort_max = 8.0
-chase_grace = 1.5
+flee_speed = 4.0
+calm_speed = 2.8
+sight_range = 16.0
+fire_range = 14.0
+comfort_min = 6.0
+comfort_max = 10.0
+chase_grace = 2.2
 edge_drop = 2.0
-wander_radius = 1.5
-shots_per_burst = 1
+wander_radius = 3.0
+shots_per_burst = 2
 burst_gap = 0.1
-rest_time = 2.4
+rest_time = 1.7
 tint_color = Color(0.35, 0.9, 0.5, 1)
 heal_drop = null
-max_health = 20
+max_health = 55
+bullet_damage = 10
+bullet_speed = 17.0

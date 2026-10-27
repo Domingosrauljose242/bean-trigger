@@ -536,10 +536,12 @@ func current_weapon() -> WeaponData:
 	return arsenal[current_index]
 
 
-func add_weapon(weapon: WeaponData, equip: bool = true) -> void:
+func add_weapon(weapon: WeaponData, equip: bool = true) -> bool:
 	# Chamado pelos pickups. Pegar uma arma que ja tens reabastece pente e reserva.
-	if weapon == null or weapon.is_unlimited():
-		return
+	# Durante o Titan o inventario normal fica guardado: so as armas do traje
+	# podem estar equipadas. O pickup fica no mapa para ser recolhido depois.
+	if weapon == null or weapon.is_unlimited() or _titan_running():
+		return false
 	var fresh: bool = not arsenal.has(weapon)
 	if fresh:
 		arsenal.append(weapon)
@@ -555,6 +557,7 @@ func add_weapon(weapon: WeaponData, equip: bool = true) -> void:
 		current_index = arsenal.find(weapon)
 		reloading = false
 	_emit_weapon()
+	return true
 
 
 func next_weapon() -> void:

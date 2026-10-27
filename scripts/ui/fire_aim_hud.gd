@@ -6,8 +6,8 @@ extends CanvasLayer
 #   tiro (nao e fisga). A rajada continua enquanto o dedo estiver em cima, e a mira acompanha
 #   o dedo. Preview tracejado ate onde a bala vai (atravessando os inimigos que a arma atravessa).
 # - Voltar o dedo ao ponto de toque (zona morta, 14 px; arma aos 20 px): volta a horizontal/memo.
-# - Mira que fica: a ultima direcao arrastada continua a valer para os toques seguintes durante
-#   o tempo player.fire_aim_memory_time; uma linha curta mostra a direcao memorizada.
+# - Ao largar, a mira volta ao centro: o toque seguinte volta a disparar na horizontal ate haver
+#   novo arrasto. Isto evita que uma direcao antiga fique presa entre rajadas.
 # Sniper (arma com manual_aim = true): SEM gesto novo, mesmo arrasto.
 # - Fica em mira enquanto segura (camera com look_ahead, SEM slow-mo); dispara ao
 #   soltar (sem arrasto vai na horizontal) ou sozinha ao puxar ate ao limite.
@@ -218,6 +218,12 @@ func _release() -> void:
 		# cancelado ou em fogo continuo = nenhum tiro extra ao soltar
 		if not cancelled and not was_limit and not player.special_active:
 			player.request_manual_shot(shot_dir)
+	elif player != null and is_instance_valid(player):
+		# O gesto acabou: a proxima rajada comeca no centro do botao.
+		# Manter esta memoria fazia a mira parecer presa depois de largar o dedo.
+		player.clear_fire_memory()
+	_dir = Vector3.RIGHT
+	_drag = Vector2.ZERO
 	_limit_firing = false
 	_hide_line()
 	_update_preview_visibility(false)

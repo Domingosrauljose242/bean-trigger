@@ -42,6 +42,9 @@ var _ending: bool = false
 var _restored: bool = false
 var _weapon: WeaponData
 var _prev_index: int = 0
+var _stored_arsenal: Array[WeaponData] = []
+var _stored_mag: Dictionary = {}
+var _stored_ammo: Dictionary = {}
 var _old_shape: Shape3D
 var _old_shape_pos: Vector3 = Vector3.ZERO
 var _old_muzzle_pos: Vector3 = Vector3.ZERO
@@ -93,8 +96,9 @@ func _physics_process(delta: float) -> void:
 		_missiles_left = missile_clip
 	var right: bool = player.facing_right
 	_rig.rotation.y = 0.0 if right else PI
-	# a boca do cano segue o lado para onde olha
-	player.muzzle.position = Vector3(2.0 if right else -2.0, 1.3, 0.0)
+	# A linha de fogo cruza o centro dos inimigos normais (capsula de 1,8 m).
+	# Em 1,3 m, a minigun passava por cima deles ao disparar reto.
+	player.muzzle.position = Vector3(2.0 if right else -2.0, 0.9, 0.0)
 	_steel.albedo_color = Color(1.0, 1.0, 1.0) if Time.get_ticks_msec() < _flash_until_ms else _steel_base
 
 
@@ -146,7 +150,9 @@ func fire_missiles(manual: bool, vel: Vector3) -> void:
 	elif player.fire_aim_dir != Vector3.ZERO:
 		dir = player.fire_aim_dir
 	var side: float = signf(dir.x) if dir.x != 0.0 else facing
-	var spawn: Vector3 = player.global_position + Vector3(side * 1.6, 1.4, 0.0)
+	# Mesmo plano de tiro da minigun: um missil reto nao deve passar acima de
+	# alvos normais so porque o modelo do Titan e maior.
+	var spawn: Vector3 = player.global_position + Vector3(side * 1.6, 0.9, 0.0)
 	var n: int = maxi(missile_count, 1)
 	for i in n:
 		var off: float = (float(i) - float(n - 1) * 0.5) * missile_spread_deg
@@ -217,9 +223,10 @@ func _restore() -> void:
 		return
 	player.titan_changed.emit(false, 0, max_titan_health)
 	player.model.visible = true
-	player.arsenal.erase(_weapon)
-	player.mag.erase(_weapon)
-	player.ammo.erase(_weapon)
+	# O Titan usa uma lista exclusiva de armas; devolve o arsenal original intacto.
+	player.arsenal = _stored_arsenal
+	player.mag = _stored_mag
+	player.ammo = _stored_ammo
 	player.current_index = clampi(_prev_index, 0, player.arsenal.size() - 1)
 	player.reloading = false
 	player.clear_fire_aim()
@@ -259,10 +266,17 @@ func _spawn_blast(center: Vector3) -> void:
 
 func _equip_weapon() -> void:
 	_prev_index = player.current_index
-	player.arsenal.append(_weapon)
+	_stored_arsenal = player.arsenal.duplicate()
+	_stored_mag = player.mag.duplicate()
+	_stored_ammo = player.ammo.duplicate()
+	# Nao acrescentar ao inventario normal: enquanto o traje durar, minigun e
+	# misseis sao o unico arsenal possivel, em qualquer metodo de troca.
+	player.arsenal = [_weapon]
+	player.mag.clear()
+	player.ammo.clear()
 	player.mag[_weapon] = _weapon.mag_size
 	player.ammo[_weapon] = _weapon.max_ammo
-	player.current_index = player.arsenal.size() - 1
+	player.current_index = 0
 	player.reloading = false
 	player.sniper_aiming = false
 	player._clear_scope_camera()
