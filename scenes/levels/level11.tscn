@@ -22,7 +22,7 @@
 [ext_resource type="PackedScene" path="res://scenes/props/barrel.tscn" id="29_barrel"]
 [ext_resource type="Script" uid="uid://dwrvykwbgqp07" path="res://scripts/enemy/heli_dropper.gd" id="40_heli"]
 [ext_resource type="Script" uid="uid://7kmvu3jtwjay" path="res://scripts/game/horde_director.gd" id="41_horde"]
-[ext_resource type="PackedScene" path="res://scenes/enemy/mig_jet.tscn" id="42_mig"]
+[ext_resource type="PackedScene" uid="uid://diouafns8npia" path="res://scenes/enemy/mig_jet.tscn" id="42_mig"]
 
 [sub_resource type="Environment" id="Environment_1"]
 background_mode = 1
@@ -75,7 +75,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 105, 4, 0)
 
 [node name="Player" parent="." unique_id=124480264 instance=ExtResource("2_player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 1, 0)
-max_health = 2000
 
 [node name="CameraRig" type="Node3D" parent="." unique_id=877180500 node_paths=PackedStringArray("target")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 0, 0)
