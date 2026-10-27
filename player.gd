@@ -1126,5 +1126,3 @@ func set_move_direction(dir: float) -> void:
 
 func request_jump() -> void:
 	jump_pressed = true
-
-fire_aim_hud.gd

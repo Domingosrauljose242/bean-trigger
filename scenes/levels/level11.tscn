@@ -214,7 +214,7 @@ pixel_size = 0.014
 billboard = 1
 no_depth_test = true
 modulate = Color(1, 0.3, 0.3, 1)
-text = "ARENA (x 0-100): 2 helicopteros (HeliA y 11.5 / HeliB y 14) patrulham o campo e cruzam-se; cada um larga inimigos por conta propria (25 na fase 1). Ao morrerem os 25 comeca a FASE FINAL: os helicopteros descem (y 8 / 9.6) e atacam (metralhadora + misseis), largam os 5 finais (2 portadores de caixa ao acaso -> pickup de MISSIL x4). So o missil os derruba (3 acertos cada). MiG (scripts/enemy/mig_jet.gd): 2 passagens no inicio + 2 a meio da fase 1 (so passa); quando os 2 helicopteros caem, ronda o ecra e e o ultimo alvo. Filas em scripts/game/horde_director.gd"
+text = "ARENA (x 0-100): 2 helicopteros (HeliA y 11.5 / HeliB y 14) patrulham o campo e cruzam-se; cada um larga inimigos por conta propria (25 na fase 1). Ao morrerem os 25 comeca a FASE FINAL: os helicopteros descem (y 8 / 9.6) e atacam (metralhadora + misseis), largam os 5 finais (2 portadores de caixa ao acaso -> pickup de MISSIL x4). So o missil os derruba (3 acertos cada). MiG (scripts/enemy/mig_jet.gd): estritamente 2 passagens (1 no inicio + 1 a meio da fase 1, sem disparar); quando os 2 helicopteros caem, ronda o ecra e e o ultimo alvo. Filas em scripts/game/horde_director.gd"
 font_size = 40
 
 [node name="Nota_Arsenal" type="Label3D" parent="Guias_Editor" unique_id=1872318966]

@@ -7,7 +7,7 @@ extends Node
 ##  - largam os 5 inimigos finais (FINAL_POOL), 2 deles ao acaso sao PORTADORES
 ##    (fogem de ti com uma caixa e largam um pickup de missil ao morrer);
 ##  - o missil (4 por pickup) e a unica arma que afeta os helicopteros (3 acertos cada).
-## MiG (opcional, mig_path): 2 passagens no inicio e 2 a meio da fase 1 (so passa, invulneravel);
+## MiG (opcional, mig_path): estritamente 2 passagens (1 no inicio, 1 a meio da fase 1; so passa, sem disparar);
 ## quando cai o ultimo helicoptero entra em combate e ronda o ecra (scripts/enemy/mig_jet.gd).
 ## O MiG tambem conta para o contador (quota +1) e e o ultimo alvo do nivel.
 ## Os 2 helicopteros contam no contador do GameManager: o nivel so acaba quando os
@@ -115,6 +115,7 @@ func _ready() -> void:
 	if _mig != null:
 		_mig.connect("flyby_incoming", _on_mig_flyby)
 		_mig.connect("combat_started", _on_mig_combat)
+		_mig.connect("nuke_incoming", _on_mig_nuke)
 		mig_count = 1
 	elif not mig_path.is_empty():
 		push_warning("HordeDirector: MiG nao encontrado")
@@ -134,9 +135,9 @@ func _ready() -> void:
 		if _mig != null and is_instance_valid(_mig):
 			_mig.tree_exited.connect(_gm._on_enemy_died)
 	_started = true
-	# as 2 primeiras passagens do MiG, logo no inicio
+	# 1a das 2 passagens do MiG (so 2 no total), logo no inicio
 	if _mig != null and is_instance_valid(_mig):
-		_mig.queue_flybys(2, mig_start_delay)
+		_mig.queue_flybys(1, mig_start_delay)
 
 
 ## Sorteia a ordem dentro de cada escalao e reparte a sequencia entre os 2 helicopteros.
@@ -221,11 +222,11 @@ func _on_enemy_gone(was_final: bool) -> void:
 	if was_final or _final_started or not is_inside_tree():
 		return
 	_kills += 1
-	# a meio da fase 1: mais 2 passagens do MiG
+	# a meio da fase 1: 2a e ultima passagem do MiG
 	if not _mid_flybys_done and _kills >= ceili(_normal_total * 0.5):
 		_mid_flybys_done = true
 		if _mig != null and is_instance_valid(_mig):
-			_mig.queue_flybys(2, mig_mid_delay)
+			_mig.queue_flybys(1, mig_mid_delay)
 	if _kills >= _normal_total:
 		_start_final()
 
@@ -318,7 +319,11 @@ func _check_mig_trigger() -> void:
 
 
 func _on_mig_flyby() -> void:
-	_announce("MIG A CAMINHO!\nAbriga-te: ele metralha ao passar")
+	_announce("MIG A CAMINHO!")
+
+
+func _on_mig_nuke() -> void:
+	_announce("MISSIL NUCLEAR!\nFoge do raio vermelho ou esconde-te atras de uma cobertura")
 
 
 func _on_mig_combat() -> void:

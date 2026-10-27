@@ -1,27 +1,41 @@
 extends Node3D
 ## MiG (nivel 11). Jato de combate que fecha o nivel depois dos helicopteros.
 ##
-## 1) PASSAGENS (queue_flybys, pedido pelo HordeDirector): 2 no inicio e 2 a meio da fase 1.
-##    Cruza o ecra de lado a lado a grande velocidade, invulneravel (so passa), e metralha de
-##    leve quando passa por cima do player. A mensagem de aviso (signal flyby_incoming) da tempo
-##    de te abrigares.
+## 1) PASSAGENS (queue_flybys, pedido pelo HordeDirector): 1 no inicio e 1 a meio da fase 1
+##    (estritamente 2 no total). Cruza o ecra de lado a lado a grande velocidade, invulneravel e
+##    SEM DISPARAR. Entre passagens fica escondido e com o _process desligado (zero custo).
 ## 2) COMBATE (start_combat, quando cai o ultimo helicoptero): entra no ecra e RONDA-O de lado a
-##    lado SEM NUNCA SAIR DA VISTA (os limites vem da camera), para o player o poder seguir e
-##    mirar. Faz uma curva nas pontas, mergulha para atacar (rajada ou missil) com aviso e pausas
-##    largas: e um chefe justo, nao um bullet hell.
+##    lado SEM NUNCA SAIR DA VISTA (os limites vem da camera), para o player o poder seguir.
+##
+## MOVIMENTO PROPRIO DE JATO: nao ha inversao de velocidade nem "flips". O MiG voa sempre para a
+## frente a velocidade constante e o nariz aponta sempre para onde vai (_heading). Em voo nivelado
+## sobe/desce inclinando o nariz (pitch suave). Nas pontas do ecra faz MEIO LOOP no plano do ecra:
+##  - Immelmann (puxa para cima, sai invertido a rolar para voo normal, ganha 2 raios de altura);
+##  - Split-S (rola e puxa para baixo, perde 2 raios de altura).
+## Escolhe o que cabe no ecra. Ao atacar, mergulha por cima do player (rajada) ou lanca missil.
+##
+## ATAQUES (com aviso e pausas largas: chefe justo, nao bullet hell):
+##  - rajada de balas; missil normal (heli-like);
+##  - MISSIL NUCLEAR (nuke_missile.gd), raro: de nuke_every em nuke_every ataques, no maximo nuke_max
+##    vezes. Avisa (signal nuke_incoming), mostra a zona de perigo e e lento: foge do raio ou esconde-te
+##    atras de cobertura.
+##
 ## Vulneravel so em combate: missil (missile_hit_damage) e as outras armas (x normal_damage_mult).
 ## Vida a 0: cai a arder e explode no chao. Conta para o contador do GameManager (tree_exited).
-## Mesma interface do heli_dropper.gd (grupo "helicopter" so em combate, corpo na layer 8, take_hit, take_missile_hit,
-## is_vulnerable, dead), por isso a bala, o missil e o hitscan da sniper do player funcionam sem mexer.
-## Visual feito em codigo (formas primitivas escuras), sem modelos nem texturas.
+## Mesma interface do heli_dropper.gd (grupo "helicopter" so em combate, corpo na layer 8, take_hit,
+## take_missile_hit, is_vulnerable, dead), por isso a bala, o missil e o hitscan da sniper do player
+## funcionam sem mexer. Visual feito em codigo (formas primitivas escuras), sem modelos nem texturas.
 
 signal flyby_incoming
 signal combat_started
+signal nuke_incoming
 signal crashing(jet: Node)
 
 const MODE_HIDDEN := 0
 const MODE_FLYBY := 1
 const MODE_COMBAT := 2
+
+const NukeMissile = preload("res://scripts/enemy/nuke_missile.gd")
 
 @export_group("Passagens")
 ## velocidade da passagem (m/s): atravessa o ecra em ~2 s
@@ -34,28 +48,25 @@ const MODE_COMBAT := 2
 @export var pass_margin: float = 14.0
 ## altitude da passagem: distancia abaixo do topo do ecra
 @export var pass_below_top: float = 2.5
-## metralha so com o player a menos disto (em x)
-@export var strafe_range: float = 12.0
-@export var strafe_interval: float = 0.14
-@export var strafe_damage: int = 6
-@export var strafe_speed: float = 20.0
-@export var strafe_enabled: bool = true
 
-@export_group("Rondas (combate)")
+@export_group("Movimento (combate)")
 @export var patrol_speed: float = 13.0
-@export var accel: float = 20.0
-## distancia (m) a que inverte, medida a partir da borda do ecra (o jato tem ~10 m: nunca sai)
+## raio do meio loop (m). Dura PI * raio / velocidade (~0.8 s)
+@export var turn_radius: float = 3.2
+## distancia (m) da borda do ecra ao nariz/cauda no ponto mais extremo (o jato tem ~10 m)
 @export var edge_margin: float = 5.5
-## abranda ao aproximar-se da ponta
-@export var slow_dist: float = 9.0
-@export var turn_time: float = 0.9
-## altura (m) que sobe a fazer a curva
-@export var turn_arc: float = 2.2
-## altitude de ronda: distancia abaixo do topo do ecra
-@export var cruise_below_top: float = 3.6
+## altitude de ronda: distancia abaixo do topo do ecra (da folga para o Immelmann)
+@export var cruise_below_top: float = 7.5
 ## altitude de ataque: acima do player
 @export var dive_above_player: float = 6.5
-@export var dive_speed: float = 5.0
+## altitude minima das manobras (nao rasa o chao)
+@export var ground_clear: float = 4.5
+## folga ao topo do ecra para escolher o Immelmann
+@export var headroom: float = 1.0
+## inclinacao maxima do nariz em voo nivelado (rad) e rapidez da correcao
+@export var max_pitch: float = 0.6
+@export var pitch_gain: float = 0.3
+@export var pitch_smooth: float = 4.0
 
 @export_group("Combate")
 @export var max_hp: int = 600
@@ -90,6 +101,23 @@ const MODE_COMBAT := 2
 @export var world_min_x: float = -3.0
 @export var world_max_x: float = 103.0
 
+@export_group("Missil nuclear")
+## o N-esimo ataque de cada ciclo e nuclear (3 = 1 em cada 3)
+@export var nuke_every: int = 3
+## maximo de misseis nucleares por combate
+@export var nuke_max: int = 3
+## aviso (luz a piscar + mensagem) antes de lancar
+@export var nuke_windup: float = 1.4
+## pausa extra depois do lancamento
+@export var nuke_recovery: float = 2.5
+## so lanca com o player a menos disto (em x)
+@export var nuke_range_x: float = 26.0
+@export var nuke_speed: float = 10.0
+## raio da explosao (m): quase o ecra inteiro; a cobertura tapa
+@export var nuke_radius: float = 20.0
+## dano no centro (50% na borda)
+@export var nuke_damage: int = 300
+
 const DARK_COLOR := Color(0.05, 0.05, 0.07)
 const GLOW_IDLE := 0.4
 const BAR_W := 4.35
@@ -104,32 +132,35 @@ var hp: int = 600
 var _mode: int = MODE_HIDDEN
 var _player: Node3D
 var _t: float = 0.0
-var _phase: float = 0.0
 # limites visiveis da camera no plano de jogo (z = 0)
 var _left: float = 30.0
 var _right: float = 70.0
 var _top: float = 14.0
 var _bottom: float = -2.0
+# cinematica: o nariz aponta sempre para onde vai
+var _heading: float = 0.0
+var _speed: float = 0.0
+var _roll: float = 0.0
 var _vx: float = 0.0
 var _vy: float = 0.0
-var _face: float = 0.0
 # passagens
 var _flyby_queue: int = 0
-var _gap_t: float = 0.0
-var _warn_t: float = 0.0
+var _scheduled: bool = false
 var _warned: bool = false
 var _pass_dir: int = -1
 var _pass_t: float = 0.0
 var _boomed: bool = false
-var _strafe_cd: float = 0.0
 # combate
 var _combat_pending: bool = false
 var _inside: bool = false
 var _dir: int = 1
-var _turn_t: float = 0.0
-var _alt: float = 12.0
+var _turn_rem: float = 0.0
+var _turn_sign: float = 1.0
 var _diving: bool = false
 var _atk_timer: float = 0.0
+var _attacks: int = 0
+var _nukes_left: int = 0
+var _nuke_windup_t: float = 0.0
 var _burst_left: int = 0
 var _burst_t: float = 0.0
 var _warm: float = 0.0
@@ -160,7 +191,7 @@ func _ready() -> void:
 	# o grupo "helicopter" so entra em combate (_enter_combat): nas passagens a mira magnetica
 	# do missil e o hitscan nao o veem
 	hp = max_hp
-	_phase = randf() * TAU
+	_nukes_left = nuke_max
 	_bullet_scene = load("res://scenes/enemy/enemy_bullet.tscn")
 	_missile_scene = load("res://scenes/enemy/enemy_missile.tscn")
 	_build_visual()
@@ -168,6 +199,8 @@ func _ready() -> void:
 	_build_bar()
 	_set_hittable(false)
 	visible = false
+	# escondido nao gasta nada: o _process so liga nas passagens e no combate
+	set_process(false)
 
 
 # ---------------------------------------------------------------- pedidos do diretor
@@ -176,10 +209,8 @@ func queue_flybys(count: int, delay: float = 2.0) -> void:
 	if dead or _mode == MODE_COMBAT or _combat_pending:
 		return
 	_flyby_queue += count
-	if _mode == MODE_HIDDEN:
-		_gap_t = delay
-		_warned = false
-		_warn_t = 0.0
+	if _mode == MODE_HIDDEN and not _scheduled:
+		_schedule_next(delay)
 
 
 ## Gatilho de combate: cancela passagens por fazer e comeca as rondas (se esta a meio de
@@ -188,7 +219,6 @@ func start_combat() -> void:
 	if dead or _mode == MODE_COMBAT or _combat_pending:
 		return
 	_flyby_queue = 0
-	_warn_t = 0.0
 	_combat_pending = true
 	if _mode == MODE_HIDDEN:
 		_enter_combat()
@@ -238,12 +268,8 @@ func _process(delta: float) -> void:
 	if dead:
 		_crash(delta)
 		return
-	if not is_instance_valid(_player):
-		_player = get_tree().get_first_node_in_group("player") as Node3D
 	_update_view_rect()
-	if _mode == MODE_HIDDEN:
-		_update_hidden(delta)
-	elif _mode == MODE_FLYBY:
+	if _mode == MODE_FLYBY:
 		_update_flyby(delta)
 	else:
 		_update_combat(delta)
@@ -254,6 +280,8 @@ func _process(delta: float) -> void:
 
 # Limites do ecra no plano z = 0, tirados da camera de jogo: o MiG nunca sai da vista nas rondas.
 func _update_view_rect() -> void:
+	if not is_instance_valid(_player):
+		_player = get_tree().get_first_node_in_group("player") as Node3D
 	var cam := AimMath.gameplay_camera(get_tree())
 	if cam == null:
 		if is_instance_valid(_player):
@@ -289,26 +317,26 @@ func _player_x() -> float:
 
 
 # ---------------------------------------------------------------- passagens
-func _update_hidden(delta: float) -> void:
-	visible = false
+# Escondido nao corre _process: a espera entre passagens usa um timer de cena.
+func _schedule_next(delay: float) -> void:
 	if _flyby_queue <= 0:
 		return
-	if _warn_t > 0.0:
-		_warn_t -= delta
-		if _warn_t <= 0.0:
-			_begin_pass()
-		return
-	_gap_t -= delta
-	if _gap_t > 0.0:
+	_scheduled = true
+	get_tree().create_timer(delay).timeout.connect(_on_schedule_timeout)
+
+
+func _on_schedule_timeout() -> void:
+	_scheduled = false
+	if dead or _mode != MODE_HIDDEN or _combat_pending or _flyby_queue <= 0:
 		return
 	if _warned:
 		_begin_pass()
 	else:
 		# primeira da serie: aviso (mensagem + ronco ao longe) antes de entrar
 		_warned = true
-		_warn_t = flyby_warning
 		flyby_incoming.emit()
 		Fx.sfx(get_tree(), "heavy", -10.0, 0.4)
+		_schedule_next(flyby_warning)
 
 
 func _begin_pass() -> void:
@@ -316,13 +344,15 @@ func _begin_pass() -> void:
 	_pass_dir = -_pass_dir
 	_pass_t = 0.0
 	_boomed = false
-	_strafe_cd = 0.0
+	set_process(true)
+	_update_view_rect()
 	global_position = Vector3((_left - pass_margin) if _pass_dir > 0 else (_right + pass_margin), _top - pass_below_top, 0.0)
-	_face = 0.0 if _pass_dir > 0 else PI
-	_model.rotation.y = _face
-	_tilt.rotation.z = 0.0
+	_heading = 0.0 if _pass_dir > 0 else PI
+	_roll = 0.0 if _pass_dir > 0 else PI
+	_speed = flyby_speed
 	_vx = float(_pass_dir) * flyby_speed
 	_vy = 0.0
+	_apply_pose()
 	visible = true
 	Fx.sfx(get_tree(), "heavy", -6.0, 0.5)
 
@@ -338,12 +368,6 @@ func _update_flyby(delta: float) -> void:
 		_boomed = true
 		Fx.shake(get_tree(), 0.35)
 		Fx.sfx(get_tree(), "boom", -8.0, 1.5)
-	# metralhadora leve enquanto sobrevoa o player
-	if strafe_enabled and is_instance_valid(_player) and not bool(_player.get("is_dead")):
-		_strafe_cd -= delta
-		if _strafe_cd <= 0.0 and absf(global_position.x - px) <= strafe_range:
-			_strafe_cd = strafe_interval
-			_fire_strafe()
 	var far_edge: float = _right if _pass_dir > 0 else _left
 	var past: bool = (global_position.x - far_edge) * float(_pass_dir) > pass_margin
 	if past or _pass_t > 6.0:
@@ -354,45 +378,43 @@ func _end_pass() -> void:
 	_mode = MODE_HIDDEN
 	visible = false
 	_flyby_queue = maxi(_flyby_queue - 1, 0)
-	_gap_t = flyby_gap
 	if _flyby_queue <= 0:
 		_warned = false
 	if _combat_pending:
 		_enter_combat()
+		return
+	# desaparece: sem _process ate a proxima passagem ou ao combate
+	set_process(false)
+	_schedule_next(flyby_gap)
 
 
-func _fire_strafe() -> void:
-	var spawn := global_position + Vector3(float(_pass_dir) * 2.5, -1.1, 0.0)
-	var dir: Vector3 = _aim_target(spawn, strafe_speed) - spawn
-	dir.z = 0.0
-	if dir.length() < 0.1:
-		dir = Vector3.DOWN
-	dir = dir.normalized().rotated(Vector3.BACK, deg_to_rad(randf_range(-6.0, 6.0)))
-	_spawn_bullet(spawn, dir, strafe_damage, strafe_speed)
-
-
-# ---------------------------------------------------------------- combate: rondas
+# ---------------------------------------------------------------- combate: voo e manobras
 func _enter_combat() -> void:
 	_combat_pending = false
 	_mode = MODE_COMBAT
 	_inside = false
+	set_process(true)
+	_update_view_rect()
 	# entra por um dos lados, a voar para dentro do ecra
 	_dir = 1 if randf() < 0.5 else -1
-	_alt = _top - cruise_below_top
-	global_position = Vector3((_left - pass_margin) if _dir > 0 else (_right + pass_margin), _alt, 0.0)
-	_face = 0.0 if _dir > 0 else PI
-	_model.rotation.y = _face
-	_tilt.rotation.z = 0.0
+	global_position = Vector3((_left - pass_margin) if _dir > 0 else (_right + pass_margin), _top - cruise_below_top, 0.0)
+	_heading = 0.0 if _dir > 0 else PI
+	_roll = 0.0 if _dir > 0 else PI
+	_speed = patrol_speed
 	_vx = float(_dir) * patrol_speed
 	_vy = 0.0
-	_turn_t = 0.0
+	_turn_rem = 0.0
 	_diving = false
 	_burst_left = 0
 	_windup = 0.0
+	_nuke_windup_t = 0.0
+	_attacks = 0
+	_nukes_left = nuke_max
 	_atk_timer = first_attack_delay
 	hp = max_hp
 	_bar_root.visible = true
 	_refresh_bar()
+	_apply_pose()
 	_set_hittable(true)
 	add_to_group("helicopter")
 	visible = true
@@ -403,53 +425,75 @@ func _enter_combat() -> void:
 
 func _update_combat(delta: float) -> void:
 	var x: float = global_position.x
+	var y: float = global_position.y
 	if not _inside and x > _left + 1.5 and x < _right - 1.5:
 		_inside = true
-	# ponta da ronda: borda do ecra menos a margem (o jato tem ~10 m de comprimento)
-	var edge: float = (_right - edge_margin) if _dir > 0 else (_left + edge_margin)
-	var to_edge: float = (edge - x) * float(_dir)
-	if _inside and _turn_t <= 0.0 and to_edge <= 0.3:
-		_dir = -_dir
-		_turn_t = turn_time
-		edge = (_right - edge_margin) if _dir > 0 else (_left + edge_margin)
-		to_edge = (edge - x) * float(_dir)
-	var k: float = 1.0
-	if _inside:
-		k = clampf(to_edge / maxf(slow_dist, 0.1), 0.35, 1.0)
-	_vx = move_toward(_vx, float(_dir) * patrol_speed * k, accel * delta)
-	x += _vx * delta
-	if _inside:
-		# rede de seguranca se a camera andar mais depressa que o jato
-		x = clampf(x, _left + edge_margin - 1.0, _right - edge_margin + 1.0)
-	global_position.x = x
-	if absf(_vx) > 1.5:
-		_face = 0.0 if _vx > 0.0 else PI
-	# altitude: ronda perto do topo do ecra; mergulha por cima do player ao atacar
-	var cruise: float = _top - cruise_below_top
-	var target: float = cruise
-	if _diving and is_instance_valid(_player):
-		target = clampf(_player.global_position.y + dive_above_player, minf(_bottom + 4.0, cruise), cruise)
-	_alt = move_toward(_alt, target, dive_speed * delta)
-	var arc: float = 0.0
-	if _turn_t > 0.0:
-		_turn_t -= delta
-		arc = sin(PI * clampf(1.0 - _turn_t / maxf(turn_time, 0.1), 0.0, 1.0)) * turn_arc
-	var y: float = _alt + arc + sin(_t * 1.8 + _phase) * 0.2
-	_vy = (y - global_position.y) / maxf(delta, 0.0001)
-	global_position.y = y
+	if _turn_rem > 0.0:
+		# meio loop em curso: roda o nariz a velocidade constante (raio = turn_radius)
+		var step: float = minf(_speed / turn_radius * delta, _turn_rem)
+		_heading += _turn_sign * step
+		_turn_rem -= step
+		if _turn_rem <= 0.0:
+			_dir = -_dir
+			_heading = 0.0 if _dir > 0 else PI
+	else:
+		# o loop ocupa um raio para o lado: comeca-o antes da ponta para o nariz nao sair do ecra
+		var edge_x: float = (_right - edge_margin - turn_radius) if _dir > 0 else (_left + edge_margin + turn_radius)
+		if _inside and (edge_x - x) * float(_dir) <= 0.0:
+			_begin_turn(y)
+		else:
+			# voo nivelado: sobe e desce inclinando o nariz (ronda alto; mergulha ao atacar)
+			var cruise: float = _top - cruise_below_top
+			var target: float = cruise
+			if _diving and is_instance_valid(_player):
+				target = clampf(_player.global_position.y + dive_above_player, minf(ground_clear, cruise), cruise)
+			var pitch: float = clampf((target - y) * pitch_gain, -max_pitch, max_pitch)
+			var want: float = pitch if _dir > 0 else PI - pitch
+			_heading = lerp_angle(_heading, want, clampf(pitch_smooth * delta, 0.0, 1.0))
+	_vx = cos(_heading) * _speed
+	_vy = sin(_heading) * _speed
+	global_position.x = x + _vx * delta
+	global_position.y = maxf(y + _vy * delta, ground_clear - 2.0)
 	global_position.z = 0.0
 	_update_attack(delta)
 
 
+# Escolhe Immelmann (para cima) ou Split-S (para baixo) conforme o que cabe no ecra.
+func _begin_turn(y: float) -> void:
+	var up_ok: bool = y + 2.0 * turn_radius <= _top - headroom
+	var down_ok: bool = y - 2.0 * turn_radius >= maxf(_bottom + 2.0, ground_clear)
+	var up: bool = true
+	if up_ok and down_ok:
+		up = randf() < 0.5
+	elif down_ok:
+		up = false
+	# inclinacao atual do nariz (para o loop acabar exatamente na horizontal)
+	var p: float = _heading if _dir > 0 else (PI - _heading)
+	p = wrapf(p, -PI, PI)
+	# a subir para a direita o nariz roda no sentido anti-horario; para a esquerda, no horario
+	_turn_sign = (1.0 if up else -1.0) * (1.0 if _dir > 0 else -1.0)
+	_turn_rem = (PI - p) if up else (PI + p)
+	_turn_rem = clampf(_turn_rem, 0.5, TAU)
+
+
+# ---------------------------------------------------------------- ataques
 func _update_attack(delta: float) -> void:
 	if not is_instance_valid(_player) or bool(_player.get("is_dead")):
 		_burst_left = 0
 		_windup = 0.0
+		_nuke_windup_t = 0.0
 		_diving = false
 		_beacon_mat.emission_energy_multiplier = GLOW_IDLE
 		return
 	var glow := false
-	if _burst_left > 0:
+	if _nuke_windup_t > 0.0:
+		glow = true
+		_diving = false
+		_nuke_windup_t -= delta
+		if _nuke_windup_t <= 0.0:
+			_fire_nuke()
+			_atk_timer = randf_range(attack_gap_min, attack_gap_max) + nuke_recovery
+	elif _burst_left > 0:
 		glow = true
 		_diving = true
 		if _warm > 0.0:
@@ -473,27 +517,34 @@ func _update_attack(delta: float) -> void:
 			_diving = false
 	else:
 		_atk_timer -= delta
-		if _atk_timer <= 0.0 and _inside:
+		if _atk_timer <= 0.0 and _inside and _turn_rem <= 0.0:
 			var dx: float = _player.global_position.x - global_position.x
 			var d: float = absf(dx)
 			# so ataca quando vem na direcao do player (o jato passa por cima dele)
-			if dx * float(_dir) > 0.0 and d <= attack_range_x and d >= attack_min_dx:
-				if randf() < missile_chance:
+			if dx * float(_dir) > 0.0 and d <= nuke_range_x and d >= attack_min_dx:
+				_attacks += 1
+				if _nukes_left > 0 and nuke_every > 0 and _attacks % nuke_every == 0:
+					_nukes_left -= 1
+					_nuke_windup_t = nuke_windup
+					nuke_incoming.emit()
+				elif d > attack_range_x:
+					_attacks -= 1
+				elif randf() < missile_chance:
 					_windup = missile_windup
 				else:
 					_burst_left = burst_shots
 					_warm = burst_warmup
 					_burst_t = 0.0
 	if glow:
-		_beacon_mat.emission_energy_multiplier = GLOW_IDLE + 4.0 * absf(sin(Time.get_ticks_msec() * 0.02))
+		var rate: float = 0.04 if _nuke_windup_t > 0.0 else 0.02
+		_beacon_mat.emission_energy_multiplier = GLOW_IDLE + 4.0 * absf(sin(Time.get_ticks_msec() * rate))
 	else:
 		_beacon_mat.emission_energy_multiplier = GLOW_IDLE
 
 
-# Canhao por baixo da barriga, a frente do centro: fora do corpo de colisao.
+# Canhao no nariz, a frente do corpo de colisao.
 func _gun_pos() -> Vector3:
-	var nose_sign: float = 1.0 if cos(_face) > 0.0 else -1.0
-	return global_position + Vector3(nose_sign * 2.5, -1.1, 0.0)
+	return global_position + Vector3(cos(_heading), sin(_heading), 0.0) * 5.6
 
 
 # Ponto para onde apontar: centro do player com um pouco de antecipacao horizontal.
@@ -551,13 +602,31 @@ func _fire_missile() -> void:
 	Fx.sfx(get_tree(), "heavy", -8.0, 1.2)
 
 
+# Missil nuclear: lento, em linha reta ate onde o player estava ao lancar.
+func _fire_nuke() -> void:
+	var n := NukeMissile.new()
+	# configurar ANTES do add_child
+	n.missile_speed = nuke_speed
+	n.blast_radius = nuke_radius
+	n.damage = nuke_damage
+	get_tree().current_scene.add_child(n)
+	n.launch(_gun_pos(), _player.global_position)
+
+
 # ---------------------------------------------------------------- visual em voo
+# Poe o modelo na pose (heading + rolamento) sem animar: usado ao entrar em cena.
+func _apply_pose() -> void:
+	_tilt.rotation.z = _heading
+	_model.rotation.x = _roll
+
+
 func _update_visual(delta: float) -> void:
-	_model.rotation.y = lerp_angle(_model.rotation.y, _face, clampf(7.0 * delta, 0.0, 1.0))
-	var nose_sign: float = 1.0 if cos(_face) > 0.0 else -1.0
-	var pitch: float = clampf(atan2(_vy, maxf(absf(_vx), 4.0)), -0.45, 0.45)
-	_tilt.rotation.z = lerpf(_tilt.rotation.z, nose_sign * pitch, clampf(6.0 * delta, 0.0, 1.0))
-	_burner_mat.emission_energy_multiplier = 1.6 + 0.6 * sin(_t * 45.0) + absf(_vx) * 0.04
+	# o nariz segue exatamente a trajetoria; ao rodar de cabeca para baixo rola para voo normal
+	_tilt.rotation.z = _heading
+	var upright: float = 0.0 if cos(_heading) >= 0.0 else PI
+	_roll = lerp_angle(_roll, upright, clampf(9.0 * delta, 0.0, 1.0))
+	_model.rotation.x = _roll
+	_burner_mat.emission_energy_multiplier = 1.6 + 0.6 * sin(_t * 45.0) + _speed * 0.04
 
 
 # ---------------------------------------------------------------- dano e queda
@@ -586,15 +655,16 @@ func _begin_crash() -> void:
 	_diving = false
 	_burst_left = 0
 	_windup = 0.0
+	_nuke_windup_t = 0.0
 	_set_hittable(false)
 	_bar_root.visible = false
 	_beacon_mat.emission_energy_multiplier = GLOW_IDLE
-	var nose_sign: float = 1.0 if cos(_face) > 0.0 else -1.0
+	var nose_sign: float = 1.0 if cos(_heading) > 0.0 else -1.0
 	# continua na direcao em que ia e pica de nariz, a rodar
 	_crash_vx = _vx * 0.9
 	if absf(_crash_vx) < 6.0:
 		_crash_vx = 6.0 * nose_sign
-	_crash_vy = 0.0
+	_crash_vy = _vy * 0.5
 	_spin = -2.2 * nose_sign
 	Fx.sfx(get_tree(), "death", 0.0, 0.5)
 	Fx.shake(get_tree(), 0.5)
@@ -680,6 +750,7 @@ func _set_hittable(on: bool) -> void:
 		_hit_body.set_deferred("collision_layer", HIT_LAYER if on else 0)
 
 
+# O corpo vai dentro de _tilt: acompanha a inclinacao nos loops (a barra de vida nao).
 func _build_hit_body() -> void:
 	_hit_body = StaticBody3D.new()
 	_hit_body.collision_layer = 0
@@ -689,7 +760,7 @@ func _build_hit_body() -> void:
 	bs.size = Vector3(7.4, 1.6, 2.2)
 	cs.shape = bs
 	_hit_body.add_child(cs)
-	add_child(_hit_body)
+	_tilt.add_child(_hit_body)
 
 
 func _build_visual() -> void:
@@ -698,12 +769,12 @@ func _build_visual() -> void:
 	var glass := _mat(Color(0.8, 0.15, 0.1), 0.9)
 	_beacon_mat = _mat(Color(1.0, 0.25, 0.1), GLOW_IDLE)
 	_burner_mat = _mat(Color(1.0, 0.55, 0.15), 2.0)
-	# _tilt inclina no plano do ecra; _model vira a frente (nariz em +x quando rotation.y = 0)
+	# _tilt roda no plano do ecra (nariz = direcao do voo); _model rola sobre o eixo do nariz
 	_tilt = Node3D.new()
 	add_child(_tilt)
 	_model = Node3D.new()
 	_tilt.add_child(_model)
-	# fuselagem, nariz e ponta
+	# fuselagem, nariz e ponta (nariz em +x)
 	_box(_model, Vector3(7.0, 0.9, 0.9), Vector3(0.0, 0.0, 0.0), dark)
 	_box(_model, Vector3(1.8, 0.6, 0.6), Vector3(4.3, -0.05, 0.0), dark)
 	_box(_model, Vector3(0.9, 0.35, 0.35), Vector3(5.5, -0.05, 0.0), dark)
