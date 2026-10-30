@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://c4wneg2lbrca0"]
 
 [ext_resource type="PackedScene" path="res://scenes/kit/structure/kit_wall.tscn" id="1_ovdkn"]
-[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2_5np83"]
+[ext_resource type="PackedScene" uid="uid://d1cxcxelautd0" path="res://scenes/player/player.tscn" id="2_5np83"]
 [ext_resource type="Script" uid="uid://dbjwbfnfirusk" path="res://scripts/player/camera_follow.gd" id="3_6cmih"]
 [ext_resource type="PackedScene" uid="uid://ce18mydem7ehq" path="res://scenes/ui/touch_controls.tscn" id="4_7vll1"]
 [ext_resource type="PackedScene" path="res://scenes/game_manager.tscn" id="5_lgssr"]

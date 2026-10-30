@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://b822cn60vrtxx"]
 
 [ext_resource type="PackedScene" path="res://scenes/kit/structure/kit_wall.tscn" id="1_wall"]
-[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" uid="uid://d1cxcxelautd0" path="res://scenes/player/player.tscn" id="2_player"]
 [ext_resource type="Script" uid="uid://dbjwbfnfirusk" path="res://scripts/player/camera_follow.gd" id="3_cam"]
 [ext_resource type="PackedScene" uid="uid://ce18mydem7ehq" path="res://scenes/ui/touch_controls.tscn" id="4_touch"]
 [ext_resource type="PackedScene" path="res://scenes/game_manager.tscn" id="5_gm"]
@@ -12,7 +12,7 @@
 [ext_resource type="PackedScene" uid="uid://bxu3hl3e5ojka" path="res://scenes/kit/flow/kit_exit_door.tscn" id="10_door"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/health_pickup.tscn" id="13_health"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/ammo_pickup.tscn" id="14_ammo"]
-[ext_resource type="PackedScene" path="res://scenes/kit/traps/kit_trap_launcher.tscn" id="14_xu3m2"]
+[ext_resource type="PackedScene" path="res://scenes/enemy/variants/enemy_titan.tscn" id="14_xu3m2"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/titan_pickup.tscn" id="15_titan"]
 
 [sub_resource type="Environment" id="Environment_1"]
@@ -101,7 +101,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 1, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31, 0, 0)
 
 [node name="TitanPickup" parent="." unique_id=1389412828 instance=ExtResource("15_titan")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 1, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.95266914, 1, 0)
 
-[node name="KitTrapLauncher" parent="." unique_id=1868879776 instance=ExtResource("14_xu3m2")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.707, 2.369, 0)
+[node name="EnemyTitan" parent="." unique_id=771773629 instance=ExtResource("14_xu3m2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.080519, 0.8200178, 12.994629)
+missile_spawn_x = 0.5
+missile_spawn_y = 1.95

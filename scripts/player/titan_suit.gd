@@ -27,13 +27,12 @@ var missile_lifetime: float = 3.0
 var missile_spread_deg: float = 9.0
 var m134_spin_up_time: float = 0.8
 var m134_spin_down_time: float = 0.65
-var m134_heat_per_second: float = 0.18
+var m134_heat_per_second: float = 0.36
 var m134_cool_per_second: float = 0.33
 var m134_overheat_lock_time: float = 2.5
 
 const MissileScript := preload("res://scripts/player/titan_missile.gd")
 const MINIGUN_PATH := "res://resources/weapons/titan_minigun.tres"
-const RIG_SCENE_PATH := "res://scenes/player/titan_rig.tscn"
 const MISSILE_SCENE_PATH := "res://scenes/player/titan_missile.tscn"
 const STEEL_COL := Color(0.16, 0.3, 0.45)
 # O rotor da M134 chega a 6.000 RPM; 3.600 da uma leitura clara no jogo sem
@@ -452,24 +451,8 @@ func _rig_box(size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
 # Mesmo desenho do Titan inimigo, em azul/ciano para se distinguir (olha para +x;
 # roda PI quando o player olha para -x). Pes do rig em y = -0.9 do player.
 func _build_rig() -> void:
-	# Preferencia: modelo da cena titan_rig.tscn (editavel no editor). O desenho em codigo
-	# abaixo e so reserva, caso a cena nao exista.
-	if ResourceLoader.exists(RIG_SCENE_PATH):
-		var scene := load(RIG_SCENE_PATH) as PackedScene
-		if scene != null:
-			_rig = scene.instantiate() as Node3D
-			_rig.position = Vector3(0.0, 0.9, 0.0)
-			add_child(_rig)
-			_barrel_cluster = _rig.get_node_or_null("M134BarrelCluster") as Node3D
-			for n in _rig.find_children("*", "MeshInstance3D", true, false):
-				var mi := n as MeshInstance3D
-				if mi.is_in_group("titan_flash") and mi.material_override is StandardMaterial3D:
-					_steel = mi.material_override
-					_steel_base = _steel.albedo_color
-					break
-			if _steel == null:
-				_steel = StandardMaterial3D.new() # sem peca de flash: o piscar nao afeta nada
-			return
+	# O rig e construido pelo script: assim a ativacao do Titan nao depende de
+	# titan_rig.tscn, que atualmente falha ao carregar no projeto.
 	_rig = Node3D.new()
 	_rig.position = Vector3(0.0, 0.9, 0.0)
 	add_child(_rig)

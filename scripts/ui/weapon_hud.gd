@@ -9,9 +9,20 @@ const MARGIN: float = 16.0
 
 var player: Node = null
 var titan_active: bool = false
+var _heat_fill: StyleBoxFlat
 
 
 func _ready() -> void:
+	# ProgressBar nao possui a propriedade tint_progress. O preenchimento e um
+	# StyleBox, por isso mantemos um para poder trocar a cor sem erros em runtime.
+	_heat_fill = StyleBoxFlat.new()
+	_heat_fill.bg_color = Color(0.25, 0.85, 1.0)
+	_heat_fill.corner_radius_top_left = 4
+	_heat_fill.corner_radius_top_right = 4
+	_heat_fill.corner_radius_bottom_left = 4
+	_heat_fill.corner_radius_bottom_right = 4
+	special_bar.add_theme_stylebox_override("fill", _heat_fill)
+
 	# TouchScreenButton e Node2D (sem ancoras): posicionamos pelo tamanho real do ecra.
 	get_viewport().size_changed.connect(_layout)
 	_layout()
@@ -48,7 +59,7 @@ func _on_titan_changed(active: bool, _current: int, _max_hp: int) -> void:
 		special_bar.max_value = 1.0
 		special_bar.value = 0.0
 	else:
-		special_bar.tint_progress = Color(1, 1, 1)
+		_set_heat_color(Color(1, 1, 1))
 
 
 func _process(_delta: float) -> void:
@@ -61,14 +72,19 @@ func _process(_delta: float) -> void:
 	special_bar.max_value = 1.0
 	special_bar.value = heat
 	if suit.minigun_overheated():
-		special_bar.tint_progress = Color(1.0, 0.16, 0.08)
+		_set_heat_color(Color(1.0, 0.16, 0.08))
 		heat_label.text = "SOBREAQUECIDA"
 	elif heat >= 0.65:
-		special_bar.tint_progress = Color(1.0, 0.55, 0.08)
+		_set_heat_color(Color(1.0, 0.55, 0.08))
 		heat_label.text = "CALOR"
 	else:
-		special_bar.tint_progress = Color(0.25, 0.85, 1.0)
+		_set_heat_color(Color(0.25, 0.85, 1.0))
 		heat_label.text = "CALOR"
+
+
+func _set_heat_color(color: Color) -> void:
+	if _heat_fill != null:
+		_heat_fill.bg_color = color
 
 
 func _on_special_changed(current: int, max_value: int) -> void:

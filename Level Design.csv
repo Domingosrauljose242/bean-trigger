@@ -1,0 +1,13 @@
+Level Design;;;;;;;
+Niveis;Cenario;Conceito;Itens;Inimigos;Boss;;
+Level 01;Celeiro Abondonado;Primeiro contacto;;6;nenhum;;
+Level 02;Floresta;O encontro;;10;Brute;;
+Level 03;Fabrica Abondonada;Explosão;;13;Detonator/Bomber;;
+Level 04;Entrada da Base;Invasão;;13;Warden;;
+Level05;Base inimiga;Invasão Parte 2;;14;AK;;
+Level06;Base inimiga Parte 2;Destruição da Base;;9;Missil;;
+Level07;Plataformas Altas;Ataque inimigo;;15;Sniper;;
+Level08;Fabrica de Materiais;;;20;Bunker;;
+Level09;Saida da Fabrica / Esgoto;;;22;Titan;;
+Level10;Território Inimigo;;;25;Doble Titan;;
+Level 11;Cidade;End;;35;MiG;;

@@ -16,7 +16,7 @@ extends Resource
 # Tempo que os canos levam a parar depois de largar o gatilho.
 @export var m134_spin_down_time: float = 0.65
 # Calor ganho por segundo durante a rajada (1.0 = sobreaquecida).
-@export var m134_heat_per_second: float = 0.18
+@export var m134_heat_per_second: float = 0.36
 # Calor perdido por segundo enquanto nao dispara.
 @export var m134_cool_per_second: float = 0.33
 # Bloqueio minimo depois de atingir o limite; a arma so volta ao esfriar.
