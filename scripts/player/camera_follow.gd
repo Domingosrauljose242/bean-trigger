@@ -3,8 +3,10 @@ extends Node3D
 # Para ajustar o zoom: camera_distance (menor = mais perto).
 
 @export var target: Node3D
-@export var camera_height: float = 1.8
+@export var camera_height: float = 0.8
 @export var camera_distance: float = 7.0
+# FOV vertical. Menor = lente mais "longa": figura maior no ecra e perspetiva mais plana (menos esticada).
+@export var fov: float = 55.0
 @export var follow_speed: float = 6.0
 # deslocamento maximo do tremor (m) e velocidade com que ele some (por segundo)
 @export var shake_max_offset: float = 0.4
@@ -25,6 +27,10 @@ var _smooth_dist: float = 0.0
 
 func _ready() -> void:
 	add_to_group("camera_rig")
+	for c in get_children():
+		if c is Camera3D:
+			(c as Camera3D).fov = fov
+			break
 	if target == null:
 		target = get_tree().get_first_node_in_group("player") as Node3D
 	base_position = _desired_position() if target else global_position
