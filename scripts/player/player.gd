@@ -2,7 +2,7 @@ extends CharacterBody3D
 
 signal health_changed(current: int, max: int)
 signal special_changed(current: int, max: int)
-# Munição em dois niveis: mag (pente, o que dispara) e ammo (reserva, com limite
+# MuniÃ§Ã£o em dois niveis: mag (pente, o que dispara) e ammo (reserva, com limite
 # max_ammo). mag/reserva -1 = ilimitada (pistola padrao, sem recarga).
 signal weapon_changed(weapon: WeaponData, mag: int, reserve: int, reloading: bool)
 signal died
@@ -52,6 +52,11 @@ signal titan_changed(active: bool, current: int, max_hp: int)
 @export_group("Armas")
 # Se ficar vazio, carrega res://resources/weapons/pistol.tres.
 @export var default_weapon: WeaponData
+# Pistola padrao em duas maos: cada disparo sai das duas pistolas (duas balas).
+# So vale para a pistola padrao; as outras armas mantem-se como estao.
+@export var dual_pistols: bool = true
+# Afastamento (m) de cada bala em relacao ao Muzzle, perpendicular a mira. 0 = as duas balas saem da mesma posicao e direcao.
+@export var dual_pistol_spacing: float = 0.0
 # So para testes: armas que o player ja comeca a ter, com municao cheia.
 @export var starting_extra_weapons: Array[WeaponData] = []
 
@@ -118,6 +123,8 @@ var dying: bool = false
 
 var jumps_done: int = 0
 var fire_timer: float = 0.0
+# Instante (ms) do ultimo tiro: o animator usa-o para a pose de tiro (tambem com teclado/rato).
+var last_shot_ms: int = -100000
 var melee_cd: float = 0.0
 
 # Arsenal: o indice 0 e sempre a pistola padrao (ilimitada, nunca sai).
@@ -195,6 +202,10 @@ func _ready() -> void:
 	var fire_hud = preload("res://scripts/ui/fire_aim_hud.gd").new()
 	fire_hud.name = "FireAimHUD"
 	add_child(fire_hud)
+	var dual_visual = preload("res://scripts/player/dual_pistols.gd").new()
+	dual_visual.name = "DualPistols"
+	dual_visual.player = self
+	add_child(dual_visual)
 	current_health = max_health
 	chances_left = max_chances
 	last_safe_pos = global_position
@@ -461,6 +472,7 @@ func _physics_process(delta: float) -> void:
 			if not special_active and not reloading and fire_timer <= 0.0:
 				if _consume_shot(weapon_now):
 					fire_timer = weapon_now.fire_cooldown
+					last_shot_ms = now_ms
 					_fire_manual_weapon(weapon_now, manual_shot_dir)
 			manual_shot_dir = Vector3.ZERO
 		# Consome o edge para o modo rajada nao disparar ao trocar de arma.
@@ -490,6 +502,7 @@ func _physics_process(delta: float) -> void:
 		if titan == null and wants_fire and not special_active and not reloading and fire_timer <= 0.0:
 			if _consume_shot(current_weapon()):
 				fire_timer = current_weapon().fire_cooldown
+				last_shot_ms = now_ms
 				fire_touch_shot = true
 				_fire_current_weapon()
 	# Largar o J/LMB limpa a mira de cursor (a memoria de 1,5 s continua, como no toque).
@@ -500,7 +513,10 @@ func _physics_process(delta: float) -> void:
 	velocity.x = move_direction * speed
 	velocity.z = (locked_z - position.z) * 10.0
 
-	if move_direction > 0:
+	# A mirar (arrasto/cursor), o personagem fica virado para a mira: corre de frente ou de costas e dispara.
+	if fire_aim_dir.x != 0.0:
+		pass
+	elif move_direction > 0:
 		facing_right = true
 		model.rotation.y = PI / 2
 	elif move_direction < 0:
@@ -838,7 +854,16 @@ func request_next_weapon() -> void:
 func _fire_current_weapon() -> void:
 	# O pente ja foi gasto no _consume_shot; aqui so dispara.
 	var weapon: WeaponData = current_weapon()
-	_spawn_bullet(weapon, 0, weapon.pierces, _current_fire_dir())
+	var fire_dir: Vector3 = _current_fire_dir()
+	if dual_pistols and weapon == default_weapon:
+		# Duas pistolas: duas balas em paralelo (uma por mao), som/tremor so uma vez.
+		var aim: Vector3 = fire_dir if fire_dir != Vector3.ZERO else Vector3(1.0 if facing_right else -1.0, 0.0, 0.0)
+		var side: Vector3 = Vector3(-aim.y, aim.x, 0.0).normalized() * dual_pistol_spacing
+		_spawn_bullet(weapon, 0, weapon.pierces, fire_dir, false, side)
+		_spawn_bullet(weapon, 0, weapon.pierces, fire_dir, true, -side)
+		Fx.muzzle_flash(get_tree(), muzzle.global_position - side)
+		return
+	_spawn_bullet(weapon, 0, weapon.pierces, fire_dir)
 
 
 func _remove_weapon(weapon: WeaponData) -> void:
@@ -851,7 +876,7 @@ func _remove_weapon(weapon: WeaponData) -> void:
 	_emit_weapon()
 
 
-func _spawn_bullet(weapon: WeaponData, bounces: int, pierces: int, manual_dir: Vector3 = Vector3.ZERO, silent: bool = false) -> void:
+func _spawn_bullet(weapon: WeaponData, bounces: int, pierces: int, manual_dir: Vector3 = Vector3.ZERO, silent: bool = false, origin_offset: Vector3 = Vector3.ZERO) -> void:
 	# Mira 100 % manual: direcao arrastada (ou memorizada) ou horizontal.
 	# Sem auto-mira no tiro do player desde a decisao de mira manual total.
 	var facing: float = 1.0 if facing_right else -1.0
@@ -859,10 +884,10 @@ func _spawn_bullet(weapon: WeaponData, bounces: int, pierces: int, manual_dir: V
 	if manual_dir != Vector3.ZERO:
 		aim_dir = manual_dir.normalized()
 	if not silent:
-		Fx.muzzle_flash(get_tree(), muzzle.global_position)
+		Fx.muzzle_flash(get_tree(), muzzle.global_position + origin_offset)
 		Fx.sfx(get_tree(), "heavy" if weapon.damage >= 3 else "shot", -8.0)
 	# A M134 despeja muitos tiros pequenos: treme de modo continuo, sem acumular
-	# uma sacudida de arma pesada por projétil.
+	# uma sacudida de arma pesada por projÃ©til.
 	if not silent:
 		Fx.shake(get_tree(), 0.03 + 0.02 * weapon.damage)
 	# Shotgun: N projeteis em leque (1 municao por disparo, nao por projetil).
@@ -883,7 +908,7 @@ func _spawn_bullet(weapon: WeaponData, bounces: int, pierces: int, manual_dir: V
 		bullet.max_bounces = bounces
 		bullet.max_pierces = pierces
 		get_parent().add_child(bullet)
-		bullet.global_position = muzzle.global_position
+		bullet.global_position = muzzle.global_position + origin_offset
 		bullet.set_aim_direction(d)
 
 
@@ -1389,3 +1414,4 @@ func set_move_direction(dir: float) -> void:
 
 func request_jump() -> void:
 	jump_pressed = true
+

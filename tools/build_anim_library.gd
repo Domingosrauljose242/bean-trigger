@@ -8,7 +8,7 @@ const MAP := {
 	"Rifle Idle": "idle",
 	"Rifle Idle Looking Around": "idle_look",
 	"Pistol Idle": "pistol_idle",
-	"Run Forward": "run",
+	"Sprint Forward": "run",
 	"Run Backward": "run_back",
 	"Rifle Jump": "jump",
 	"Jump Loop": "fall",

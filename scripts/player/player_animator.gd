@@ -91,7 +91,7 @@ func _physics_process(_delta: float) -> void:
 
 	# Locomocao.
 	var v: Vector3 = _p.velocity
-	var shooting: bool = _p.get("fire_aim_holding") == true or Time.get_ticks_msec() < int(_p.get("fire_hold_until_ms") if _p.get("fire_hold_until_ms") != null else 0)
+	var shooting: bool = _p.get("fire_aim_holding") == true or Time.get_ticks_msec() < int(_p.get("fire_hold_until_ms") if _p.get("fire_hold_until_ms") != null else 0) or Time.get_ticks_msec() - int(_p.get("last_shot_ms") if _p.get("last_shot_ms") != null else -100000) < 350
 	if not _p.is_on_floor():
 		if v.y > 0.5:
 			var jumps: int = int(_p.get("jumps_done") if _p.get("jumps_done") != null else 1)
