@@ -21,11 +21,19 @@ const KICK_DECAY := 0.06
 
 # [nome origem, nome destino, fase do tiro esquerda (s), fase direita (s)]
 const JOBS := [
-	["shoot", "shoot_pistols", 0.0, 0.1335, ARM_RAISE_DEG, FORE_RAISE_DEG, 1.0, SAMPLE_HZ, 0.0],
-	["shoot_run", "shoot_run_pistols", 0.0, 0.2835, ARM_RAISE_DEG, FORE_RAISE_DEG, 1.0, SAMPLE_HZ, 0.0],
+	["shoot", "shoot_pistols", 0.0, 0.1335, ARM_RAISE_DEG, FORE_RAISE_DEG, 1.0, SAMPLE_HZ, 0.0, TWIST_FIX, 1.0],
+	["shoot_run", "shoot_run_pistols", 0.0, 0.2835, ARM_RAISE_DEG, FORE_RAISE_DEG, 1.0, SAMPLE_HZ, 0.0, TWIST_FIX, 1.0],
 	# Idle: pistolas em baixo, antebracos para a frente e ligeiramente para baixo, sem recuo, com um leve balanco (4 ciclos no loop).
-	["idle", "idle_pistols", 0.0, 0.0, 8.0, -15.0, 0.0, 30.0, 1.5],
+	["idle", "idle_pistols", 0.0, 0.0, 8.0, -15.0, 0.0, 30.0, 1.5, 0.0, 0.0],
 ]
+
+# Tronco nas animacoes de tiro (campos 9 e 10 de JOBS): TWIST_FIX = quanto da torcao do tronco/ombros do Mixamo se corrige
+# (1 = ombros de frente); o tronco anda com o recuo (inclina para tras e roda um pouco para o lado da pistola que dispara).
+const TWIST_FIX := 0.7
+const NECK_STRAIGHT := 0.4
+const HEAD_STRAIGHT := 0.85
+const LEAN_PER_KICK := 0.25
+const TWIST_PER_KICK := 0.3
 
 var sk: Skeleton3D
 var n: int
@@ -78,6 +86,49 @@ func _g(i: int, q: Array[Quaternion], g: Array[Quaternion], done: Array[bool]) -
 func _dir(g: Array[Quaternion], a: String, b: String) -> Vector3:
 	return (g[sk.find_bone(a)] * rest_p[sk.find_bone(b)]).normalized().snappedf(0.01)
 
+# Roda um osso em espaco do esqueleto (R aplicada a rotacao global do osso), mantendo os filhos presos a ele.
+func _rot_global(q: Array[Quaternion], bone: int, r: Quaternion) -> void:
+	var gp := Quaternion.IDENTITY
+	if parent[bone] >= 0:
+		gp = _globals(q)[parent[bone]]
+	q[bone] = (gp.inverse() * r * gp * q[bone]).normalized()
+
+func _slerp_short(a: Quaternion, b: Quaternion, w: float) -> Quaternion:
+	var tgt := b if a.dot(b) >= 0.0 else -b
+	return a.slerp(tgt, w).normalized()
+
+# Endireita ombros/cabeca e da ao tronco um leve movimento com o recuo (kl/kr = recuo esquerdo/direito, rad).
+func _torso(q: Array[Quaternion], ref_g: Array[Quaternion], head_ref: Array[Quaternion], fix: float, motion: float, kl: float, kr: float) -> void:
+	var spine: Array[int] = [sk.find_bone("Spine"), sk.find_bone("Spine1"), sk.find_bone("Spine2")]
+	# Torcao do peito (em torno de Z, cima) em relacao a pose de referencia (ombros de frente).
+	var g := _globals(q)
+	var rel := g[spine[2]] * ref_g[spine[2]].inverse()
+	var twist := 2.0 * atan2(rel.z, rel.w)
+	if twist > PI:
+		twist -= TAU
+	elif twist < -PI:
+		twist += TAU
+	var lean := (kl + kr) * LEAN_PER_KICK * motion
+	var sway := (kl - kr) * TWIST_PER_KICK * motion
+	for i in range(3):
+		# Cada osso da coluna leva 1/3 da correcao da torcao; o recuo (inclinar para tras, rodar) so nos dois de cima.
+		var yaw := -twist * fix / 3.0
+		var pitch := 0.0
+		if i > 0:
+			yaw += sway * 0.5
+			pitch = -lean * 0.5  # inclinar para tras = rodar em X com angulo negativo
+		_rot_global(q, spine[i], Quaternion(Vector3.BACK, yaw) * Quaternion(Vector3.RIGHT, pitch))
+	if fix > 0.0:
+		var neck := sk.find_bone("Neck")
+		var head := sk.find_bone("Head")
+		if neck >= 0 and head >= 0:
+			g = _globals(q)
+			var gn := _slerp_short(g[neck], head_ref[neck], NECK_STRAIGHT)
+			q[neck] = (g[parent[neck]].inverse() * gn).normalized()
+			g = _globals(q)
+			var gh := _slerp_short(g[head], head_ref[head], HEAD_STRAIGHT)
+			q[head] = (g[neck].inverse() * gh).normalized()
+
 func _kick(t: float, phase: float, length: float, looped: bool) -> float:
 	var u := t - phase
 	if u < 0.0:
@@ -108,6 +159,8 @@ func _run() -> void:
 
 	var sides := {}
 	var ref_g := _globals(_locals(lib.get_animation(REF_ANIM), REF_TIME))
+	# Cabeca/pescoco endireitam-se para a pose em pe do idle (a corrida inclina-se para a frente).
+	var idle_g := _globals(_locals(lib.get_animation("idle"), 0.0))
 	for side in ["Left", "Right"]:
 		sides[side] = {
 			"a": sk.find_bone(side + "Arm"),
@@ -142,9 +195,26 @@ func _run() -> void:
 					rot_map[bi] = d
 			else:
 				other.append([tr, d, ty])
+		# O Mixamo nao tem faixas para todos os ossos (ex.: pescoco/cabeca ficam na pose de repouso): cria as que o tronco precisa.
+		if float(job[9]) > 0.0 or float(job[10]) > 0.0:
+			var prefix := ""
+			for tr in range(src.get_track_count()):
+				if src.track_get_type(tr) == Animation.TYPE_ROTATION_3D:
+					prefix = String(src.track_get_path(tr)).get_slice(":", 0)
+					break
+			for bone_name in ["Spine", "Spine1", "Spine2", "Neck", "Head"]:
+				var bi := sk.find_bone(bone_name)
+				if bi >= 0 and not rot_map.has(bi):
+					var d := dst.add_track(Animation.TYPE_ROTATION_3D)
+					dst.track_set_path(d, NodePath(prefix + ":" + bone_name))
+					rot_map[bi] = d
 		for kf in range(count):
 			var t := float(kf) * step
 			var q := _locals(src, t)
+			if float(job[9]) > 0.0 or float(job[10]) > 0.0:
+				var kl := _kick(t, job[2], src.length, looped) * float(job[6])
+				var kr := _kick(t, job[3], src.length, looped) * float(job[6])
+				_torso(q, ref_g, idle_g, float(job[9]), float(job[10]), kl, kr)
 			var g := _globals(q)
 			for side in ["Left", "Right"]:
 				var s: Dictionary = sides[side]
@@ -179,11 +249,12 @@ func _run() -> void:
 
 	# Verificacao: direcoes dos bracos (espaco do esqueleto: frente = -Y, cima = +Z).
 	for job in JOBS:
-		var a := lib.get_animation(job[1])
-		print("== ", job[1])
-		for k in range(5):
-			var t := a.length * float(k) / 5.0
-			var g := _globals(_locals(a, t))
-			print("  t=", snappedf(t, 0.01), " L.Arm=", _dir(g, "LeftArm", "LeftForeArm"), " L.Fore=", _dir(g, "LeftForeArm", "LeftHand"), " R.Arm=", _dir(g, "RightArm", "RightForeArm"), " R.Fore=", _dir(g, "RightForeArm", "RightHand"))
+		for nm in [job[0], job[1]]:
+			var a := lib.get_animation(nm)
+			print("== ", nm)
+			for k in range(5):
+				var t := a.length * float(k) / 5.0
+				var g := _globals(_locals(a, t))
+				print("  t=", snappedf(t, 0.01), " L.Fore=", _dir(g, "LeftForeArm", "LeftHand"), " R.Fore=", _dir(g, "RightForeArm", "RightHand"), " chestL=", _dir(g, "Spine2", "LeftShoulder"), " chestR=", _dir(g, "Spine2", "RightShoulder"), " head=", _dir(g, "Head", "HeadTop_End"))
 	base.free()
 	quit()

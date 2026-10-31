@@ -15,6 +15,8 @@ const LAND_MIN_AIR_MS := 250
 const AIM_BASE_DEG := 10.0
 const AIM_SMOOTH := 18.0
 const AIM_BLEND_RATE := 8.0
+# Quanto do angulo da mira vira inclinacao do tronco (0.2 = mira a 60 graus inclina o peito 12 graus).
+const AIM_LEAN := 0.2
 # Acoes de uma so vez: [animacao, velocidade]
 const ACTIONS := {
 	"reload": 1.0,
@@ -37,6 +39,8 @@ var _air_start_ms: int = 0
 var _land_until_ms: int = 0
 var _skel: Skeleton3D
 var _aim_bones: Array[int] = []
+var _lean_bones: Array[int] = []
+var _head_bone: int = -1
 var _aim_on: bool = false
 var _aim_target: float = 0.0
 var _aim_w: float = 0.0
@@ -58,6 +62,11 @@ func _ready() -> void:
 			if bi >= 0:
 				_aim_bones.append(bi)
 		mixer_applied.connect(_apply_aim)
+		for bone_name in ["Spine1", "Spine2"]:
+			var ci := _skel.find_bone(bone_name)
+			if ci >= 0:
+				_lean_bones.append(ci)
+		_head_bone = _skel.find_bone("Head")
 
 # Elevacao da mira (rad, + = para cima) no plano de jogo, como o tiro a usa: mira arrastada, memoria ou horizontal.
 func _aim_elevation() -> float:
@@ -79,13 +88,26 @@ func _apply_aim() -> void:
 	_aim_angle = lerpf(_aim_angle, _aim_target, 1.0 - exp(-AIM_SMOOTH * dt))
 	if _aim_w <= 0.001 or _skel == null:
 		return
-	var delta_rad := (_aim_angle - deg_to_rad(AIM_BASE_DEG)) * _aim_w
+	# Tronco: inclina para tras ao mirar para cima (e para a frente ao mirar para baixo); a cabeca compensa metade.
+	var lean := _aim_angle * AIM_LEAN * _aim_w
+	for chest in _lean_bones:
+		_rot_global(chest, Quaternion(Vector3.RIGHT, -lean * 0.5))
+	if _head_bone >= 0:
+		_rot_global(_head_bone, Quaternion(Vector3.RIGHT, lean * 0.5))
+	# Os bracos acompanham o peito, por isso o desvio ate a mira desconta a inclinacao.
+	var delta_rad := (_aim_angle - deg_to_rad(AIM_BASE_DEG)) * _aim_w - lean
 	# Espaco do esqueleto: frente = -Y, cima = +Z. Levantar = rodar em X com angulo negativo.
 	var r := Quaternion(Vector3.RIGHT, -delta_rad)
 	for bi in _aim_bones:
-		var gp := _skel.get_bone_global_pose(_skel.get_bone_parent(bi)).basis.orthonormalized().get_rotation_quaternion()
-		var ql := _skel.get_bone_pose_rotation(bi)
-		_skel.set_bone_pose_rotation(bi, (gp.inverse() * r * gp * ql).normalized())
+		_rot_global(bi, r)
+
+# Aplica R (espaco do esqueleto) a rotacao global do osso, mantendo os filhos presos a ele.
+func _rot_global(bi: int, r: Quaternion) -> void:
+	var bp := _skel.get_bone_parent(bi)
+	var gp := Quaternion.IDENTITY
+	if bp >= 0:
+		gp = _skel.get_bone_global_pose(bp).basis.orthonormalized().get_rotation_quaternion()
+	_skel.set_bone_pose_rotation(bi, (gp.inverse() * r * gp * _skel.get_bone_pose_rotation(bi)).normalized())
 
 # Duas pistolas ativas = arma padrao equipada (mesma condicao do dual_pistols.gd).
 func _use_pistols_run() -> bool:
