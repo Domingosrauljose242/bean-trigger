@@ -16,19 +16,23 @@
 [ext_resource type="PackedScene" uid="uid://ctoslplunqhb2" path="res://scenes/enemy/variants/enemy_gunner.tscn" id="14_e52yj"]
 [ext_resource type="PackedScene" uid="uid://cxi83m4okijcw" path="res://scenes/enemy/variants/enemy_rusher.tscn" id="15_ee4nb"]
 [ext_resource type="PackedScene" uid="uid://dvdhlksuhtrtr" path="res://scenes/enemy/enemy_medic.tscn" id="17_3384q"]
+[ext_resource type="Script" path="res://scripts/levels/barn_backdrop.gd" id="18_barn"]
 
 [sub_resource type="Environment" id="Environment_1"]
 background_mode = 1
-background_color = Color(0.3, 0.2, 0.4, 1)
+background_color = Color(0.24, 0.4, 0.48, 1)
 ambient_light_source = 2
 ambient_light_color = Color(1, 1, 1, 1)
 ambient_light_energy = 0.6
+
+[sub_resource type="StandardMaterial3D" id="Wall_mat"]
+albedo_color = Color(0.16, 0.1, 0.07, 1)
 
 [sub_resource type="BoxShape3D" id="Floor_shape"]
 size = Vector3(62.8, 1, 6)
 
 [sub_resource type="StandardMaterial3D" id="Floor_mat"]
-albedo_color = Color(0.35, 0.35, 0.4, 1)
+albedo_color = Color(0.2, 0.15, 0.11, 1)
 
 [sub_resource type="BoxMesh" id="Floor_mesh"]
 material = SubResource("Floor_mat")
@@ -55,8 +59,14 @@ mesh = SubResource("Floor_mesh")
 [node name="WallLeft" parent="." unique_id=2073110097 instance=ExtResource("1_ovdkn")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 4, 0)
 
+[node name="MeshInstance3D" parent="WallLeft" index="1"]
+surface_material_override/0 = SubResource("Wall_mat")
+
 [node name="WallRight" parent="." unique_id=425560547 instance=ExtResource("1_ovdkn")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56, 4, 0)
+
+[node name="MeshInstance3D" parent="WallRight" index="1"]
+surface_material_override/0 = SubResource("Wall_mat")
 
 [node name="Player" parent="." unique_id=1366113296 instance=ExtResource("2_5np83")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9754963, 1, 0)
@@ -80,6 +90,9 @@ current = true
 
 [node name="Warmup" type="Node" parent="." unique_id=1927335867]
 script = ExtResource("8_8k6be")
+
+[node name="BarnBackdrop" type="Node3D" parent="."]
+script = ExtResource("18_barn")
 
 [node name="StepBlock" parent="." unique_id=634623618 instance=ExtResource("9_cd7e8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 0.6, 0)

@@ -3,6 +3,8 @@ extends AnimationPlayer
 ## Fica em Player/Model/base/AnimationPlayer. Biblioteca: player_animations.res (default "").
 
 const BLEND := 0.12
+# Corrida com duas pistolas (feita no Blender): ciclo de 0.7 s, mais lento que o Sprint (0.5 s), por isso acelera-se para manter a cadencia.
+const RUN_PISTOLS_SPEED := 1.4
 # Acoes de uma so vez: [animacao, velocidade]
 const ACTIONS := {
 	"reload": 1.0,
@@ -30,6 +32,14 @@ func _ready() -> void:
 	if _p.has_signal("health_changed"):
 		_p.health_changed.connect(_on_health_changed)
 	_play("idle", 1.0)
+
+# Duas pistolas ativas = arma padrao equipada (mesma condicao do dual_pistols.gd).
+func _use_pistols_run() -> bool:
+	if not has_animation("run_pistols"):
+		return false
+	if _p.get("dual_pistols") != true or not _p.has_method("current_weapon"):
+		return false
+	return _p.current_weapon() == _p.get("default_weapon")
 
 func _on_health_changed(current: int, _max: int) -> void:
 	if _prev_health >= 0 and current < _prev_health and current > 0:
@@ -106,6 +116,9 @@ func _physics_process(_delta: float) -> void:
 		elif v.x * facing < 0.0:
 			_play("run_back", 1.0)
 		else:
-			_play("run", 1.0)
+			if _use_pistols_run():
+				_play("run_pistols", RUN_PISTOLS_SPEED)
+			else:
+				_play("run", 1.0)
 	else:
 		_play("shoot" if shooting else "idle", 1.0)
