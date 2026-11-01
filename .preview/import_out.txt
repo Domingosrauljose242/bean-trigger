@@ -1,0 +1,31 @@
+﻿Godot Engine v4.6.1.stable.official.14d19694e - https://godotengine.org
+
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Started Inicializa├º├úo do projeto (5 steps)[39m[0m
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Verificando a estrutura do arquivo...[39m[0m
+[  16% ] [90m[1mfirst_scan_filesystem[22m | Carregando nomes de classes globais...[39m[0m
+[  33% ] [90m[1mfirst_scan_filesystem[22m | Verificando extens├Áes GD...[39m[0m
+[  50% ] [90m[1mfirst_scan_filesystem[22m | Criando scripts de carregamento autom├ítico...[39m[0m
+[  66% ] [90m[1mfirst_scan_filesystem[22m | Inicializando plug-ins...[39m[0m
+Godot_v4.6.1-stable_win64.exe : ERROR: Godot MCP: Failed to listen on ws://127.0.0.1:49631 (error=22)
+At line:1 char:51
++ ... an-trigger; & 'C:\Program Files\Portable\Godot\Godot_v4.6.1-stable_wi ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ERROR: Godot MC...9631 (error=22):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _enter_tree (res://addons/godot_mcp/mcp_bridge.gd:45)
+[  83% ] [90m[1mfirst_scan_filesystem[22m | Iniciando a verifica├º├úo de arquivos...[39m[0m
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Started Carregando editor (5 steps)[39m[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Carregando layout do editor...[39m[0m
+[  16% ] [90m[1mloading_editor_layout[22m | Carregando docks...[39m[0m
+[  33% ] [90m[1mloading_editor_layout[22m | Reabrindo cenas...[39m[0m
+[  50% ] [90m[1mloading_editor_layout[22m | Carregando layout do editor central...[39m[0m
+[  66% ] [90m[1mloading_editor_layout[22m | Carregando o layout da janela do plugin...[39m[0m
+[  83% ] [90m[1mloading_editor_layout[22m | Layout do editor pronto.[39m[0m
+[92m[ DONE ][39m [1mloading_editor_layout[22m
+[0m
+Godot MCP: Bridge stopped

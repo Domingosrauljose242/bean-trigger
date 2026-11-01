@@ -1,0 +1,2 @@
+decimate 31608 -> 8000 triangulos
+decimate 31608 -> 8000 triangulos

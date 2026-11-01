@@ -23,6 +23,9 @@ const JOBS := [
 	["jump", "land", 1.32, 1.80, false, NO_ARMS, 0.0],
 	["jump", "land_pistols", 1.32, 1.80, false, 20.0, -4.0],
 	["fall", "fall_pistols", 0.0, 1.0, true, 35.0, 3.0],
+	# Granada: so o arremesso do Mixamo (braco ja atras -> largar a ~t=1.9 -> recuperar), sem apanhar a granada nem a armar.
+	# A granada sai no mesmo instante em que a animacao comeca, por isso o gesto tem de comecar quase no momento de largar. Campo 7: parte da passada da anca que fica.
+	["grenade", "grenade_throw", 1.78, 2.45, false, NO_ARMS, 0.0, 0.5],
 ]
 
 var sk: Skeleton3D
@@ -93,7 +96,7 @@ func _init() -> void:
 		rest_p.append(sk.get_bone_rest(i).origin)
 		rest_q.append(sk.get_bone_rest(i).basis.orthonormalized().get_rotation_quaternion())
 	var lib := load(LIB_PATH) as AnimationLibrary
-	for need in [REF_ANIM, "idle", "jump", "double_jump", "fall"]:
+	for need in [REF_ANIM, "idle", "jump", "double_jump", "fall", "grenade"]:
 		if not lib.has_animation(need):
 			print("ERRO: falta a animacao ", need)
 			quit(1)
@@ -159,8 +162,9 @@ func _init() -> void:
 				if o[2] == Animation.TYPE_POSITION_3D:
 					var p := src.position_track_interpolate(o[0], t)
 					if o[3] == hips_i:
-						# Sem deslocamento para a frente/lado: so a altura da anca vem da animacao.
-						p = Vector3(idle_hips.x, idle_hips.y, p.z)
+						# So parte do deslocamento para a frente/lado da anca fica (job[7], por defeito 0): a altura vem sempre da animacao.
+						var keep: float = float(job[7]) if job.size() > 7 else 0.0
+						p = Vector3(idle_hips.x + (p.x - idle_hips.x) * keep, idle_hips.y + (p.y - idle_hips.y) * keep, p.z)
 					dst.position_track_insert_key(o[1], tl, p)
 				elif o[2] == Animation.TYPE_SCALE_3D:
 					dst.scale_track_insert_key(o[1], tl, src.scale_track_interpolate(o[0], t))

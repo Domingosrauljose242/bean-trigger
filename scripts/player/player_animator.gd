@@ -22,9 +22,12 @@ const ACTIONS := {
 	"reload": 1.0,
 	"melee": 3.0,
 	"grenade": 3.0,
+	"grenade_throw": 2.2,
 	"special": 2.5,
 	"hit": 2.5,
 }
+# Mistura de entrada propria (a granada sai logo, por isso o gesto nao pode ser engolido pela mistura normal).
+const ACTION_BLEND := {"grenade_throw": 0.03}
 
 var _p: CharacterBody3D
 var _lock: String = ""
@@ -144,7 +147,7 @@ func _play(name: String, speed: float) -> void:
 		return
 	if current_animation == name and is_playing():
 		return
-	play(name, BLEND, speed)
+	play(name, ACTION_BLEND.get(name, BLEND), speed)
 
 # Subida do salto: toca uma vez e fica na ultima pose (ate passar a queda). Se a animacao nova nao existir, usa a antiga do Mixamo.
 func _play_air(new_name: String, old_name: String, speed: float) -> void:
@@ -180,7 +183,7 @@ func _physics_process(_delta: float) -> void:
 	elif melee_cd > _prev_melee_cd and _prev_melee_cd <= 0.01:
 		_start_action("melee")
 	elif throw_cd > _prev_throw_cd and _prev_throw_cd <= 0.01:
-		_start_action("grenade")
+		_start_action("grenade_throw" if has_animation("grenade_throw") else "grenade")
 	elif special and not _prev_special:
 		_start_action("special")
 	_prev_melee_cd = melee_cd
