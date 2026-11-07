@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="EnemyArchetype" format=3 uid="uid://dsc25u4ia76um"]
+
+[ext_resource type="Script" uid="uid://b6hy3n50t5dv3" path="res://addons/enemy_event_graph/enemy_event_graph.gd" id="1_ixmeb"]
+[ext_resource type="Script" uid="uid://cqdwcnkqwsn7w" path="res://addons/enemy_event_graph/enemy_archetype.gd" id="2_gq8jq"]
+
+[sub_resource type="Resource" id="Resource_jh2jo"]
+script = ExtResource("1_ixmeb")
+
+[resource]
+script = ExtResource("2_gq8jq")
+display_name = "teste"
+description = "Variante criada pelo Enemy Event Graph."
+event_graph = SubResource("Resource_jh2jo")

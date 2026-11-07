@@ -1,0 +1,32 @@
+[gd_scene format=3 uid="uid://bj215koarjmw8"]
+
+[ext_resource type="Script" uid="uid://i0xfregoycsc" path="res://addons/enemy_event_graph/enemy_event_agent.gd" id="1_mmuog"]
+[ext_resource type="Script" uid="uid://b6hy3n50t5dv3" path="res://addons/enemy_event_graph/enemy_event_graph.gd" id="2_7ewmy"]
+[ext_resource type="Script" uid="uid://cqdwcnkqwsn7w" path="res://addons/enemy_event_graph/enemy_archetype.gd" id="3_8k2do"]
+
+[sub_resource type="Resource" id="Resource_f5jsr"]
+script = ExtResource("2_7ewmy")
+
+[sub_resource type="Resource" id="Resource_56boo"]
+script = ExtResource("3_8k2do")
+display_name = "man"
+description = "Variante criada pelo Enemy Event Graph."
+event_graph = SubResource("Resource_f5jsr")
+
+[sub_resource type="CapsuleShape3D" id="1_shape"]
+radius = 0.4
+height = 1.8
+
+[sub_resource type="CapsuleMesh" id="2_mesh"]
+radius = 0.4
+height = 1.8
+
+[node name="man" type="CharacterBody3D" unique_id=484382161]
+script = ExtResource("1_mmuog")
+archetype = SubResource("Resource_56boo")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1906273109]
+shape = SubResource("1_shape")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=2097513908]
+mesh = SubResource("2_mesh")

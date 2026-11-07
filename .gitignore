@@ -2,5 +2,8 @@
 .godot/
 /android/
 /addons
+!/addons/
+!/addons/enemy_event_graph/
+!/addons/enemy_event_graph/**
 godot_mcp_call.py
 opencode.json

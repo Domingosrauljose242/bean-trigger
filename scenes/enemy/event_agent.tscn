@@ -1,0 +1,22 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://addons/enemy_event_graph/enemy_event_agent.gd" id="1_agent"]
+[ext_resource type="Resource" path="res://resources/enemy_events/basic_chaser_enemy.tres" id="2_archetype"]
+
+[sub_resource type="CapsuleShape3D" id="1_shape"]
+radius = 0.4
+height = 1.8
+
+[sub_resource type="CapsuleMesh" id="2_mesh"]
+radius = 0.4
+height = 1.8
+
+[node name="EnemyEventAgent" type="CharacterBody3D"]
+script = ExtResource("1_agent")
+archetype = ExtResource("2_archetype")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("1_shape")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="."]
+mesh = SubResource("2_mesh")

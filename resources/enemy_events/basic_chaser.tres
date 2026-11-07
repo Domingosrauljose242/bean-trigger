@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="EnemyEventGraph" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/enemy_event_graph/enemy_event_graph.gd" id="1_graph"]
+
+[resource]
+script = ExtResource("1_graph")
+nodes = Array[Dictionary]([{
+"id": "spawn", "kind": "event", "title": "Spawned", "position": Vector2(40, 100), "data": {"event": "spawned"}
+}, {
+"id": "seen", "kind": "event", "title": "Target seen", "position": Vector2(40, 260), "data": {"event": "target_seen"}
+}, {
+"id": "move", "kind": "move_to_target", "title": "Move to target", "position": Vector2(300, 180), "data": {"speed": 1.0}
+}])
+links = Array[Dictionary]([{"from": "spawn", "to": "move"}, {"from": "seen", "to": "move"}])

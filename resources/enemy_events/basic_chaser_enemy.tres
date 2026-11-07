@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="EnemyArchetype" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://addons/enemy_event_graph/enemy_archetype.gd" id="1_archetype"]
+[ext_resource type="Resource" path="res://resources/enemy_events/basic_chaser.tres" id="2_graph"]
+
+[resource]
+script = ExtResource("1_archetype")
+display_name = "Chaser"
+description = "Persegue o jogador quando nasce ou o deteta."
+max_health = 100.0
+move_speed = 3.0
+vision_range = 12.0
+event_graph = ExtResource("2_graph")
+tint = Color(0.85, 0.25, 0.25, 1)

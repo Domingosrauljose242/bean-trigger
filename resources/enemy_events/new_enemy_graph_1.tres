@@ -1,0 +1,6 @@
+[gd_resource type="Resource" script_class="EnemyEventGraph" format=3 uid="uid://8osmufxjuyay"]
+
+[ext_resource type="Script" uid="uid://b6hy3n50t5dv3" path="res://addons/enemy_event_graph/enemy_event_graph.gd" id="1_x8y2r"]
+
+[resource]
+script = ExtResource("1_x8y2r")
